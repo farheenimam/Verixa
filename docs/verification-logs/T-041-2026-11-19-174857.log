@@ -1,0 +1,22 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-041.py
+ok   unit: staging-only targets, refusals, report reading (7 tests)
+ok   known pass: all 7 shop tests pass
+ok   evidence is kept under data/evidence/staging/<run id>/
+ok   every test has its pages, screenshots, a trace and a log on disk
+ok   result.json holds the same run
+ok   undeployed endpoint: the test fails and its log records the 404 and the URL
+ok   negative: the spec process cannot see the app's environment
+ok   negative: a production address is refused and nothing runs
+ok   headed: the navigation tests pass with the browser shown
+ok   timeout: a hanging run is stopped at its limit and marked timed_out
+ok   timeout: no browser process from it is left running
+ok   known fail: exactly the cart total and checkout tests fail, the other 5 pass
+ok   each failure has its assertion message, stack and a screenshot on disk
+ok   the checkout failure lists the server's 500 answer
+ok   ruff is clean
+ok   mypy is clean on the runner
+
+PASS: 0 failed
+
+
+exit code: 0

@@ -118,3 +118,5 @@ Latest row per task counts. A task is verified only if the latest row is PASS an
 | T-083 | 2026-11-17 | auto | scripts\verify\T-083.py | FAIL | docs/verification-logs/T-083-2026-11-17-012714.log | 63ab92e389d324b3f48e94c7cae4158d7514b18cbfa5d81aa52ed2eaed7d9d67 |
 | T-018 | 2026-11-19 | auto | scripts\verify\T-018.py | PASS | docs/verification-logs/T-018-2026-11-19-173846.log | fd965b579c38cf50af3e71a6f03867aa31c1698791bb81fa3c2ba98b82f33c37 |
 | T-018 | 2026-11-19 | auto | scripts\verify\T-018.py | PASS | docs/verification-logs/T-018-2026-11-19-174059.log | ad1273979677b144263a1ebc00495db8714cfdff265f2fe01fb31a041b5ad253 |
+| T-041 | 2026-11-19 | auto | scripts\verify\T-041.py | PASS | docs/verification-logs/T-041-2026-11-19-174857.log | f556badeaba2cabca47bd6461d870aa69bae8ad5da3d15c22bbfddfeb866ef10 |
+| T-041 | 2026-11-19 | auto | scripts\verify\T-041.py | PASS | docs/verification-logs/T-041-2026-11-19-175312.log | fc704bd335c3b4285ecf2ef14122a21c45a3f217eeff456bf68bada27d2579fd |

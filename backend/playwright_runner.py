@@ -1,0 +1,262 @@
+"""T-041 Playwright runner: runs TypeScript specs against staging in a subprocess with a timeout and keeps the evidence.
+
+Each run gets its own working folder (deleted afterwards) holding copies of the specs and a config written here, never
+the uploader's, and the child process gets a bare environment without the app's secrets. This is not yet a sandbox: a
+spec still runs as the server's user and could read files on this machine, so uploads must be trusted until the runner
+moves into a container or a separate user (D-018, PRODUCTION_PLAN P2). Evidence is kept on disk (paths only go to the database, later tasks):
+
+  <evidence_root>/<environment>/<run_id>/result.json           the run and every test, as PlaywrightRun
+  <evidence_root>/<environment>/<run_id>/<test folder>/         screenshots, trace.zip, verixa-log.json
+
+A small wrapper around '@playwright/test' (written into the working folder, so the specs' own import picks it up)
+records for every test: the pages it reached (with a screenshot after each), console errors and warnings, page errors,
+failed requests and 4xx/5xx answers. Playwright adds a screenshot at the end (so at a failure) and a trace with every
+action before and after. headed=True shows the browser, slowed down so a person can follow it.
+"""
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import uuid
+from datetime import datetime, timezone
+from enum import Enum
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel, ValidationError
+
+from .validators import validate_spec
+
+ROOT = Path(__file__).resolve().parent.parent
+NODE_MODULES = Path(os.environ.get("PLAYWRIGHT_NODE_MODULES") or ROOT / "tests" / "e2e" / "node_modules")
+EVIDENCE_ROOT = ROOT / "data" / "evidence"
+STAGING_WORDS = ("staging", "stage", "dev", "test", "qa", "preview", "sandbox", "uat")
+SAFE_ENV = ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LOCALAPPDATA", "USERPROFILE", "HOME", "PLAYWRIGHT_BROWSERS_PATH")
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+class TestStatus(str, Enum):
+    passed = "passed"
+    failed = "failed"
+    timed_out = "timedOut"
+    skipped = "skipped"
+    interrupted = "interrupted"
+
+
+class RunStatus(str, Enum):
+    completed = "completed"  # every test ran; some may have failed
+    refused = "refused"      # not started: a production-looking address or a spec that fails the Test Library checks
+    timed_out = "timed_out"  # the whole run went past its time limit and was stopped
+    error = "error"          # Playwright itself could not run
+
+
+class TestResult(BaseModel):
+    test_id: str
+    title: str
+    file: str
+    line: int
+    status: TestStatus
+    started_at: str | None = None
+    duration_ms: int = 0
+    error: str | None = None
+    stack: str | None = None
+    url: str | None = None  # the last page it was on
+    navigations: list[str] = []
+    console: list[str] = []
+    page_errors: list[str] = []
+    failed_requests: list[str] = []
+    screenshots: list[str] = []  # relative to the run folder
+    trace: str | None = None
+    log: str | None = None
+
+
+class PlaywrightRun(BaseModel):
+    run_id: str
+    environment: str
+    base_url: str
+    browser: str = "chromium"
+    headed: bool = False
+    status: RunStatus
+    reason: str | None = None
+    started_at: str
+    finished_at: str | None = None
+    evidence_dir: str
+    tests: list[TestResult] = []
+
+    def count(self, status: TestStatus) -> int:
+        return sum(t.status == status for t in self.tests)
+
+
+def target_problem(base_url: str) -> str | None:
+    """Why the runner refuses this address, or None. SECURITY.md: tests run on staging only, never production."""
+    parts = urlsplit(base_url)
+    host = (parts.hostname or "").lower()
+    if parts.scheme not in ("http", "https") or not host:
+        return f"{base_url!r} is not an http(s) address"
+    if host in ("localhost", "::1") or host.startswith("127."):
+        return None
+    labels = host.split(".")[:-1]  # the top-level domain never counts: myapp.dev or shop.test can be production
+    if any(word in re.split(r"[.\-]", ".".join(labels)) for word in STAGING_WORDS):
+        return None
+    return f"{host} does not look like a staging address (expected localhost or a name with one of: {', '.join(STAGING_WORDS)})"
+
+
+WRAPPER = r"""// Written by Verixa's runner (backend/playwright_runner.py): records evidence around every test's page.
+const real = require(%(real)s);
+const fs = require('fs');
+const test = real.test.extend({
+  page: async ({ page }, use, testInfo) => {
+    const log = { navigations: [], console: [], page_errors: [], failed_requests: [], screenshots: [] };
+    const pending = [];
+    let shots = 0;
+    page.on('framenavigated', f => { if (f === page.mainFrame()) log.navigations.push(f.url()); });
+    page.on('load', () => {
+      const file = testInfo.outputPath(`page-${String(++shots).padStart(2, '0')}.png`);
+      pending.push(page.screenshot({ path: file }).then(() => log.screenshots.push(file), () => {}));
+    });
+    page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') log.console.push(`${m.type()}: ${m.text()}`); });
+    page.on('pageerror', e => log.page_errors.push(String(e && e.stack || e)));
+    page.on('requestfailed', r => log.failed_requests.push(`${r.method()} ${r.url()} failed: ${r.failure() && r.failure().errorText}`));
+    page.on('response', r => { if (r.status() >= 400) log.failed_requests.push(`${r.request().method()} ${r.url()} answered ${r.status()}`); });
+    try {
+      await use(page);
+    } finally {
+      await Promise.allSettled(pending);
+      log.url = page.url();
+      const file = testInfo.outputPath('verixa-log.json');
+      fs.writeFileSync(file, JSON.stringify(log, null, 1));
+      await testInfo.attach('verixa-log', { path: file, contentType: 'application/json' });
+    }
+  },
+});
+module.exports = { ...real, test };
+"""
+
+
+def _config(out: Path, report: Path, base_url: str, headed: bool, test_timeout_ms: int) -> str:
+    use = {"baseURL": base_url, "browserName": "chromium", "headless": not headed, "screenshot": "on", "trace": "on",
+           "launchOptions": {"slowMo": 400} if headed else {}}
+    timeout = test_timeout_ms * (3 if headed else 1)  # a shown browser is slowed on purpose and opens a window first
+    cfg = {"testDir": "./specs", "outputDir": str(out), "workers": 1, "retries": 0, "timeout": timeout,
+           "reporter": [["json", {"outputFile": str(report)}]], "use": use}
+    return "module.exports = " + json.dumps(cfg, indent=1) + ";\n"
+
+
+def _kill_tree(proc: subprocess.Popen) -> None:
+    if sys.platform == "win32":  # the browser is a grandchild: kill the whole tree
+        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
+    else:  # started in its own session, so the group is node and every browser it opened
+        os.killpg(proc.pid, signal.SIGKILL)
+    proc.communicate()
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _rel(path: str | None, run_dir: Path) -> str | None:
+    if not path:
+        return None
+    try:
+        return Path(path).resolve().relative_to(run_dir.resolve()).as_posix()
+    except ValueError:
+        return None  # outside the run folder: never point at it
+
+
+def _results(report: dict[str, Any], run_dir: Path) -> list[TestResult]:
+    out: list[TestResult] = []
+
+    def walk(suite: dict[str, Any]) -> None:
+        for spec in suite.get("specs", []):
+            for test in spec.get("tests", []):
+                res = (test.get("results") or [{}])[-1]
+                status = res.get("status") or ("skipped" if test.get("status") == "skipped" else "failed")
+                err = res.get("error") or {}
+                files = {a["name"]: a.get("path") for a in res.get("attachments", []) if a.get("path")}
+                shots = [a["path"] for a in res.get("attachments", []) if a.get("name") == "screenshot" and a.get("path")]
+                log: dict[str, Any] = {}
+                if (rel := _rel(files.get("verixa-log"), run_dir)) and (run_dir / rel).is_file():
+                    loaded = json.loads((run_dir / rel).read_text(encoding="utf-8"))
+                    log = loaded if isinstance(loaded, dict) else {}
+                out.append(TestResult(
+                    test_id=spec.get("id") or f'{spec.get("file")}:{spec.get("line")}', title=spec.get("title", ""),
+                    file=spec.get("file", ""), line=spec.get("line", 0), status=TestStatus(status),
+                    started_at=res.get("startTime"), duration_ms=res.get("duration", 0),
+                    error=ANSI.sub("", err["message"]) if err.get("message") else None,
+                    stack=ANSI.sub("", err["stack"]) if err.get("stack") else None,
+                    url=log.get("url"), navigations=log.get("navigations", []), console=log.get("console", []),
+                    page_errors=log.get("page_errors", []), failed_requests=log.get("failed_requests", []),
+                    screenshots=[p for p in (_rel(s, run_dir) for s in log.get("screenshots", []) + shots) if p],
+                    trace=_rel(files.get("trace"), run_dir), log=_rel(files.get("verixa-log"), run_dir)))
+        for child in suite.get("suites", []):
+            walk(child)
+
+    for suite in report.get("suites", []):
+        walk(suite)
+    return out
+
+
+def run_playwright(specs: dict[str, str], base_url: str, *, run_id: str | None = None, headed: bool = False,
+                   environment: str = "staging", timeout_s: float = 600, test_timeout_ms: int = 30_000,
+                   evidence_root: Path = EVIDENCE_ROOT) -> PlaywrightRun:
+    """Runs the given specs ({file name: TypeScript text}) against base_url and returns every test's result and evidence."""
+    run_id = run_id or uuid.uuid4().hex[:12]
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", run_id) or not re.fullmatch(r"[a-z0-9_-]{1,32}", environment):
+        raise ValueError("run_id and environment must be short plain names")  # they become folder names
+    run_dir = Path(evidence_root) / environment / run_id
+    if run_dir.exists():
+        raise ValueError(f"run {run_id} already has evidence")  # Playwright empties its output folder first
+    run = PlaywrightRun(run_id=run_id, environment=environment, base_url=base_url, headed=headed,
+                        status=RunStatus.completed, started_at=_now(), evidence_dir=str(run_dir))
+
+    problems = [p for p in [target_problem(base_url)] if p]
+    problems += [f"{name}: {err}" for name, text in specs.items() for err in validate_spec(name, text)["errors"]]
+    if not specs:
+        problems.append("no specs to run")
+    if problems:
+        return _finish(run.model_copy(update={"status": RunStatus.refused, "reason": "; ".join(problems)}), run_dir)
+
+    real = NODE_MODULES / "@playwright" / "test"
+    with tempfile.TemporaryDirectory(prefix="verixa-pw-") as tmp:
+        work = Path(tmp)
+        (work / "specs").mkdir()
+        for name, text in specs.items():
+            (work / "specs" / name).write_text(text, encoding="utf-8")  # names passed validate_spec: no paths
+        shim = work / "node_modules" / "@playwright" / "test"
+        shim.mkdir(parents=True)
+        (shim / "package.json").write_text('{"name": "@playwright/test", "main": "index.js"}', encoding="utf-8")
+        (shim / "index.js").write_text(WRAPPER % {"real": json.dumps(str(real / "index.js"))}, encoding="utf-8")
+        report_path = work / "report.json"
+        (work / "playwright.config.js").write_text(_config(run_dir, report_path, base_url, headed, test_timeout_ms), encoding="utf-8")
+
+        env = {k: os.environ[k] for k in SAFE_ENV if k in os.environ}
+        node = shutil.which("node") or "node"
+        proc = subprocess.Popen([node, str(real / "cli.js"), "test", "-c", str(work / "playwright.config.js")],
+                                cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                encoding="utf-8", errors="replace", start_new_session=sys.platform != "win32")
+        try:
+            output, _ = proc.communicate(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            _kill_tree(proc)
+            run = run.model_copy(update={"status": RunStatus.timed_out, "reason": f"stopped after {timeout_s:g} s"})
+            output = ""
+        if report_path.exists():
+            try:  # the report and logs are written by code the specs can touch: bad data ends the run, not the server
+                run.tests = _results(json.loads(report_path.read_text(encoding="utf-8")), run_dir)
+            except (ValueError, TypeError, KeyError, AttributeError, ValidationError) as exc:
+                run = run.model_copy(update={"status": RunStatus.error, "reason": f"unreadable test report: {type(exc).__name__}"})
+        elif run.status == RunStatus.completed:
+            run = run.model_copy(update={"status": RunStatus.error, "reason": ANSI.sub("", output)[-800:] or "no report"})
+    return _finish(run, run_dir)
+
+
+def _finish(run: PlaywrightRun, run_dir: Path) -> PlaywrightRun:
+    run.finished_at = _now()
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "result.json").write_text(run.model_dump_json(indent=1), encoding="utf-8")
+    return run

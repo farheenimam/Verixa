@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-11-19 T-041 Playwright runner: staging-only, isolated subprocess with a time limit, screenshots after each page, console/page errors, failed requests, trace and JSON log per test under data/evidence/staging/<run id>/, optional headed browser (Farheen, via Claude)
 - 2026-11-19 T-018 Demo Shop staging app run locally (pages, API, /api/version, switchable known bugs) with 7 Playwright navigation specs and a Postman collection as the test repo (D-017) (Farheen, via Claude)
 - 2026-11-16 T-099 Defect history shown as "No defect history" instead of "waiting", kept apart from the run status; source and target branch of every pull request saved in Neon (migration 0005), Pull Requests filtered by branch in the API and the UI (D-015) (Farheen, via Claude)
 - 2026-11-15 T-098 Frosted glass sliding indicator on the Risk view tabs; Live runs and logs laid out without empty space (result beside tests); run status dot fixed (Farheen, via Claude)
