@@ -1,0 +1,27 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-018.py
+ok   shop is up and reports the deployed commit and features at /api/version
+ok   pages render: home, login, products
+ok   negative: the cart page sends a signed out visitor to login
+ok   negative: API login with a wrong password is 401
+ok   negative: the API cart without a token is 401
+ok   negative: checking out an empty cart is 400
+ok   negative: an unknown product is 404
+ok   negative: true sent as a product is 404, not product 1
+ok   negative: a body that is not a JSON object is 400, not 500
+ok   negative: a quantity of 0 is 422
+ok   API cart counts quantities (2 notebooks = 9.00)
+ok   API checkout places an order and empties the cart
+ok   pages: log in, add to cart and check out by form
+ok   Test Library accepts checkout.spec.ts
+ok   Test Library accepts navigation.spec.ts
+ok   the specs hold 7 tests
+ok   Test Library accepts the Postman collection: 8 requests, each with a test script
+ok   every collection request answers with the status its test expects
+ok   Playwright: all 7 navigation and checkout tests pass on the clean shop
+ok   negative: checkout_500 makes the API checkout answer 500
+ok   negative: with the bugs on, the cart total and checkout tests fail and the other 5 pass
+
+PASS: 0 failed
+
+
+exit code: 0

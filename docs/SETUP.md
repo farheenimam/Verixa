@@ -20,4 +20,5 @@ Python 3.11+, Node 20+, Docker (for PostgreSQL + pgvector), Git, Claude Code.
 GitHub (OAuth App + test repo), Atlassian Cloud (Jira project + API token), Groq, OpenRouter, Gemini (free tiers).
 
 ## Demo environment
-Test repo: TBD. Staging app: TBD (task T-018).
+Staging app and test repo (T-018, D-017): the Demo Shop in `staging/`, run locally on port 8030. See staging/README.md.
+It can move to its own GitHub repo and a hosted service later.

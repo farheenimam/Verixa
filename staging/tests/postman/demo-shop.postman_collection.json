@@ -1,0 +1,95 @@
+{
+  "info": {
+    "name": "Demo Shop API",
+    "description": "Staging API checks for the Demo Shop (T-018). Set baseUrl to the staging address.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8030" },
+    { "key": "email", "value": "demo@shop.test" },
+    { "key": "password", "value": "shop-demo-pass" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/health" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 200', () => pm.response.to.have.status(200));",
+            "pm.test('reports ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+          ] } }]
+        },
+        {
+          "name": "Deployed version",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/version" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 200', () => pm.response.to.have.status(200));",
+            "pm.test('names the commit', () => pm.expect(pm.response.json().commit).to.be.a('string'));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Shopping",
+      "item": [
+        {
+          "name": "Log in with a wrong password",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\": \"{{email}}\", \"password\": \"wrong\"}" } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 401', () => pm.response.to.have.status(401));"
+          ] } }]
+        },
+        {
+          "name": "Log in",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\": \"{{email}}\", \"password\": \"{{password}}\"}" } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 200', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('token', pm.response.json().token);"
+          ] } }]
+        },
+        {
+          "name": "List products",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/products" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 200', () => pm.response.to.have.status(200));",
+            "pm.test('three products', () => pm.expect(pm.response.json()).to.have.lengthOf(3));"
+          ] } }]
+        },
+        {
+          "name": "Add two notebooks to the cart",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/cart",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": { "mode": "raw", "raw": "{\"product_id\": 1, \"quantity\": 2}" } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 200', () => pm.response.to.have.status(200));",
+            "pm.test('total counts the quantity', () => pm.expect(pm.response.json().total).to.eql(9));"
+          ] } }]
+        },
+        {
+          "name": "Add an unknown product",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/cart",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": { "mode": "raw", "raw": "{\"product_id\": 999, \"quantity\": 1}" } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 404', () => pm.response.to.have.status(404));"
+          ] } }]
+        },
+        {
+          "name": "Check out",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/checkout",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 200', () => pm.response.to.have.status(200));",
+            "pm.test('order id', () => pm.expect(pm.response.json().order_id).to.match(/^ORD-\\d{4}$/));"
+          ] } }]
+        }
+      ]
+    }
+  ]
+}
