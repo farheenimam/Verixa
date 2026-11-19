@@ -4,7 +4,7 @@
 |---|---|---|---|
 | GitHub | Official integration + OAuth App, webhook for PR opened/updated | Arisha | verify webhook signature, rate limits |
 | Jira / Confluence | Official Atlassian integration, community fallback kept in reserve | Arisha | hide behind interface so fallback can swap in |
-| Playwright | Official Microsoft integration, accessibility snapshots; test runs through backend/playwright_runner.py (T-041) | Arisha | TS specs only; runs use the @playwright/test installed in tests/e2e (PLAYWRIGHT_NODE_MODULES to change it), staging addresses only, evidence in data/evidence/<environment>/<run id>/ |
+| Playwright | Official Microsoft integration, accessibility snapshots; test runs through backend/playwright_runner.py (T-041) | Arisha | TS specs only; runs use the @playwright/test installed in tests/e2e (PLAYWRIGHT_NODE_MODULES to change it), staging addresses only, evidence in data/evidence/<environment>/<run id>/. Staging contract (T-043): GET /api/version answers {"commit": "<git sha>"}; without it every run is "unknown" and only a test whose last page answered 404 counts as deployment_pending |
 | Newman | CLI subprocess (no official integration) | Arisha | timeout + capture JSON report |
 | LLM providers | Via llm/router.py: Groq, OpenRouter, Gemini | Farheen | see MODELS.md |
 | PostgreSQL | pgvector extension | Farheen | docker compose for local |

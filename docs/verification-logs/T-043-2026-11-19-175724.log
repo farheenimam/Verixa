@@ -1,0 +1,24 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-043.py
+FAIL unit: commit compare and read, unknown cases, pending run, own-page 404 only (8) + runner (10) - unner.ReportTest.test_negative_a_log_outside_the_run_folder_is_not_read) ... ok
+test_results_read_from_playwrights_json_report (tests.test_playwright_runner.ReportTest.test_results_read_from_playwrights_json_report) ... ok
+test_negative_production_looking_addresses_are_refused (tests.test_playwright_runner.TargetTest.test_negative_production_looking_addresses_are_refused) ... ok
+test_staging_addresses_are_allowed (tests.test_playwright_runner.TargetTest.test_staging_addresses_are_allowed) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 8.822s
+
+OK
+
+ok   pending: every shop test is deployment_pending and skipped, none a failure
+ok   pending: no browser ran (only result.json in the evidence folder)
+ok   deployed: the 7 tests run and pass
+ok   negative: deployed code is never excused: the cart bug and the missing page both stay failures
+ok   unknown: the test opening a page that is not there is deployment_pending, with why
+ok   unknown: the cart total bug in the same run stays a failure
+ok   ruff is clean
+ok   mypy is clean
+
+FAIL: 1 failed (unit: commit compare and read, unknown cases, pending run, own-page 404 only (8) + runner (10))
+
+
+exit code: 1

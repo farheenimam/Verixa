@@ -48,8 +48,22 @@ class TestStatus(str, Enum):
     interrupted = "interrupted"
 
 
+class Classification(str, Enum):
+    """Why a test did not pass (ARCHITECTURE.md). deployment_pending is never a failure (T-043); the rest is T-044."""
+    real_bug = "real_bug"
+    timeout = "timeout"
+    deployment_pending = "deployment_pending"
+
+
+class Deployment(str, Enum):
+    """Whether staging runs the pull request's code (backend/deployment_check.py)."""
+    deployed = "deployed"
+    pending = "pending"
+    unknown = "unknown"
+
+
 class RunStatus(str, Enum):
-    completed = "completed"  # every test ran; some may have failed
+    completed = "completed"  # finished: every test has a result (passed, failed, or skipped as deployment_pending)
     refused = "refused"      # not started: a production-looking address or a spec that fails the Test Library checks
     timed_out = "timed_out"  # the whole run went past its time limit and was stopped
     error = "error"          # Playwright itself could not run
@@ -73,6 +87,8 @@ class TestResult(BaseModel):
     screenshots: list[str] = []  # relative to the run folder
     trace: str | None = None
     log: str | None = None
+    classification: Classification | None = None
+    note: str | None = None  # why it got its classification
 
 
 class PlaywrightRun(BaseModel):
@@ -88,8 +104,16 @@ class PlaywrightRun(BaseModel):
     evidence_dir: str
     tests: list[TestResult] = []
 
+    deployment: Deployment | None = None
+    staging_commit: str | None = None
+
     def count(self, status: TestStatus) -> int:
         return sum(t.status == status for t in self.tests)
+
+    def failures(self) -> list[TestResult]:
+        """Tests that did not pass, except deployment_pending ones (always status skipped), never reported as failures."""
+        return [t for t in self.tests if t.status in (TestStatus.failed, TestStatus.timed_out, TestStatus.interrupted)
+                and t.classification != Classification.deployment_pending]
 
 
 def target_problem(base_url: str) -> str | None:
@@ -253,6 +277,11 @@ def run_playwright(specs: dict[str, str], base_url: str, *, run_id: str | None =
         elif run.status == RunStatus.completed:
             run = run.model_copy(update={"status": RunStatus.error, "reason": ANSI.sub("", output)[-800:] or "no report"})
     return _finish(run, run_dir)
+
+
+def save(run: PlaywrightRun) -> None:
+    """Writes the run (again) to its result.json, after a later step changed it."""
+    Path(run.evidence_dir, "result.json").write_text(run.model_dump_json(indent=1), encoding="utf-8")
 
 
 def _finish(run: PlaywrightRun, run_dir: Path) -> PlaywrightRun:

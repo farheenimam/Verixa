@@ -1,0 +1,15 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-043.py
+ok   unit: commit compare and read, unknown cases, pending run, own-page 404 only (7) + runner (10)
+ok   pending: every shop test is deployment_pending and skipped, none a failure
+ok   pending: no browser ran (only result.json in the evidence folder)
+ok   deployed: the 7 tests run and pass
+ok   negative: deployed code is never excused: the cart bug and the missing page both stay failures
+ok   unknown: the test opening a page that is not there is deployment_pending, with why
+ok   unknown: the cart total bug in the same run stays a failure
+ok   ruff is clean
+ok   mypy is clean
+
+PASS: 0 failed
+
+
+exit code: 0
