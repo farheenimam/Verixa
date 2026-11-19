@@ -1,0 +1,18 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-044.py
+ok   unit: rules with evidence, rule order, model only for ambiguous, secrets hidden, bad answers rejected
+ok   cart total bug: real_bug by the assertion rule
+ok   checkout 500: real_bug by the server_error rule, citing the POST
+ok   missing button: timeout by the timeout rule
+ok   ambiguous: a model class with the model named, or no class and human review (never a guess)
+     (ambiguous test: model groq/openai/gpt-oss-20b: The test failed because the page entered an unexpected state, indicating a bug in the application.)
+ok   negative: the undeployed page stays deployment_pending, not reclassified
+ok   passing tests stay unclassified
+ok   result.json carries the classes
+ok   ruff is clean
+ok   mypy is clean
+
+PASS: 0 failed
+
+[agent -] - llm.model_answered task=classify model=groq/openai/gpt-oss-20b ms=1451 tokens=303
+
+exit code: 0

@@ -123,3 +123,5 @@ Latest row per task counts. A task is verified only if the latest row is PASS an
 | T-043 | 2026-11-19 | auto | scripts\verify\T-043.py | FAIL | docs/verification-logs/T-043-2026-11-19-175724.log | 7373daee9f8c8f9ccaca74206348f27e254efcb23b1ac928d95f096cfd274ddc |
 | T-043 | 2026-11-19 | auto | scripts\verify\T-043.py | PASS | docs/verification-logs/T-043-2026-11-19-175855.log | 9c3cbbece99ad6edff41315d225df90051222960b426786e9e1dada3abefd484 |
 | T-043 | 2026-11-19 | auto | scripts\verify\T-043.py | PASS | docs/verification-logs/T-043-2026-11-19-180214.log | 9a6db12adcddaaf5c7c7b35941a89a9faa007b489e8a564a4a46be0c8a8123fd |
+| T-044 | 2026-11-20 | auto | scripts\verify\T-044.py | PASS | docs/verification-logs/T-044-2026-11-20-000846.log | f8cca969a0e86b7882ac3840e7b5806e81214ef057d4849089f78f40753d679d |
+| T-044 | 2026-11-20 | auto | scripts\verify\T-044.py | PASS | docs/verification-logs/T-044-2026-11-20-001140.log | f616fcb157dc24c1f89b898e5dfac1f6ab096fa91dd73ede7f12bb66e00bfb1f |
