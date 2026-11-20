@@ -1,0 +1,29 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-064.py
+ok   tests/test_evidence_bundle.py passes
+  classes: {'a wrong password shows an error and stays on the login page': '-', 'logging in lands on the products page': '-', 'the cart total counts every item and its quantity': 'real_bug', 'checkout places an order and empties the cart': 'real_bug', 'opens the coupons page': 'deployment_pending', 'home links lead to the products page': '-', 'the main menu reaches every section': '-', 'the cart asks a signed out visitor to log in': '-'}
+ok   Playwright: bundles are exactly the real bugs
+ok   the not-deployed page is deployment_pending and never bundled
+ok   passing tests are never bundled
+    error:1: Error: expect(locator).toBeVisible() failed Locator: getByRole('heading', { name: 'Order placed' }) Expected: visible Ti
+    console:1: error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+    network:1: POST http://127.0.0.1:55252/login -> 303 (document, 6 ms)
+    network:2: GET http://127.0.0.1:55252/products -> 200 (document, 4 ms)
+    network:3: POST http://127.0.0.1:55252/cart/add -> 303 (document, 13 ms)
+    network:4: GET http://127.0.0.1:55252/cart -> 200 (document, 5 ms)
+ok   the checkout bundle starts with its error line
+ok   it cites the POST that answered 500
+ok   screenshot and trace artifacts exist
+ok   every line reference is unique
+ok   report-input.json is written in the run folder
+  newman bundle Shopping / Add two notebooks to the cart: ['error:1', 'network:1', 'assertion:1', 'response:1']
+  newman bundle Shopping / Check out: ['error:1', 'network:1', 'assertion:1', 'assertion:2', 'response:1']
+ok   Newman: the checkout and cart requests are bundled, nothing else
+ok   Newman bundles show the status and the failed assertion
+ok   no bundle holds the shop's login token or the demo password
+ok   ruff is clean
+ok   mypy is clean
+
+RESULT: PASS
+
+
+exit code: 0

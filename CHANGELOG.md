@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-11-21 T-064 evidence bundler: one trimmed, cited, secret-free bundle per real bug of a saved run as the Report Agent's input; nothing else reaches it (Farheen, via Claude)
 - 2026-11-21 T-061 evidence storage: migration 0006 (test_runs, test_results, evidence) applied on Neon; runs saved with one row per test and per evidence file, paths only (Farheen, via Claude). Shared schema change: Arisha to be told
 - 2026-11-21 T-060 evidence capture: full network and console logs per test beside the screenshots and trace, and one list of every test's evidence by kind for the database (Farheen, via Claude)
 - 2026-11-21 T-042 Newman runner: Postman collections run against staging with time limits, one result per request classified by the same rules as UI tests, per-request evidence with secrets hidden (Farheen, via Claude)

@@ -138,3 +138,6 @@ Latest row per task counts. A task is verified only if the latest row is PASS an
 | T-060 | 2026-11-21 | auto | scripts\verify\T-060.py | PASS | docs/verification-logs/T-060-2026-11-21-005414.log | bce1f0e992afd7cee03c552f139671f509f88bad978493517bcef200988e3128 |
 | T-061 | 2026-11-21 | auto | scripts\verify\T-061.py | PASS | docs/verification-logs/T-061-2026-11-21-010154.log | ec2650aa5087b3ac824ddf742429dd266617547eac80b94257799aba4f95dac3 |
 | T-061 | 2026-11-21 | auto | scripts\verify\T-061.py | PASS | docs/verification-logs/T-061-2026-11-21-010603.log | 6c8144d9fa258e6129dc53f9ac4b267a25f889a8f1f2039f69b9488088607173 |
+| T-064 | 2026-11-21 | auto | scripts\verify\T-064.py | PASS | docs/verification-logs/T-064-2026-11-21-011223.log | 52dece9e119e411f09d2d7b0f7a71c7401372afa23f551fc04a3550c64916ffb |
+| T-064 | 2026-11-21 | auto | scripts\verify\T-064.py | FAIL | docs/verification-logs/T-064-2026-11-21-011536.log | 164695dda599197ac3766eebb9815fec68a80ba3d22f255d29ff1c80a194b532 |
+| T-064 | 2026-11-21 | auto | scripts\verify\T-064.py | PASS | docs/verification-logs/T-064-2026-11-21-011550.log | d59e72be88c3bb4511745a022d83442ac1a8c8db0301c71acf6c86421a19f967 |

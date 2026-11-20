@@ -1,0 +1,8 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-064.py
+
+  File "D:\verixa-merging\Verixa\scripts\verify\T-064.py", line 40
+    LEAK = ("import { test, expect } from '@playwright/test';
+            ^
+SyntaxError: unterminated string literal (detected at line 40)
+
+exit code: 1
