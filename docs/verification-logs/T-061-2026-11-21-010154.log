@@ -1,0 +1,22 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-061.py
+  neon: postgresql 0006 True
+ok   Neon is at migration 0006 with test_runs, test_results and evidence
+ok   alembic upgrade head builds the database
+ok   the models match the migrations (alembic check)
+ok   tests/test_run_store.py passes
+ok   the Playwright run is saved
+ok   one result row per test with status and classification
+ok   one evidence row per evidence file
+ok   every stored path opens a real file on disk
+ok   only paths are stored, never file contents
+ok   the checkout bug is stored as real_bug
+ok   evidence_path refuses a path outside the run folder
+ok   the Newman run is saved as newman with network evidence per request
+ok   saving a run again keeps the same row counts
+ok   ruff is clean
+ok   mypy is clean
+
+RESULT: PASS
+
+
+exit code: 0

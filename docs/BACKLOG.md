@@ -156,7 +156,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | ID | Task | Lead | Support | Dep | Status |
 |---|---|---|---|---|---|
 | T-060 | Capture screenshots, traces, console/network logs | Arisha | | T-041 | DONE |
-| T-061 | Evidence storage on disk, paths in DB | Farheen | Arisha | T-060 | TODO |
+| T-061 | Evidence storage on disk, paths in DB | Farheen | Arisha | T-060 | DONE |
 | T-062 | Results and evidence screen | Arisha | Farheen | T-061 | TODO |
 | T-063 | Playwright Trace Viewer integration | Arisha | | T-060 | TODO |
 | T-064 | Evidence bundler: trim and package logs per failure as Report Agent input | Farheen | Arisha | T-061 | TODO |

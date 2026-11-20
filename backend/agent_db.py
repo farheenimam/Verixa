@@ -159,6 +159,64 @@ class PullRequest(AgentBase):
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
     listed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # last seen in GitHub's list; staleness
 
+class TestRun(AgentBase):
+    """T-061: one Playwright or Newman run (backend/playwright_runner.py, backend/newman_runner.py). The evidence files
+    stay on disk in evidence_dir; only their paths are in the database (CLAUDE.md)."""
+    __tablename__ = "test_runs"
+    __test__ = False  # not a test class, for pytest
+    __table_args__ = (Index("ix_test_runs_pr", "project_id", "pr_number", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(64), unique=True)  # the runner's run id, also the evidence folder name
+    project_id: Mapped[int | None] = mapped_column(ForeignKey(PROJECT_ID, ondelete="CASCADE"))
+    repo: Mapped[str | None] = mapped_column(String(200))
+    pr_number: Mapped[int | None]
+    head_sha: Mapped[str | None] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(20))            # playwright or newman
+    environment: Mapped[str] = mapped_column(String(32))
+    base_url: Mapped[str] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(20))          # completed, refused, timed_out, error
+    reason: Mapped[str | None] = mapped_column(Text)
+    deployment: Mapped[str | None] = mapped_column(String(20))
+    staging_commit: Mapped[str | None] = mapped_column(String(64))
+    evidence_dir: Mapped[str] = mapped_column(String(500))   # relative to data/evidence when inside it
+    triggered_by: Mapped[int | None]                          # users.id of who pressed Run Now (gate 1), None for scripts
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class TestResultRow(AgentBase):
+    """T-061: one test (Playwright) or request (Newman) of a run, with its classification (T-043, T-044, T-045)."""
+    __tablename__ = "test_results"
+    __test__ = False
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[int] = mapped_column(ForeignKey(TestRun.__table__.c.id, ondelete="CASCADE"), index=True)
+    test_id: Mapped[str] = mapped_column(String(300))
+    title: Mapped[str] = mapped_column(String(500))
+    file: Mapped[str] = mapped_column(String(300))
+    line: Mapped[int]
+    status: Mapped[str] = mapped_column(String(20))
+    classification: Mapped[str | None] = mapped_column(String(24))  # real_bug, timeout, deployment_pending
+    note: Mapped[str | None] = mapped_column(Text)
+    error: Mapped[str | None] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(default=1)
+    duration_ms: Mapped[int] = mapped_column(default=0)
+
+
+class EvidenceRow(AgentBase):
+    """T-061: one evidence file of a result. path is relative to the run's evidence_dir. redacted is set when a copy with
+    secrets removed is made for a model or a ticket (T-064, T-070); the file on disk is the raw capture."""
+    __tablename__ = "evidence"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    result_id: Mapped[int] = mapped_column(ForeignKey(TestResultRow.__table__.c.id, ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))   # screenshot, trace, console, network
+    path: Mapped[str] = mapped_column(String(500))
+    redacted: Mapped[bool] = mapped_column(default=False)
+
+
 def init_agent_db() -> None:
     """Creates `risk_assessments` if it is not there, and adds columns introduced later. Never drops anything."""
     AgentBase.metadata.create_all(engine)
@@ -171,7 +229,7 @@ def init_agent_db() -> None:
 def agent_tables() -> list[str]:
     """The agent-owned tables that exist right now. scripts/check_database.py uses this."""
     present = set(inspect(engine).get_table_names())
-    return [t for t in ("risk_assessments", "test_runs", "test_results", "test_drafts") if t in present]
+    return [t for t in ("risk_assessments", "test_runs", "test_results", "evidence", "test_drafts") if t in present]
 
 
 def _load(raw: str | None, fallback):
