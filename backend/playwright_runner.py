@@ -89,6 +89,8 @@ class TestResult(BaseModel):
     log: str | None = None
     classification: Classification | None = None
     note: str | None = None  # why it got its classification
+    attempts: int = 1  # T-045: 2 when a timeout was run again
+    first_try: "TestResult | None" = None  # T-045: the attempt that timed out, its evidence paths unchanged
 
 
 class PlaywrightRun(BaseModel):

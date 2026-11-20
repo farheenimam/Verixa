@@ -144,7 +144,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-042 | Newman runner | Arisha | | T-018 | TODO |
 | T-043 | deployment_pending check | Arisha | | T-041 | DONE |
 | T-044 | Failure classification (rules first, model for ambiguous) | Arisha | Farheen | T-041, T-026 | DONE |
-| T-045 | Timeout retry once | Arisha | | T-044 | TODO |
+| T-045 | Timeout retry once | Arisha | | T-044 | DONE |
 | T-046 | Run Now endpoint, button, ADK pause/resume (gate 1) | Arisha | Farheen | T-041, T-042 | TODO |
 | T-047 | Coverage gap detection | Farheen | Arisha | T-040 | TODO |
 | T-048 | Draft Playwright/Postman tests + TS compile check | Farheen | Arisha | T-047 | TODO |

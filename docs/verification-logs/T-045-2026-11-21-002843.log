@@ -1,0 +1,36 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-045.py
+test_a_retry_that_did_not_run_the_test_says_so (tests.test_timeout_retry.Retry.test_a_retry_that_did_not_run_the_test_says_so) ... ok
+test_a_second_timeout_is_a_real_bug (tests.test_timeout_retry.Retry.test_a_second_timeout_is_a_real_bug) ... ok
+test_a_timeout_that_passes_the_second_time_is_passed_and_keeps_its_first_try (tests.test_timeout_retry.Retry.test_a_timeout_that_passes_the_second_time_is_passed_and_keeps_its_first_try) ... ok
+test_another_failure_on_the_retry_is_classified_by_the_rules (tests.test_timeout_retry.Retry.test_another_failure_on_the_retry_is_classified_by_the_rules) ... ok
+test_nothing_to_retry_runs_nothing (tests.test_timeout_retry.Retry.test_nothing_to_retry_runs_nothing) ... ok
+test_runs_only_once (tests.test_timeout_retry.Retry.test_runs_only_once) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.043s
+
+OK
+
+ok   tests/test_timeout_retry.py passes
+  first try: {'shows the total': 'passed', 'total is wrong on purpose': 'failed', 'opens a page that was slow once': 'failed', 'opens a page that is always slow': 'failed'}
+ok   first try: both slow tests are classified timeout
+ok   first try: the wrong total is real_bug
+  shows the total: passed - attempts=1 note=None
+  total is wrong on purpose: failed real_bug attempts=1 note=rule assertion: Error: expect(locator).toHaveText(expected) failed
+  opens a page that was slow once: passed - attempts=2 note=passed on the second try; the first try timed out (rule timeout: TimeoutError: page.goto: Timeout 2000ms exceeded.)
+  opens a page that is always slow: failed real_bug attempts=2 note=timed out on both tries, so it fails every time: rule timeout: TimeoutError: page.goto: Timeout 2000ms exceeded.
+ok   the once-slow test passes on the retry and is not a failure
+ok   its first try is kept as timed out
+ok   the always-slow test is real_bug after timing out twice
+ok   evidence of both attempts exists
+ok   the real bug and the passing test are not run again
+ok   the retry reran the slow spec only once
+ok   result.json holds the final state
+ok   only real bugs remain as failures
+ok   ruff is clean
+ok   mypy is clean
+
+RESULT: PASS
+
+
+exit code: 0
