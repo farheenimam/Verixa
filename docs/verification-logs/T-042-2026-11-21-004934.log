@@ -1,0 +1,42 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-042.py
+ave_staging_or_upload_files_are_refused (tests.test_newman_runner.Prepare.test_requests_that_leave_staging_or_upload_files_are_refused) ... ok
+test_production_address_and_bad_collection_are_refused (tests.test_newman_runner.Refused.test_production_address_and_bad_collection_are_refused) ... ok
+test_evidence_is_valid_json_with_secrets_hidden (tests.test_newman_runner.Report.test_evidence_is_valid_json_with_secrets_hidden) ... ok
+test_failures_read_by_the_classification_rules (tests.test_newman_runner.Report.test_failures_read_by_the_classification_rules) ... ok
+test_one_result_per_request_with_folder_titles (tests.test_newman_runner.Report.test_one_result_per_request_with_folder_titles) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.076s
+
+OK
+
+ok   tests/test_newman_runner.py passes
+  clean: completed, 8/8 passed
+ok   clean run completes with every request passing
+ok   one valid JSON evidence file per request
+ok   titles keep their folders although the export has no item ids
+  Health / Health check: passed - 
+  Health / Deployed version: passed - 
+  Shopping / Log in with a wrong password: passed - 
+  Shopping / Log in: passed - 
+  Shopping / List products: passed - 
+  Shopping / Add two notebooks to the cart: failed real_bug rule assertion: total counts the quantity: AssertionError: expected 4.5 to deeply equal 9
+  Shopping / Add an unknown product: passed - 
+  Shopping / Check out: failed real_bug rule server_error: POST http://127.0.0.1:54864/api/checkout answered 500
+ok   checkout 500 is real_bug by the server_error rule citing the POST
+ok   the cart total bug is real_bug by the assertion rule
+ok   requests without a bug still pass
+  slow: timedOut Classification.timeout TimeoutError: request error ESOCKETTIMEDOUT:
+ok   a request past its time limit is timed_out and classified timeout
+ok   a production address is refused and runs nothing
+ok   a request inside the collection that leaves staging is refused before anything runs
+ok   a collection that uploads a local file (.env) is refused
+ok   the shop's real login token is in no evidence file
+ok   no password from the collection is in the evidence
+ok   ruff is clean
+ok   mypy is clean
+
+RESULT: PASS
+
+
+exit code: 0

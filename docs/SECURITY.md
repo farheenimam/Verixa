@@ -23,3 +23,4 @@ Redaction needs tests with realistic fake secrets. Record `redacted=true` on evi
 - Tests run on staging only. Refuse to run if STAGING_BASE_URL looks like production.
 - Subprocesses (Newman, Playwright) have timeouts and no access to secrets beyond what the test needs.
 - Uploaded spec files are untrusted code: run in an isolated working directory.
+- Postman collections (T-042, D-021): every request must target {{baseUrl}} or a staging address and may not upload files; Newman runs with --no-insecure-file-read in a temporary folder. Collection scripts are not sandboxed beyond Newman's own vm (D-018, D-021).
