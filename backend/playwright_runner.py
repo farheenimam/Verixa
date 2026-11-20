@@ -86,7 +86,8 @@ class TestResult(BaseModel):
     failed_requests: list[str] = []
     screenshots: list[str] = []  # relative to the run folder
     trace: str | None = None
-    log: str | None = None
+    log: str | None = None  # console (all messages), page errors and navigations, as JSON
+    network: str | None = None  # T-060: every request with method, status, type and time, as JSON
     classification: Classification | None = None
     note: str | None = None  # why it got its classification
     attempts: int = 1  # T-045: 2 when a timeout was run again
@@ -108,6 +109,20 @@ class PlaywrightRun(BaseModel):
 
     deployment: Deployment | None = None
     staging_commit: str | None = None
+
+    def evidence(self) -> list[tuple[str, str, str]]:
+        """T-060: (test id, kind, path relative to the run folder) of every evidence file that exists, kinds as in the
+        evidence table (DATA_MODEL.md): screenshot, trace, console, network."""
+        out = []
+        root = Path(self.evidence_dir).resolve()
+        for t in self.tests:
+            files = [("screenshot", s) for s in t.screenshots] + [("trace", t.trace), ("network", t.network)]
+            if t.log and t.log != t.network:  # a Newman request has one file for both
+                files.append(("console", t.log))
+            # a path read back from result.json is checked again: never outside the run folder
+            out += [(t.test_id, kind, p) for kind, p in files
+                    if p and (root / p).resolve().is_relative_to(root) and (root / p).is_file()]
+        return out
 
     def count(self, status: TestStatus) -> int:
         return sum(t.status == status for t in self.tests)
@@ -137,26 +152,43 @@ const real = require(%(real)s);
 const fs = require('fs');
 const test = real.test.extend({
   page: async ({ page }, use, testInfo) => {
-    const log = { navigations: [], console: [], page_errors: [], failed_requests: [], screenshots: [] };
+    const log = { navigations: [], console: [], console_all: [], page_errors: [], failed_requests: [], screenshots: [] };
+    const network = [];  // T-060: every request the page made, kept apart from the log
     const pending = [];
+    const note = (r, status, error) => {
+      if (network.length >= 500) return;
+      const t = r.timing();
+      network.push({ method: r.method(), url: r.url(), type: r.resourceType(), status, error,
+                     started: t ? t.startTime : null, ms: t && t.responseEnd >= 0 ? Math.round(t.responseEnd) : null });
+    };
     let shots = 0;
     page.on('framenavigated', f => { if (f === page.mainFrame()) log.navigations.push(f.url()); });
     page.on('load', () => {
       const file = testInfo.outputPath(`page-${String(++shots).padStart(2, '0')}.png`);
       pending.push(page.screenshot({ path: file }).then(() => log.screenshots.push(file), () => {}));
     });
-    page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') log.console.push(`${m.type()}: ${m.text()}`); });
+    page.on('console', m => {
+      if (log.console_all.length < 300) log.console_all.push(`${m.type()}: ${m.text()}`);
+      if (m.type() === 'error' || m.type() === 'warning') log.console.push(`${m.type()}: ${m.text()}`);
+    });
+    page.on('requestfinished', r => pending.push(r.response().then(res => note(r, res ? res.status() : null, null), () => note(r, null, 'response unavailable'))));
     page.on('pageerror', e => log.page_errors.push(String(e && e.stack || e)));
-    page.on('requestfailed', r => log.failed_requests.push(`${r.method()} ${r.url()} failed: ${r.failure() && r.failure().errorText}`));
+    page.on('requestfailed', r => {
+      log.failed_requests.push(`${r.method()} ${r.url()} failed: ${r.failure() && r.failure().errorText}`);
+      note(r, null, r.failure() && r.failure().errorText);
+    });
     page.on('response', r => { if (r.status() >= 400) log.failed_requests.push(`${r.request().method()} ${r.url()} answered ${r.status()}`); });
     try {
       await use(page);
     } finally {
-      await Promise.allSettled(pending);
+      while (pending.length) await Promise.allSettled(pending.splice(0));  // also what finished while waiting
       log.url = page.url();
       const file = testInfo.outputPath('verixa-log.json');
       fs.writeFileSync(file, JSON.stringify(log, null, 1));
       await testInfo.attach('verixa-log', { path: file, contentType: 'application/json' });
+      const net = testInfo.outputPath('verixa-network.json');
+      fs.writeFileSync(net, JSON.stringify(network, null, 1));
+      await testInfo.attach('verixa-network', { path: net, contentType: 'application/json' });
     }
   },
 });
@@ -218,7 +250,8 @@ def _results(report: dict[str, Any], run_dir: Path) -> list[TestResult]:
                     url=log.get("url"), navigations=log.get("navigations", []), console=log.get("console", []),
                     page_errors=log.get("page_errors", []), failed_requests=log.get("failed_requests", []),
                     screenshots=[p for p in (_rel(s, run_dir) for s in log.get("screenshots", []) + shots) if p],
-                    trace=_rel(files.get("trace"), run_dir), log=_rel(files.get("verixa-log"), run_dir)))
+                    trace=_rel(files.get("trace"), run_dir), log=_rel(files.get("verixa-log"), run_dir),
+                    network=_rel(files.get("verixa-network"), run_dir)))
         for child in suite.get("suites", []):
             walk(child)
 

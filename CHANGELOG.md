@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-11-21 T-060 evidence capture: full network and console logs per test beside the screenshots and trace, and one list of every test's evidence by kind for the database (Farheen, via Claude)
 - 2026-11-21 T-042 Newman runner: Postman collections run against staging with time limits, one result per request classified by the same rules as UI tests, per-request evidence with secrets hidden (Farheen, via Claude)
 - 2026-11-21 T-045 timeout retry once: a timed-out test runs again once; a pass is a glitch, not a failure, and a second timeout is a real bug; both attempts' evidence kept (D-020) (Farheen, via Claude)
 - 2026-11-21 T-088 Analysis Agent judges what a change does, not only its words: code that no longer parses, removed names or deleted files that other code still uses (cited by file and line), and a model impact review that can only raise the label; an incomplete check is said, never treated as safe. FoodLife #9 (broken HTML) now High, was Low (D-019) (Farheen, via Claude)

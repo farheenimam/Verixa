@@ -1,0 +1,25 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-060.py
+  completed: 6 passed of 7
+ok   the run completed with tests
+ok   [passed] a wrong password shows an error and stays on the login page: screenshot, trace, console and network logs
+ok   [passed] logging in lands on the products page: screenshot, trace, console and network logs
+ok   [passed] the cart total counts every item and its quantity: screenshot, trace, console and network logs
+ok   [failed] checkout places an order and empties the cart: screenshot, trace, console and network logs
+ok   [passed] home links lead to the products page: screenshot, trace, console and network logs
+ok   [passed] the main menu reaches every section: screenshot, trace, console and network logs
+ok   [passed] the cart asks a signed out visitor to log in: screenshot, trace, console and network logs
+ok   the checkout bug fails a test
+ok   its network log holds the POST that answered 500
+ok   evidence() lists screenshot, trace, console and network for the failed test
+ok   every evidence path exists inside the run folder
+ok   a passing test's network log holds its pages' 200 answers
+ok   a deleted screenshot is no longer listed
+ok   Newman: one network evidence file per request, no duplicate console entry
+ok   a path outside the run folder is never recorded
+ok   ruff is clean
+ok   mypy is clean
+
+RESULT: PASS
+
+
+exit code: 0

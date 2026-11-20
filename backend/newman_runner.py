@@ -140,7 +140,7 @@ def _results(report: dict, collection_name: str, titles: dict[str, str], run_dir
             file=collection_name, line=n, status=status, duration_ms=int(res.get("responseTime") or 0),
             error=hide_secrets(error)[0] if error else None, url=hide_secrets(url)[0], navigations=[hide_secrets(url)[0]],
             failed_requests=[hide_secrets(f"{method} {url} answered {code}")[0]] if isinstance(code, int) and code >= 400 else [],
-            log=rel))
+            log=rel, network=rel))  # the request and its response are the network evidence (T-060)
     return out
 
 
