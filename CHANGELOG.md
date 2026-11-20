@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-11-21 T-088 Analysis Agent judges what a change does, not only its words: code that no longer parses, removed names or deleted files that other code still uses (cited by file and line), and a model impact review that can only raise the label; an incomplete check is said, never treated as safe. FoodLife #9 (broken HTML) now High, was Low (D-019) (Farheen, via Claude)
 - 2026-11-20 T-044 failure classification: rules decide real_bug or timeout and cite the evidence; a model is asked only when no rule fits, with secrets hidden, and no usable answer means human review, never a guess (Farheen, via Claude)
 - 2026-11-19 T-043 deployment_pending: staging's commit from /api/version decides; an undeployed PR runs nothing and its tests are reported pending, never failed; without a commit only a test ending on a 404 page is pending (Farheen, via Claude)
 - 2026-11-19 T-041 Playwright runner: staging-only, isolated subprocess with a time limit, screenshots after each page, console/page errors, failed requests, trace and JSON log per test under data/evidence/staging/<run id>/, optional headed browser (Farheen, via Claude)

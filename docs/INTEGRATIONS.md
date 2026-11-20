@@ -19,3 +19,4 @@
 (fill in after checking dashboards: Gemini ~1500 req/day free per proposal, Groq and OpenRouter limits TBD)
 - GitHub pull request list (T-096): up to 3 calls (100 pull requests each) per read, made only when the saved list is older than 5 minutes and the Pull Requests view is opened, or when someone presses Refresh from GitHub (at most 6 a minute per account). Webhook deliveries update the list without any call.
 - GitHub contents API (T-038): opening the Dependency graph for one PR makes up to about 71 GitHub calls (1 PR read, up to 30 file-list pages, up to 40 file reads to find imports). Since T-094 it is read once per analysed commit and saved; since T-096 the browser tab keeps it too.
+- Code-impact check (T-088): each analysed commit adds 1 tree read, up to 2 reads per changed text file (before and after) and up to 60 reads of other text files. Off with AGENT_IMPACT_CHECK=0 (follows AGENT_CI_CHECK when unset).

@@ -1,0 +1,61 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-088.py
+.. ok
+test_name_in_a_comment (tests.test_code_impact.HarmlessChanges.test_name_in_a_comment) ... ok
+test_name_inside_a_string_is_not_a_use (tests.test_code_impact.HarmlessChanges.test_name_inside_a_string_is_not_a_use) ... ok
+test_same_name_in_another_language (tests.test_code_impact.HarmlessChanges.test_same_name_in_another_language) ... ok
+test_unreadable_files_make_it_incomplete (tests.test_code_impact.HarmlessChanges.test_unreadable_files_make_it_incomplete) ... ok
+test_unused_name_removed_is_not_a_finding (tests.test_code_impact.HarmlessChanges.test_unused_name_removed_is_not_a_finding) ... ok
+test_low_confidence_raises_at_most_to_medium_and_says_uncertain (tests.test_code_impact.Review.test_low_confidence_raises_at_most_to_medium_and_says_uncertain) ... ok
+test_middle_answer_counts (tests.test_code_impact.Review.test_middle_answer_counts) ... ok
+test_missing_answers_do_not_count (tests.test_code_impact.Review.test_missing_answers_do_not_count) ... ok
+test_never_lowers (tests.test_code_impact.Review.test_never_lowers) ... ok
+test_schema_is_strict (tests.test_code_impact.Review.test_schema_is_strict) ... ok
+test_a_small_change_with_impact_evidence_is_high (tests.test_code_impact.Rules.test_a_small_change_with_impact_evidence_is_high) ... ok
+test_incomplete_check_is_said_and_does_not_raise (tests.test_code_impact.Rules.test_incomplete_check_is_said_and_does_not_raise) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 4.651s
+
+OK
+
+ok   tests/test_code_impact.py passes
+  #9 High: code impact: id "cart" was removed from index.html but index.html:12: <a class="cart-link" href="#cart">Cart (<span id="cart-count">0</span>)</a> still uses it | code impact: id "menu" was removed from index.html but app.js:20: byId('menu').replaceChildren(...dishes.map((dish) => { still uses it | code impact: id "no-results" was removed from index.html but app.js:34: byId('no-results').hidden = dishes.length > 0; still uses it
+ok   #9 is High from code-impact evidence
+ok   #9 cites the evidence (app.js:)
+  #8 High: code impact: id "cart" was removed from index.html but index.html:12: <a class="cart-link" href="#cart">Cart (<span id="cart-count">0</span>)</a> still uses it | code impact: id "cart-empty" was removed from index.html but app.js:70: byId('cart-empty').hidden = count > 0; still uses it | code impact: id "cart-items" was removed from index.html but app.js:69: byId('cart-items').replaceChildren(...items); still uses it
+ok   #8 is High from code-impact evidence
+ok   #8 cites the evidence (app.js:)
+  #7 High: code impact: `byId` was removed from app.js but app.js:14: const search = byId('search').value.trim().toLowerCase(); still uses it | code impact: `money` was removed from app.js but app.js:26: <strong>${money(dish.price)}</strong> still uses it
+ok   #7 is High from code-impact evidence
+ok   #7 cites the evidence (app.js:)
+  #5 High: code impact: app.js no longer parses: SyntaxError: Invalid or unexpected token (line 7)
+ok   #5 is High from code-impact evidence
+ok   #5 cites the evidence (no longer parses)
+  #2 High: code impact: app.js no longer parses: SyntaxError: Unexpected token '}' (line 32) | code impact: `renderMenu` was removed from app.js but app.js:73: byId('search').addEventListener('input', renderMenu); still uses it
+ok   #2 is High from code-impact evidence
+ok   #2 cites the evidence (app.js)
+ok   #9 names the removed ids that app.js still uses
+ok   #9 hands the dependent lines of app.js to the model
+ok   #3 (README only) has no code-impact finding and stays Low
+ok   with the check off, #9 falls back to Low (the evidence raised it)
+ok   a harmless refactor gets no code-impact finding
+ok   an unreadable commit is reported incomplete, not clean
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm.turn_on_debug()'.
+
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm.turn_on_debug()'.
+
+  #9 review: [('major', 'high'), ('severe', 'high'), ('major', 'high')] Removed IDs (search, menu, no-results, cart) from index.html while app.js still references them, causing runtime errors.
+  #3 review: [('none', 'high'), ('none', 'high'), ('none', 'high')]
+ok   #9 review rates the impact major or severe
+ok   #3 review rates the impact none or minor
+ok   ruff is clean
+ok   mypy is clean
+
+RESULT: PASS
+
+
+exit code: 0

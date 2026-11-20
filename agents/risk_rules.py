@@ -149,13 +149,15 @@ def ci_factor(ci: dict | None) -> str | None:
 
 
 def assess(files: list[dict], defects: int, defect_note: str = "", history_known: bool = True, total_files: int | None = None,
-           ci: dict | None = None, secrets_added: int = 0) -> dict:
+           ci: dict | None = None, secrets_added: int = 0, impact: dict | None = None) -> dict:
     """history_known=False: every defect lookup failed, which says nothing about the module's history.
     total_files: how many files the pull request really has, when GitHub would not list them all.
     ci: the commit's CI result from github_client.ci_status. A failing build or test run means the change
     breaks something, whatever it looks like, so it raises the label to High.
     secrets_added: values that look like a key or password in the added lines (agents/redact.py). A secret
-    written into the code leaks to everyone who can read the repository, so it raises the label to High."""
+    written into the code leaks to everyone who can read the repository, so it raises the label to High.
+    impact: agents/code_impact.py's result (T-088). Each finding (code that no longer parses, a removed name or a deleted
+    file that other code still uses) is evidence the change breaks something, so it gives its minimum label."""
     lines = sum(f["additions"] + f["deletions"] for f in files)
     size = size_points(len(files), lines)
     d_pts = defect_points(defects)
@@ -178,6 +180,8 @@ def assess(files: list[dict], defects: int, defect_note: str = "", history_known
         floors.append((minimum, why))
     if secrets_added:
         floors.append(("High", "a secret is written into the code"))
+    findings = (impact or {}).get("findings") or []
+    floors += [(minimum, why) for minimum, why in findings]
     label, reason = base, None
     for fl, why in floors:
         if RANK[fl] > RANK[label]:
@@ -200,6 +204,9 @@ def assess(files: list[dict], defects: int, defect_note: str = "", history_known
         factors.append(f"removal: {why}")
     if secrets_added:
         factors.append(f"secret in code: {secrets_added} value(s) that look like a key or password were added")
+    factors += [f"code impact: {why}" for _, why in findings]
+    if impact and impact.get("incomplete"):
+        factors.append(f"code impact check incomplete: {impact['incomplete']}, so the real risk may be higher")
     if line := ci_factor(ci):
         factors.append(line)
     factors.append(f"score {score} gives {base}" + (f", raised to {label}: {reason}" if reason else ""))

@@ -32,3 +32,11 @@ One entry per prompt. Change a prompt = bump the version and add a one-line reas
 - Prompt file path: backend/failure_classifier.py (SYSTEM, user_prompt)
 - Eval result: T-044 live check 2026-11-20, an unplanned thrown error -> real_bug (groq gpt-oss-20b); eval set in T-050
 - Changelog: v1 2026-11-20, first version (T-044)
+
+### analysis/impact-review v1
+- Purpose: a senior engineer's judgment of what a change does to the running application (what breaks, for whom, how likely), with the code that depends on it; may only raise the rule label (D-019)
+- Input schema: PR title, trimmed diff (secrets hidden), Verixa's code-impact findings, up to 20 related lines from other files that use what the change removed, all marked as data
+- Output schema: Impact {impact: none|minor|major|severe, confidence: low|medium|high, reason: str 1..300}, extra keys forbidden (agents/impact_review.py)
+- Prompt file path: agents/impact_review.py (SYSTEM, user_prompt)
+- Eval result: T-088 live check 2026-11-21 (groq classify chain), FoodLife #9 broken HTML -> severe x3 high confidence; README edit #3 -> none x3
+- Changelog: v1 2026-11-21, first version (T-088)

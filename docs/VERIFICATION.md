@@ -125,3 +125,7 @@ Latest row per task counts. A task is verified only if the latest row is PASS an
 | T-043 | 2026-11-19 | auto | scripts\verify\T-043.py | PASS | docs/verification-logs/T-043-2026-11-19-180214.log | 9a6db12adcddaaf5c7c7b35941a89a9faa007b489e8a564a4a46be0c8a8123fd |
 | T-044 | 2026-11-20 | auto | scripts\verify\T-044.py | PASS | docs/verification-logs/T-044-2026-11-20-000846.log | f8cca969a0e86b7882ac3840e7b5806e81214ef057d4849089f78f40753d679d |
 | T-044 | 2026-11-20 | auto | scripts\verify\T-044.py | PASS | docs/verification-logs/T-044-2026-11-20-001140.log | f616fcb157dc24c1f89b898e5dfac1f6ab096fa91dd73ede7f12bb66e00bfb1f |
+| T-088 | 2026-11-21 | auto | scripts\verify\T-088.py | FAIL | docs/verification-logs/T-088-2026-11-20-235855.log | a55a7fe869b81258427600fa2bf9c675acbbf74cd813269381096944354656e0 |
+| T-088 | 2026-11-21 | auto | scripts\verify\T-088.py | PASS | docs/verification-logs/T-088-2026-11-21-000036.log | e0fd3e7be71e2a30c74497549714fd1ac2b522f1c768c9264c837fabfcb9096e |
+| T-088 | 2026-11-21 | auto | scripts\verify\T-088.py | PASS | docs/verification-logs/T-088-2026-11-21-000833.log | 3f1ca52b16976a492b7a5c71c67ce3494da24836233afb6c97b55f8f6796fb83 |
+| T-088 | 2026-11-21 | auto | scripts\verify\T-088.py | PASS | docs/verification-logs/T-088-2026-11-21-001827.log | 2557758efb66428ef06686fcb2e085280731f22e866eac879f5a12a45714bd8e |
