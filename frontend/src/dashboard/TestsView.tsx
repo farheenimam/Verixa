@@ -3,7 +3,7 @@
  * from /api/runs, its saved results and their evidence files.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ApiError, api, evidenceUrl, type TestResultItem, type TestRunSummary } from './api';
+import { ApiError, api, evidenceUrl, traceViewerUrl, type TestResultItem, type TestRunSummary } from './api';
 import { icons } from './icons';
 import { keep, peek } from './cache';
 import { Chip, type Link } from './connection';
@@ -57,7 +57,10 @@ function Evidence({ runId, t }: { runId: string; t: TestResultItem }) {
         </details>
       )))}
       <div className="rmeta">
-        {of('trace').map(e => <a key={e.path} className="btn ghost sm" href={evidenceUrl(runId, e.path)} download>Download trace (not redacted)</a>)}
+        {of('trace').map(e => <span key={e.path}>
+          <a className="btn ghost sm" href={traceViewerUrl(runId, e.path)} target="_blank" rel="noopener noreferrer">Open trace (not redacted)</a>{' '}
+          <a className="btn ghost sm" href={evidenceUrl(runId, e.path)} download>Download trace (not redacted)</a>
+        </span>)}
         <span className="muted">{t.file}:{t.line} · {t.attempts > 1 ? `${t.attempts} tries · ` : ''}{t.duration_ms} ms</span>
         {!t.evidence.length && <span className="muted">No evidence was saved for this {t.status === 'passed' ? 'passing ' : ''}test.</span>}
       </div>

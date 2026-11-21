@@ -149,6 +149,9 @@ export interface TestResultItem {
 
 export const evidenceUrl = (runId: string, path: string) =>
   `/api/runs/${encodeURIComponent(runId)}/evidence?path=${encodeURIComponent(path)}`;
+// T-063: Playwright's Trace Viewer served by Verixa; it fetches the trace from the evidence route, same origin and session
+export const traceViewerUrl = (runId: string, path: string) =>
+  `/trace-viewer/index.html?trace=${encodeURIComponent(new URL(evidenceUrl(runId, path), location.href).href)}`;
 
 // Called on a 401, which only ever means the session is gone. App.tsx decides what to do.
 let onSessionLost = () => {};

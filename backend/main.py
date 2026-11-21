@@ -21,6 +21,7 @@ from . import analysis_api, analysis_service, api, auth, email_verify, live, mod
 from .agent_db import init_agent_db
 from .analysis_service import HANDLED_ACTIONS, analyse_pull_request, apply_check_suite
 from .db import Project, SessionLocal, get_db, init_db, now
+from .playwright_runner import NODE_MODULES
 from .security import valid_signature
 from .settings import settings
 
@@ -62,6 +63,12 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' 
        f"connect-src 'self' {'wss' if settings.public_url.startswith('https') else 'ws'}://{up.urlsplit(settings.public_url).netloc}; "
        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
 SWAGGER_PAGE = "/docs"  # loads its scripts from a CDN, and never exists on a public address
+# T-063: Playwright's Trace Viewer from the installed playwright-core (the version that recorded the traces)
+TRACE_VIEWER = NODE_MODULES / "playwright-core" / "lib" / "vite" / "traceViewer"
+TRACE_VIEWER_PATH = "/trace-viewer"
+TRACE_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+             "font-src 'self' data:; connect-src 'self'; frame-src 'self'; worker-src 'self'; object-src 'none'; "
+             "base-uri 'self'; form-action 'none'; frame-ancestors 'self'")
 
 
 @app.exception_handler(RequestValidationError)
@@ -91,6 +98,10 @@ async def limit_body_size(request: Request, call_next):
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     response = await call_next(request)
+    if request.url.path.startswith(TRACE_VIEWER_PATH + "/"):
+        # Playwright's viewer frames its own page snapshots; its service worker serves them without scripts
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Content-Security-Policy", TRACE_CSP)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")  # nobody can frame the log in page to steal clicks
     response.headers.setdefault("Referrer-Policy", "same-origin")
@@ -216,5 +227,7 @@ class PublicFiles(StaticFiles):
         return full, stat
 
 
+# check_dir=False: CI has no tests/e2e node_modules; the viewer then answers 404 and Download trace still works
+app.mount(TRACE_VIEWER_PATH, StaticFiles(directory=TRACE_VIEWER, check_dir=False), name="trace-viewer")
 # Registered last so the routes above win. Serves the landing page and assets.
 app.mount("/", PublicFiles(directory=FRONTEND, html=True), name="frontend")

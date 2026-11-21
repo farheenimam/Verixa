@@ -151,3 +151,6 @@ Latest row per task counts. A task is verified only if the latest row is PASS an
 | T-014 | 2026-11-21 | manual | manual by Farheen | PASS | docs/verification-logs/T-014-2026-11-21-194305.log | 1438a0b8e9a9dc6cf243c93c9a6174c2c579165c38643ea990d5a510ea8d9aab |
 | T-062 | 2026-11-21 | auto | scripts\verify\T-062.py | FAIL | docs/verification-logs/T-062-2026-11-21-193956.log | 103308b0c425166b37b101de88eec35d81c0b7d77313ab5797b63372dbd0c1fc |
 | T-062 | 2026-11-21 | auto | scripts\verify\T-062.py | PASS | docs/verification-logs/T-062-2026-11-21-195610.log | 924e22e3c4f5d0cb27a07276d996acbe39c859674e76d7977990fb8ffb7261b8 |
+| T-063 | 2026-11-21 | auto | scripts\verify\T-063.py | PASS | docs/verification-logs/T-063-2026-11-21-201304.log | ee2f977500cff09460365275e67e718a152a0f07881eeb665535dba2cb27c5d9 |
+| T-063 | 2026-11-21 | auto | scripts\verify\T-063.py | FAIL | docs/verification-logs/T-063-2026-11-21-201745.log | 5964b6e5268f6e0e95e197e3b4fe743a393ef4026b271b6bafc229fb4054b715 |
+| T-063 | 2026-11-21 | auto | scripts\verify\T-063.py | PASS | docs/verification-logs/T-063-2026-11-21-202327.log | 31a461083a11eca38c797937f88909dce90a2d883326af5a5fe4a8ee41667d6a |

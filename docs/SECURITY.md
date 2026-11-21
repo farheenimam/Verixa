@@ -24,3 +24,4 @@ Redaction needs tests with realistic fake secrets. Record `redacted=true` on evi
 - Subprocesses (Newman, Playwright) have timeouts and no access to secrets beyond what the test needs.
 - Uploaded spec files are untrusted code: run in an isolated working directory.
 - Postman collections (T-042, D-021): every request must target {{baseUrl}} or a staging address and may not upload files; Newman runs with --no-insecure-file-read in a temporary folder. Collection scripts are not sandboxed beyond Newman's own vm (D-018, D-021).
+- Trace Viewer (T-063, D-023): Playwright's viewer runs on Verixa's origin, so its snapshot sanitizer is all that stands between a hostile spec's recorded page and the signed-in session; trusted specs only until it moves to its own origin. Traces are not redacted and are shown only to the run's account.

@@ -1,0 +1,24 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-063.py
+ok   backend: viewer served with same-origin frame rules, the rest of the app still DENY, paths stay inside (2 tests, none skipped)
+ok   frontend type-checks and builds (tsc && vite build)
+     1 failed
+FAIL Trace Viewer opens a failed test's trace, snapshot shown, its scripts never run (trace_viewer.spec.ts) - trace_viewer-a-failed-test-3e7ef-thout-running-their-scripts-trace\trace.zip
+
+    â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+
+  1 failed
+    [trace] â€º trace_viewer.spec.ts:18:5 â€º a failed test's trace opens in the Trace Viewer, snapshots shown without running their scripts 
+npm notice run npx
+npm notice run playwright test --project=trace --reporter=line
+[WebServer] App name mismatch detected. The runner is configured with app name "verixa", but the root agent was loaded from "D:\verixa-merging\Verixa\agents", which implies app name "agents".
+
+     1 passed (1.0m)
+ok   Test Runs still passes (run_results.spec.ts)
+ok   ruff is clean
+ok   mypy is clean on the changed files
+
+FAIL: 1 failed (Trace Viewer opens a failed test's trace, snapshot shown, its scripts never run (trace_viewer.spec.ts))
+
+
+exit code: 1
