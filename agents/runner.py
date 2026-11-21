@@ -83,6 +83,30 @@ def use_database(url: str) -> None:
     _runner = Runner(agent=root_agent, app_name=APP, session_service=_service)
 
 
+RUN_STATES = ("awaiting_run", "running", "results_ready", "failed")  # gate 1's part of ARCHITECTURE.md's run states
+
+
+async def set_run_state(key: str, state: str, **extra) -> dict:
+    """T-046: the pull request's run state in ADK's session store, one session per (project, pull request).
+    The analysis ends paused at awaiting_run (gate 1); Run Now resumes the same session to running, then
+    results_ready or failed. Kept in PostgreSQL like every ADK session (T-016), so a restart shows a run that
+    was cut off as still "running" with no process behind it, which the backend reports as interrupted."""
+    from google.adk.events import Event, EventActions
+    if state not in RUN_STATES:
+        raise ValueError(f"unknown run state {state}")
+    session = (await _service.get_session(app_name=APP, user_id=USER, session_id=key)
+               or await _service.create_session(app_name=APP, user_id=USER, session_id=key))
+    delta = {"run_state": state, **extra}
+    await _service.append_event(session, Event(author="manager", actions=EventActions(state_delta=delta)))
+    return dict(session.state)
+
+
+async def run_state(key: str) -> dict:
+    """The saved run state of a (project, pull request) session, or {} when it never had one."""
+    session = await _service.get_session(app_name=APP, user_id=USER, session_id=key)
+    return dict(session.state) if session else {}
+
+
 async def run_manager(pr_id: str, token: str | None = None) -> dict:
     """Runs the manager -> Analysis Agent loop for one pull request and returns its result dict."""
     ANALYSES.setdefault(pr_id, {})["token"] = token

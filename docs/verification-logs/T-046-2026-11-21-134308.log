@@ -1,0 +1,16 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-046.py
+ok   backend: gate 1 recorded before running, ADK session paused and resumed, refusals write nothing (8+ tests)
+ok   backend: the Pull Requests, analysis service and run store tests still pass
+ok   migration 0007 adds approvals and test_runs.approval_id, and its downgrade removes them
+ok   frontend type-checks and builds (tsc && vite build)
+     1 passed (1.8m)
+ok   Run Now runs UI + API on staging after the click only, deployment pending kept apart (run_now.spec.ts)
+     5 passed (53.5s)
+ok   Pull Requests section still passes (pull_requests.spec.ts)
+ok   ruff is clean
+ok   mypy is clean on the new files
+
+PASS: 0 failed
+
+
+exit code: 0

@@ -127,6 +127,18 @@ export class ApiError extends Error {
   }
 }
 
+export interface TestRunSummary {
+  approval_id: number;
+  pr_number: number;
+  head_sha: string | null;
+  state: 'running' | 'results_ready' | 'failed' | 'interrupted';
+  note: string | null;
+  created_at: string | null;
+  finished_at: string | null;
+  counts: { passed: number; failed: number; skipped: number; deployment_pending: number; real_bug: number };
+  runs: { run_id: string; kind: string; status: string; reason: string | null; deployment: string | null }[];
+}
+
 // Called on a 401, which only ever means the session is gone. App.tsx decides what to do.
 let onSessionLost = () => {};
 export function whenSessionLost(handler: () => void) {
@@ -168,6 +180,10 @@ export const api = {
   // Reads GitHub's list again when the saved one is stale, or always with force
   syncPulls: (force = false, branch = '') => request<RepoPulls>(`/api/analysis/repo-pulls/sync?${new URLSearchParams({
     ...(force ? { force: 'true' } : {}), ...(branch ? { branch } : {}) })}`, {}),
+
+  // T-046 Run Now (gate 1): starts the Test Library on staging for one pull request; results are read with testRuns
+  runNow: (prNumber: number) => request<{ approval_id: number; state: string }>('/api/runs', { pr_number: prNumber }),
+  testRuns: (prNumber: number) => request<{ items: TestRunSummary[] }>(`/api/runs?pr_number=${prNumber}`),
 
   // Two-step verification. Changing it asks for the password again, and turning it off also asks for a code.
   twoFactor: () => request<TwoFactorStatus>('/auth/2fa'),

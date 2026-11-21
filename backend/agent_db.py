@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from sqlalchemy import DateTime, ForeignKey, Index, String, Text, UniqueConstraint, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from .db import Project, engine, now
+from .db import Project, User, engine, now
 
 # How far a pull request has got. `scored` and `needs_human_review` are terminal and come straight
 # from the Analysis Manager's own verdict; `failed` means the agent could not run at all.
@@ -159,6 +159,25 @@ class PullRequest(AgentBase):
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
     listed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # last seen in GitHub's list; staleness
 
+class Approval(AgentBase):
+    """T-046: the audit of the three human gates (run, tests, ticket): who approved what, for which pull request and
+    commit, and when. Gate 1 writes one row per Run Now press, before anything runs; its test runs point back at it."""
+    __tablename__ = "approvals"
+    __table_args__ = (Index("ix_approvals_pr", "project_id", "pr_number", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey(PROJECT_ID, ondelete="CASCADE"))
+    repo: Mapped[str] = mapped_column(String(200))
+    pr_number: Mapped[int]
+    head_sha: Mapped[str | None] = mapped_column(String(64))
+    gate: Mapped[str] = mapped_column(String(10))            # run, tests, ticket
+    approved_by: Mapped[int | None] = mapped_column(ForeignKey(User.__table__.c.id, ondelete="SET NULL"))  # the audit outlives the account
+    state: Mapped[str] = mapped_column(String(20), default="running")  # gate 1: running, results_ready, failed
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class TestRun(AgentBase):
     """T-061: one Playwright or Newman run (backend/playwright_runner.py, backend/newman_runner.py). The evidence files
     stay on disk in evidence_dir; only their paths are in the database (CLAUDE.md)."""
@@ -181,6 +200,7 @@ class TestRun(AgentBase):
     staging_commit: Mapped[str | None] = mapped_column(String(64))
     evidence_dir: Mapped[str] = mapped_column(String(500))   # relative to data/evidence when inside it
     triggered_by: Mapped[int | None]                          # users.id of who pressed Run Now (gate 1), None for scripts
+    approval_id: Mapped[int | None] = mapped_column(ForeignKey(Approval.__table__.c.id, ondelete="CASCADE", name="fk_test_runs_approval_id"), index=True)  # T-046
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

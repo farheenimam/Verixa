@@ -5,7 +5,7 @@
  * the section shows that run: every line under it is a real step from the live socket, nothing is scripted here.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError, api, type Assessment, type LiveEvent, type RepoPull, type RepoPulls } from './api';
+import { ApiError, api, type Assessment, type LiveEvent, type RepoPull, type RepoPulls, type TestRunSummary } from './api';
 import { keep, peek } from './cache';
 import { Detail, RiskBadge, ago, hue, initials, type Tab } from './riskParts';
 
@@ -81,6 +81,45 @@ function LivePanel({ runs, onClose }: { runs: LiveRun[]; onClose: (pr: number) =
         );
       })}
     </div>
+  );
+}
+
+// T-046 gate 1: tests run on staging only after this click. Shows the newest run of the pull request and polls while it runs.
+function RunNow({ pr }: { pr: number }) {
+  const [last, setLast] = useState<TestRunSummary | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = () => api.testRuns(pr).then(r => setLast(r.items[0] ?? null))
+    .catch(e => setError(e instanceof ApiError ? e.message : 'Could not read the test runs'));
+  useEffect(() => { load(); }, [pr]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const running = busy || last?.state === 'running';
+  useEffect(() => {
+    if (last?.state !== 'running') return;
+    const t = setInterval(load, 3000);
+    return () => clearInterval(t);
+  }, [last?.state, pr]);  // eslint-disable-line react-hooks/exhaustive-deps
+  async function start() {
+    setBusy(true); setError('');
+    try { await api.runNow(pr); await load(); }
+    catch (e) { setError(e instanceof ApiError ? e.message : 'Could not start the tests'); }
+    finally { setBusy(false); }
+  }
+  const c = last?.counts;
+  return (
+    <tr className="runnow-row"><td className="rdetail" colSpan={5}><div className="rdetail-in runnow">
+      <button className="btn sm" onClick={start} disabled={running} aria-label={`Run Now: run the tests for pull request ${pr} on staging`}>
+        {running ? 'Running…' : 'Run Now'}
+      </button>
+      <span className="runnow-status" role="status" aria-live="polite">
+        {!last ? 'Tests have not run for this pull request. Nothing runs until you press Run Now.'
+          : last.state === 'running' ? 'Running the UI and API tests on staging'
+          : last.state === 'interrupted' ? 'The last run was cut off when the server stopped. Press Run Now to run again.'
+          : last.state === 'failed' ? `The tests could not run: ${last.note ?? 'unknown reason'}`
+          : `Last run ${last.finished_at ? ago(last.finished_at) : ''}: ${c!.passed} passed, ${c!.failed} failed (${c!.real_bug} real bug${c!.real_bug === 1 ? '' : 's'}), ${c!.deployment_pending} deployment pending, ${c!.skipped} skipped`}
+      </span>
+      {last?.state === 'results_ready' && last.note && <span className="warnbox">Part of the run did not start: {last.note}</span>}
+      {error && <span className="warnbox" role="alert">{error}</span>}
+    </div></td></tr>
   );
 }
 
@@ -220,6 +259,7 @@ export default function PullRequests({ active, items, live, onCloseRun, onGo }: 
                       <td><span className={'prs-state ' + p.state}>{STATE[p.state]}</span></td>
                       <td className="ract"><span className="muted">{ago(p.updated_at)}</span></td>
                     </tr>
+                    {isOpen && a && (a.state === 'scored' || a.state === 'needs_human_review') && <RunNow pr={p.number} />}
                     {isOpen && (a ? <Detail row={a} history={items.filter(r => r.pr_number === p.number)} onGo={tab => onGo(tab, a.id)} /> : (
                       <tr><td className="rdetail" colSpan={5}><div className="rdetail-in">
                         <p className="muted">Verixa has not analysed this pull request. It is analysed when GitHub delivers a push to it, or with Analyse now on the Overview.</p>

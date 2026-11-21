@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     mail_from: str = ""
 
+    # T-046: where Run Now runs the Test Library. Empty means Run Now is off. Must look like staging (not production).
+    staging_base_url: str = ""
+
     github_client_id: str
     github_client_secret: str
     atlassian_client_id: str

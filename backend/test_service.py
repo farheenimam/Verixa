@@ -1,0 +1,145 @@
+"""T-046 Run Now (gate 1): the tester's click is the only thing that starts a test run.
+
+Flow
+    POST /api/runs {pr_number}        approvals row (gate "run", who, which commit) written before anything runs
+      -> ADK session of the pull request resumed from awaiting_run to running (agents/runner.py set_run_state)
+      -> background task, off the event loop:
+           Playwright specs of the Test Library: run_against_staging (T-043) -> classify_run (T-044) -> retry_timeouts (T-045)
+           Postman collection: run_newman (T-042) -> classify_run
+           each saved with save_run (T-061), linked to the approval, then write_bundles (T-064) for the Report Agent
+      -> approval and session marked results_ready (or failed, with the reason)
+"""
+import asyncio
+import logging
+from datetime import datetime, timezone
+
+from sqlalchemy import select
+
+from agents.trace import mask, trace
+
+from . import evidence_bundle, run_store
+from .agent_db import Approval, TestRun, _iso
+from .db import Collection, SessionLocal, SpecFile
+from .deployment_check import run_against_staging
+from .failure_classifier import classify_run
+from .newman_runner import run_newman
+from .playwright_runner import PlaywrightRun
+from .timeout_retry import retry_timeouts
+
+log = logging.getLogger(__name__)
+# shortcut: in-process only, so one server; a second server would need a database lock on the approval row
+RUNNING: set[tuple[int, int]] = set()   # (project_id, pr_number) with a run going in this process
+_TASKS: set[asyncio.Task] = set()        # keeps the background tasks alive until they finish
+
+
+def session_key(project_id: int, pr_number: int) -> str:
+    return f"gate1-{project_id}-{pr_number}"
+
+
+async def set_state(project_id: int, pr_number: int, state: str, **extra) -> None:
+    """The ADK session's run state. Never stops a run: the approval row is the record the dashboard reads."""
+    try:
+        from .analysis_service import load_runner
+        await load_runner()  # imports the agents and points ADK at the app's database, once
+        from agents import runner
+        await runner.set_run_state(session_key(project_id, pr_number), state, **extra)
+    except Exception as exc:
+        log.warning("run state %s for %s#%s not saved: %s", state, project_id, pr_number, type(exc).__name__)
+
+
+def library(project_id: int) -> tuple[dict[str, str], tuple[str, str] | None]:
+    """The project's uploaded Playwright specs and Postman collection, as the runners take them."""
+    with SessionLocal() as db:
+        specs = {s.name: s.content for s in db.scalars(select(SpecFile).where(SpecFile.project_id == project_id))}
+        col = db.scalar(select(Collection).where(Collection.project_id == project_id))
+        return specs, (col.name, col.content) if col else None
+
+
+def _finish(approval_id: int, state: str, note: str | None) -> None:
+    with SessionLocal() as db:
+        row = db.get(Approval, approval_id)
+        if row:
+            row.state, row.note, row.finished_at = state, note, datetime.now(timezone.utc)
+            db.commit()
+
+
+async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, head_sha: str, user_id: int,
+                  base_url: str) -> None:
+    """Runs everything the Test Library has for this pull request. Never raises: a failure is saved on the approval."""
+    pr_id = f"{repo}#{pr_number}"
+    key = (project_id, pr_number)
+    try:
+        await set_state(project_id, pr_number, "running", approval_id=approval_id)
+        specs, collection = await asyncio.to_thread(library, project_id)
+        trace("tests.start", pr_id, approval_id=approval_id, specs=len(specs), collection=bool(collection))
+        runs: list[PlaywrightRun] = []
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+        if specs:
+            run = await asyncio.to_thread(run_against_staging, specs, base_url, head_sha, run_id=f"a{approval_id}-ui-{stamp}")
+            runs.append(await retry_timeouts(await classify_run(run), specs))
+        if collection:
+            run = await asyncio.to_thread(run_newman, collection[0], collection[1], base_url, run_id=f"a{approval_id}-api-{stamp}")
+            runs.append(await classify_run(run))
+        for run in runs:
+            run_id = run.run_id
+            await asyncio.to_thread(run_store.save_run, run, project_id=project_id, repo=repo, pr_number=pr_number,
+                                    head_sha=head_sha, triggered_by=user_id)
+            await asyncio.to_thread(_link, run_id, approval_id)
+            await asyncio.to_thread(evidence_bundle.write_bundles, run_id)
+        refused = [r.reason or r.status.value for r in runs if r.status.value != "completed"]
+        note = "; ".join(refused)[:1000] or None
+        state = "failed" if refused and len(refused) == len(runs) else "results_ready"
+        await asyncio.to_thread(_finish, approval_id, state, mask(note) if note else None)
+        await set_state(project_id, pr_number, state, approval_id=approval_id)
+        trace("tests.end", pr_id, approval_id=approval_id, state=state, runs=len(runs))
+    except Exception as exc:
+        log.exception("Run Now %s for %s failed", approval_id, pr_id)
+        message = mask(f"{type(exc).__name__}: {exc}")[:500]
+        await asyncio.to_thread(_finish, approval_id, "failed", message)
+        await set_state(project_id, pr_number, "failed", approval_id=approval_id)
+        trace("tests.failed", pr_id, approval_id=approval_id, error=message)
+    finally:
+        RUNNING.discard(key)
+
+
+def _link(run_id: str, approval_id: int) -> None:
+    with SessionLocal() as db:
+        row = db.scalar(select(TestRun).where(TestRun.run_id == run_id))
+        if row:
+            row.approval_id = approval_id
+            db.commit()
+
+
+def start(approval_id: int, project_id: int, repo: str, pr_number: int, head_sha: str, user_id: int, base_url: str) -> None:
+    """Starts execute() in the background. The caller has already checked RUNNING and added the key."""
+    task = asyncio.get_running_loop().create_task(
+        execute(approval_id, project_id, repo, pr_number, head_sha, user_id, base_url))
+    _TASKS.add(task)
+    task.add_done_callback(_TASKS.discard)
+
+
+def summary(db, approval: Approval) -> dict:
+    """One Run Now press as the dashboard shows it: state, counts by outcome, and its saved runs."""
+    runs = db.scalars(select(TestRun).where(TestRun.approval_id == approval.id).order_by(TestRun.id)).all()
+    loaded = [run_store.load_run(r.run_id, session=db) for r in runs]
+    counts = {"passed": 0, "failed": 0, "skipped": 0, "deployment_pending": 0, "real_bug": 0}
+    for run in loaded:
+        for t in (run or {}).get("results", []):
+            if t["classification"] == "deployment_pending":
+                counts["deployment_pending"] += 1
+            elif t["status"] in counts:
+                counts[t["status"]] += 1
+            if t["classification"] == "real_bug":
+                counts["real_bug"] += 1
+    state = approval.state
+    if state == "running" and (approval.project_id, approval.pr_number) not in RUNNING:
+        state = "interrupted"  # the server stopped mid-run; Run Now again starts a new one
+    return {
+        "approval_id": approval.id, "pr_number": approval.pr_number, "head_sha": approval.head_sha,
+        "state": state, "note": approval.note, "approved_by": approval.approved_by,
+        "created_at": _iso(approval.created_at),
+        "finished_at": _iso(approval.finished_at),
+        "counts": counts,
+        "runs": [{"run_id": r["run_id"], "kind": r["kind"], "status": r["status"], "reason": r["reason"],
+                  "deployment": r["deployment"], "results": r["results"]} for r in loaded if r],
+    }

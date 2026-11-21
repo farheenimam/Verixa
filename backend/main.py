@@ -17,7 +17,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from agents.trace import add_listener
 
-from . import analysis_api, analysis_service, api, auth, email_verify, live, model_calls, password_reset, profile, twofactor
+from . import analysis_api, analysis_service, api, auth, email_verify, live, model_calls, password_reset, profile, runs_api, twofactor
 from .agent_db import init_agent_db
 from .analysis_service import HANDLED_ACTIONS, analyse_pull_request, apply_check_suite
 from .db import Project, SessionLocal, get_db, init_db, now
@@ -151,6 +151,7 @@ def auth_file():
     return RedirectResponse(auth.LOGIN)
 app.include_router(api.router)
 app.include_router(analysis_api.router)
+app.include_router(runs_api.router)
 
 
 @app.get("/health", response_model=None)  # the union return type is for mypy; FastAPI must not build a model from it

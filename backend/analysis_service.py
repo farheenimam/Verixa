@@ -250,9 +250,15 @@ async def _score_one(row_id: int, pr_id: str, token: str | None) -> None:
     try:
         with SessionLocal() as db:
             store_result(db, row_id, result, facts)
+            row = db.get(RiskAssessment, row_id)
+            where = (row.project_id, row.pr_number) if row and row.state in ("scored", "needs_human_review") else None
     except Exception as exc:
         log.exception("could not save the analysis for %s", pr_id)
         mark_failed(row_id, f"Saving the result failed: {type(exc).__name__}: {exc}")
+        return
+    if where:  # T-046: the run pauses at gate 1 until a tester presses Run Now
+        from .test_service import set_state
+        await set_state(*where, "awaiting_run", head_sha=facts.get("head_sha") if facts else None)
 
 
 async def analyse_pull_request(payload: dict, delivery_id: str | None = None) -> None:
