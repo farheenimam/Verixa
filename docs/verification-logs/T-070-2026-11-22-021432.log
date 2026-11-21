@@ -1,0 +1,10 @@
+$ C:\Users\farheen.imam\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe D:\verixa-merging\Verixa\scripts\verify\T-070.py
+ok   redaction: every secret kind and personal data hidden, bundles clean and marked redacted, ordinary text untouched (9+ tests)
+ok   every test module that reaches a redaction call site still passes (346 tests)
+ok   ruff is clean
+ok   mypy is clean on the changed files
+
+PASS: 0 failed
+
+
+exit code: 0

@@ -18,7 +18,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from agents.llm import ask
-from agents.redact import hide_secrets
+from agents.redact import hide_secrets, redact
 
 from .playwright_runner import Classification, PlaywrightRun, TestResult, TestStatus, save
 
@@ -66,7 +66,7 @@ def user_prompt(test: TestResult) -> str:
     evidence = "\n".join([f"Test: {test.title}", f"Error: {(test.error or '')[:1500]}",
                           "Failed requests: " + "; ".join(test.failed_requests[:10]),
                           "Console: " + "; ".join(c[:200] for c in test.console[:10])])
-    return f"<test_failure>\n{hide_secrets(evidence)[0]}\n</test_failure>"
+    return f"<test_failure>\n{redact(evidence)[0]}\n</test_failure>"
 
 
 async def by_model(test: TestResult) -> tuple[Classification | None, str]:

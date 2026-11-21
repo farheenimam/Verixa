@@ -1,0 +1,30 @@
+$ C:\Users\farheen.imam\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe D:\verixa-merging\Verixa\scripts\verify\T-070.py
+ok   redaction: every secret kind and personal data hidden, bundles clean and marked redacted, ordinary text untouched (9+ tests)
+FAIL every test module that reaches a redaction call site still passes (346 tests) - ................................................................
+======================================================================
+FAIL: test_a_failed_renewal_on_a_webhook_keeps_the_row (tests.test_github_refresh.EveryPathTests.test_a_failed_renewal_on_a_webhook_keeps_the_row)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\verixa-merging\Verixa\tests\test_github_refresh.py", line 231, in test_a_failed_renewal_on_a_webhook_keeps_the_row
+    self.assertEqual(seen, [None])
+AssertionError: Lists differ: [] != [None]
+
+Second list contains 1 additional elements.
+First extra element 0:
+None
+
+- []
++ [None]
+
+----------------------------------------------------------------------
+Ran 346 tests in 265.669s
+
+FAILED (failures=1)
+
+ok   ruff is clean
+ok   mypy is clean on the changed files
+
+FAIL: 1 failed (every test module that reaches a redaction call site still passes (346 tests))
+
+
+exit code: 1

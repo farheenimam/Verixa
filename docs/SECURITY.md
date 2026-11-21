@@ -8,7 +8,7 @@
 ## Redaction (evidence/redaction.py)
 Remove before any LLM call, storage in a ticket, or screenshot of logs:
 API keys, bearer tokens, passwords, cookies, session IDs, JWTs, private keys, connection strings, emails and phone numbers where not needed.
-Redaction needs tests with realistic fake secrets. Record `redacted=true` on evidence rows.
+Redaction needs tests with realistic fake secrets. Record `redacted=true` on evidence rows. Built in T-070: agents/redact.py (redact = hide_secrets + hide_personal) on every model and ticket input, tests/test_redaction.py; redacted=true only once a whole cleaned copy (<file>.redacted) exists, the raw file stays as captured.
 
 ## LLM data handling
 - Free tiers may train on inputs. Gemini free tier: sample/fake repos only.

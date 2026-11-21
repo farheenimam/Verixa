@@ -1,0 +1,38 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-070.py
+FAIL redaction: every secret kind and personal data hidden, bundles clean and marked redacted, ordinary text untouched (7+ tests) - ut.test_report_bundles_are_clean_and_their_logs_marked_redacted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\verixa-merging\Verixa\tests\test_redaction.py", line 128, in test_report_bundles_are_clean_and_their_logs_marked_redacted
+    self.assertEqual({k: v for (r, k), v in flags.items() if r == real_bug}, {"console": True, "network": True, "screenshot": False})
+AssertionError: {'screenshot': False, 'trace': False, 'console': False} != {'console': True, 'network': True, 'screenshot': False}
+- {'console': False, 'screenshot': False, 'trace': False}
++ {'console': True, 'network': True, 'screenshot': False}
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.154s
+
+FAILED (failures=1)
+
+ok   earlier redaction checks still pass (AT-38, bundles, classifier, analysis)
+FAIL whole unit suite passes as in CI (591 tests) - or: model exploded
+.....................................................................................................................F........................................................................
+======================================================================
+FAIL: test_a_failed_save_keeps_the_old_rows (tests.test_run_store.Store.test_a_failed_save_keeps_the_old_rows)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\verixa-merging\Verixa\tests\test_run_store.py", line 70, in test_a_failed_save_keeps_the_old_rows
+    self.assertEqual(self.count(TestResultRow), 2)
+AssertionError: 4 != 2
+
+----------------------------------------------------------------------
+Ran 591 tests in 318.689s
+
+FAILED (failures=1)
+
+ok   ruff is clean
+ok   mypy is clean on the changed files
+
+FAIL: 2 failed (redaction: every secret kind and personal data hidden, bundles clean and marked redacted, ordinary text untouched (7+ tests), whole unit suite passes as in CI (591 tests))
+
+
+exit code: 1

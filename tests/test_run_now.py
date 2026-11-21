@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from agents import runner
 from backend import test_service
-from backend.agent_db import Approval, RiskAssessment, TestRun
+from backend.agent_db import Approval, EvidenceRow, RiskAssessment, TestResultRow, TestRun
 from backend.db import Project, SessionLocal
 from backend.settings import settings
 
@@ -29,6 +29,14 @@ class RunNowCase(AnalysisTestCase):
         self.project_id = row(Project, repo="ada/shop").id
         self.started = mock.patch.object(test_service, "start").start()  # the runners are covered by scripts/verify/T-046.py
         mock.patch.object(settings, "staging_base_url", "http://localhost:8031").start()
+
+    def tearDown(self):
+        # runs left behind would be counted by tests that do not reset the agent tables (test_run_store)
+        with SessionLocal() as db:
+            for model in (EvidenceRow, TestResultRow, TestRun, Approval):
+                db.query(model).delete()
+            db.commit()
+        super().tearDown()
 
     def press(self, number=4, client=None):
         return (client or self.client).post("/api/runs", json={"pr_number": number})

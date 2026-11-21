@@ -13,10 +13,10 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from agents.redact import hide_secrets
+from agents.redact import redact
 
 from .run_store import evidence_path, load_run
-from .agent_db import TestRun
+from .agent_db import EvidenceRow, TestResultRow, TestRun
 from .db import SessionLocal
 
 from sqlalchemy import select
@@ -130,7 +130,7 @@ def bundle_run(run_id: str) -> list[FailureBundle]:
         counts: dict[str, int] = {}
         for source, text in raw:
             # secrets first, then the cut: a cut inside a key would leave a part no pattern recognises
-            clean, n = hide_secrets(str(text))
+            clean, n = redact(str(text))
             clean = _clip(clean, ERROR_CHARS if source == "error" else LINE_CHARS)
             hidden += n
             counts[source] = counts.get(source, 0) + 1
@@ -138,8 +138,8 @@ def bundle_run(run_id: str) -> list[FailureBundle]:
         artifacts = [Artifact(ref=f"{kind}:{i}", kind=kind, path=p, redacted=redacted.get(p, False))  # type: ignore[arg-type]
                      for kind in ("screenshot", "trace") for i, p in enumerate(files.get(kind, []), 1)
                      if evidence_path(row, p).is_file()]
-        note, n = hide_secrets(r["note"] or "")
-        named = [hide_secrets(r[k]) for k in ("test_id", "title", "file")]  # a Newman request name is the user's text
+        note, n = redact(r["note"] or "")
+        named = [redact(r[k]) for k in ("test_id", "title", "file")]  # a Newman request name is the user's text
         bundles.append(FailureBundle(
             run_id=run_id, kind=saved["kind"], repo=saved["repo"], pr_number=saved["pr_number"], test_id=named[0][0],
             title=named[1][0], file=named[2][0], line=r["line"], note=note or None, attempts=r["attempts"],
@@ -157,4 +157,19 @@ def write_bundles(run_id: str) -> Path | None:
     # read from disk by convention (T-071), not listed in the evidence table: it is derived, not captured
     path = evidence_path(row, "report-input.json")
     path.write_text(json.dumps([b.model_dump() for b in bundles], indent=1), encoding="utf-8")
+    # T-070: each real bug's console and network log gets a whole copy with secrets and personal data removed beside the
+    # raw file (redacted_copy), and only then redacted=True. Screenshots and traces cannot be cleaned and stay False.
+    with SessionLocal() as db:
+        bugs = select(TestResultRow.id).where(TestResultRow.run_id == row.id, TestResultRow.classification == "real_bug")
+        for e in db.scalars(select(EvidenceRow).where(EvidenceRow.result_id.in_(bugs), EvidenceRow.kind.in_(("console", "network")))):
+            raw = evidence_path(row, e.path)
+            if raw.is_file():
+                redacted_copy(raw).write_text(redact(raw.read_text(encoding="utf-8", errors="replace"))[0], encoding="utf-8")
+                e.redacted = True
+        db.commit()
     return path
+
+
+def redacted_copy(raw: Path) -> Path:
+    """Where the cleaned copy of an evidence file is kept (the one a ticket may attach); the raw file stays as captured."""
+    return raw.with_name(raw.name + ".redacted")

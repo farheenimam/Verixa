@@ -18,6 +18,7 @@ import re
 
 from backend import api, auth, email_verify, twofactor
 from backend.accounts import hash_password
+from backend.agent_db import AgentBase, init_agent_db
 from backend.db import (
     Base, Collection, PendingSignup, Project, RecoveryCode, SessionLocal, SpecFile, User, engine, init_db, now,
 )
@@ -52,8 +53,12 @@ def row(model, **where):
 
 class CrudTestCase(unittest.TestCase):
     def setUp(self):
+        # the agent tables too: the SQLite file outlives a run and project ids are reused, so an old analysis row of
+        # "project 1, PR 4" would make a new delivery look already handled
+        AgentBase.metadata.drop_all(engine)
         Base.metadata.drop_all(engine)
         init_db()
+        init_agent_db()
         for t in (auth.login_by_email, auth.login_by_ip, auth.signup_by_ip,
                   twofactor.code_by_user, twofactor.code_by_ip, twofactor.password_by_user, api.saves_by_user,
                   email_verify.signup_by_email, email_verify.verify_by_ip):

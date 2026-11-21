@@ -87,7 +87,7 @@ Live checks run on 2026-11-02 from `mid/`:
 | D3 One-click run (gate 1) | NOT STARTED | T-046 | | | |
 | D3 Coverage gap drafting + gate 2 | NOT STARTED | T-047..T-049 | | | |
 | D4 Evidence capture + view | WORKING | T-060..T-064 | 2026-11-21 | | Capture (T-060), storage (T-061), results screen (T-062), Trace Viewer (T-063) and Report bundles (T-064) done |
-| Redaction (built in wk 12-13) | NOT STARTED | T-070 | | | |
+| Redaction (built in wk 12-13) | WORKING | T-070 | 2026-11-21 | `python3 scripts/verify/run.py T-070` | agents/redact.py: hide_secrets finds API keys of 14 providers, bearer, basic and token auth, cookies, session ids, secrets in web addresses, JWTs, private keys, connection strings and passwords; hide_personal finds emails and international phone numbers; redact does both for every model call (analysis, failure classifier) and the Report Agent's bundles, and counts only secrets (that count is a pull request risk factor, so an email is not a leak). Patterns cannot backtrack (1 MB logs stay fast). Each real bug's console and network log gets a whole cleaned copy (<file>.redacted) and redacted=true; screenshots and traces cannot be cleaned and stay false. Cannot recognise a secret with no known format and no telling name; local phone formats are not found |
 | D5 Report Agent | NOT STARTED | T-071, T-072 | | | |
 | D5 Jira filing + gate 3 | NOT STARTED | T-073, T-074 | | | |
 | Full loop PR -> ticket | NOT STARTED | T-080 | | | |
@@ -114,7 +114,7 @@ DONE and verified: T-001, T-002, T-010, T-011, T-012, T-013, T-016, T-017, T-022
 
 ## Known issues
 - Uploaded Playwright specs are not sandboxed yet (D-018): they run as the server's user with a bare environment, but could still read files on this machine. Run only trusted specs until the runner moves into a container or a separate user (PRODUCTION_PLAN P2). Specs can also open absolute addresses; only the base address is checked as staging.
-- Run evidence (traces, console text, request URLs, verixa-log.json) is kept raw in data/evidence. T-070 redaction must cover these files before any of it reaches a model or a ticket.
+- Run evidence (traces, console text, request URLs, verixa-log.json) is kept raw in data/evidence. Since T-070 a model or ticket gets only redacted text (bundles, <file>.redacted copies of real bugs' logs); traces and screenshots cannot be redacted and must not be attached as they are.
 - PLAYWRIGHT_NODE_MODULES (optional, T-041) is not in .env.example yet: Claude is not allowed to read that file. Add a commented line: where @playwright/test is installed, default tests/e2e/node_modules.
 - Done (2026-11-15): the T-010 full re-run after T-036 and T-038 passed.
 - Open (T-031, 2026-11-14): reading a public PR with a stored GitHub token returned 401, anonymous reads work. Likely an expired GITHUB_TOKEN in .env or gh login; the app falls back to GITHUB_TOKEN when an account has no linked token. Farheen to check (Claude may not inspect credentials).

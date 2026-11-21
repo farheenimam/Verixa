@@ -20,7 +20,7 @@ from .impact_review import apply_review, review
 from .risk_questions import apply_votes, ask_questions
 from .llm import _has_key, chain
 from .models import adk_model
-from .redact import HIDDEN, hide_secrets
+from .redact import HIDDEN, hide_secrets, redact
 from .risk_rules import assess, module_of
 from .trace import PREVIEW, fingerprint, mask, trace
 
@@ -179,10 +179,10 @@ def score_pr(pr_id: str, refresh: bool = False, token: str | None = None) -> dic
 
     # The model provider is an outside service, so secrets are removed from all it will be sent. This happens before the
     # patch is trimmed, because half a key cut off by the trim would no longer match. The rules above saw the real diff.
-    title, hidden = hide_secrets(pr["title"])
+    title, hidden = redact(pr["title"])
     shown = []
     for f in top:
-        patch, n_found = hide_secrets(f.get("patch"))
+        patch, n_found = redact(f.get("patch"))
         hidden += n_found
         shown.append(f"{f['filename']} (+{f['additions']}/-{f['deletions']})\n{patch[:400]}")
     if hidden:
@@ -199,8 +199,8 @@ def score_pr(pr_id: str, refresh: bool = False, token: str | None = None) -> dic
         "diff_summary": "\n".join(shown),
         "has_code": has_code,
         # T-088: for the model's impact review. Related lines go to an outside model, so secrets are hidden first
-        "impact_findings": [hide_secrets(why)[0] for _, why in (impact or {}).get("findings") or []],
-        "impact_related": [hide_secrets(line)[0] for line in (impact or {}).get("related") or []],
+        "impact_findings": [redact(why)[0] for _, why in (impact or {}).get("findings") or []],
+        "impact_related": [redact(line)[0] for line in (impact or {}).get("related") or []],
     }
     trace("rules.scored", pr_id, risk_label=result["risk_label"], base_label=result["base_label"], score=result["score"],
           module=module, sensitivity=result["sensitivity"], files_read=len(files), files_changed=total_files,

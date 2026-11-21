@@ -15,7 +15,7 @@ from backend.playwright_runner import Classification, PlaywrightRun, RunStatus, 
 KEY = "sk-" + "Zx9Yw8Vu7Ts6Rq5Po4Nm3Lk2Jh1Gf0Ed"
 
 
-class Bundles(unittest.TestCase):
+class BundleCase(unittest.TestCase):
     def setUp(self):
         Base.metadata.create_all(engine)
         AgentBase.metadata.create_all(engine)
@@ -48,6 +48,8 @@ class Bundles(unittest.TestCase):
         run_store.save_run(run, repo="ada/shop", pr_number=3)
         return run_id
 
+
+class Bundles(BundleCase):
     def test_only_real_bugs_reach_the_report_agent(self):
         network = [{"method": "GET", "url": "http://localhost:8030/cart", "type": "document", "status": 200, "ms": 5},
                    {"method": "POST", "url": f"http://localhost:8030/checkout?key={KEY}", "type": "document", "status": 500, "ms": 9}]

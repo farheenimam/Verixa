@@ -160,7 +160,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-062 | Results and evidence screen, with the Run Now steps shown while a run goes (Farheen's prompt, 2026-11-21) | Arisha | Farheen | T-061 | DONE |
 | T-063 | Playwright Trace Viewer integration | Arisha | | T-060 | DONE |
 | T-064 | Evidence bundler: trim and package logs per failure as Report Agent input | Farheen | Arisha | T-061 | DONE |
-| T-070 | Secret redaction with tests | Farheen | Arisha | T-012 | TODO |
+| T-070 | Secret redaction with tests | Farheen | Arisha | T-012 | DONE |
 
 ## Phase 6: D5 Report + Jira (wk 14-15)
 | ID | Task | Lead | Support | Dep | Status |

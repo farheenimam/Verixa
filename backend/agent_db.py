@@ -227,7 +227,8 @@ class TestResultRow(AgentBase):
 
 class EvidenceRow(AgentBase):
     """T-061: one evidence file of a result. path is relative to the run's evidence_dir. redacted is set when a copy with
-    secrets removed is made for a model or a ticket (T-064, T-070); the file on disk is the raw capture."""
+    secrets removed is made for a model or a ticket (T-064, T-070): console and network logs of a real bug get one beside
+    the raw file, evidence_bundle.redacted_copy(<file>) = <file>.redacted; the file at path stays the raw capture."""
     __tablename__ = "evidence"
 
     id: Mapped[int] = mapped_column(primary_key=True)
