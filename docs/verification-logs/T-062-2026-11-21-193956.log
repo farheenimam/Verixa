@@ -1,0 +1,39 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-062.py
+ok   backend: results with evidence, served to the owner only, logs with secrets hidden, steps in order (4+ tests)
+ok   backend: the Run Now, run store and Pull Requests tests still pass
+ok   frontend type-checks and builds (tsc && vite build)
+     1 failed
+FAIL Test Runs: Risk template, Run Now steps in order, failed tests with screenshot, logs and trace (run_results.spec.ts) - s-Test-Runs-Run--7c665-s-screenshot-logs-and-trace-results\trace.zip
+
+    â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+
+  1 failed
+    [results] â€º run_results.spec.ts:23:5 â€º Test Runs: Run Now steps as they happen, then every failed test with its screenshot, logs and trace 
+npm notice run npx
+npm notice run playwright test --project=results --reporter=line
+[WebServer] App name mismatch detected. The runner is configured with app name "verixa", but the root agent was loaded from "D:\verixa-merging\Verixa\agents", which implies app name "agents".
+
+     1 passed (50.3s)
+ok   Run Now still passes (run_now.spec.ts)
+     5 passed (43.3s)
+ok   Pull Requests section still passes (pull_requests.spec.ts)
+     1 failed | 4 passed (38.5s)
+FAIL Risk tab bar, now shared, still passes (refinements.spec.ts) - s:77:5 â€º while a run streams in, the log keeps its room even though the checks card is still empty
+
+[4/5] [refine] â€º refinements.spec.ts:99:5 â€º with reduced motion the indicator jumps without a transition
+[5/5] [refine] â€º refinements.spec.ts:108:5 â€º negative: on a narrow screen the live view stacks into one column, with no sideways scroll
+  1 failed
+    [refine] â€º refinements.spec.ts:24:5 â€º the selected tab has a frosted glass indicator that glides to each tab, by mouse and by keyboard 
+  4 passed (38.5s)
+npm notice run npx
+npm notice run playwright test --project=refine --reporter=line
+[WebServer] App name mismatch detected. The runner is configured with app name "verixa", but the root agent was loaded from "D:\verixa-merging\Verixa\agents", which implies app name "agents".
+
+ok   ruff is clean
+ok   mypy is clean on the new files
+
+FAIL: 2 failed (Test Runs: Risk template, Run Now steps in order, failed tests with screenshot, logs and trace (run_results.spec.ts), Risk tab bar, now shared, still passes (refinements.spec.ts))
+
+
+exit code: 1

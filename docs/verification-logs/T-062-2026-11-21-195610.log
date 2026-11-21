@@ -1,0 +1,19 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-062.py
+ok   backend: results with evidence, served to the owner only, logs with secrets hidden, steps in order (4+ tests)
+ok   backend: the Run Now, run store and Pull Requests tests still pass
+ok   frontend type-checks and builds (tsc && vite build)
+     1 passed (1.0m)
+ok   Test Runs: Risk template, Run Now steps in order, failed tests with screenshot, logs and trace (run_results.spec.ts)
+     1 passed (48.4s)
+ok   Run Now still passes (run_now.spec.ts)
+     5 passed (39.3s)
+ok   Pull Requests section still passes (pull_requests.spec.ts)
+     5 passed (31.8s)
+ok   Risk tab bar, now shared, still passes (refinements.spec.ts)
+ok   ruff is clean
+ok   mypy is clean on the new files
+
+PASS: 0 failed
+
+
+exit code: 0

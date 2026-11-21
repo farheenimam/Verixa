@@ -4,6 +4,7 @@ import ConnectView from './ConnectView';
 import LibraryView from './LibraryView';
 import Rail, { type View } from './Rail';
 import RiskView from './RiskView';
+import TestsView from './TestsView';
 import ProfileView from './ProfileView';
 import SecurityView from './SecurityView';
 import type { HookState, Link } from './connection';
@@ -21,7 +22,7 @@ function leave(url: string) {
 const goLogin = (flag: string) => leave(`/login?${flag}&next=${encodeURIComponent(location.pathname)}${location.hash}`);
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-const VIEWS: View[] = ['connect', 'library', 'security', 'risk', 'profile'];
+const VIEWS: View[] = ['connect', 'library', 'security', 'risk', 'tests', 'profile'];
 const viewFromHash = (): View => {
   const wanted = location.hash.slice(1) as View;
   return VIEWS.includes(wanted) ? wanted : 'connect';
@@ -85,14 +86,14 @@ export default function App() {
     const p = s.project;
     if (!s.github || !s.atlassian) {
       // Asking for the Test Library or Risk Analysis before linking shows their "connect first" screen
-      open(wanted === 'library' || wanted === 'risk' ? wanted : 'connect');
+      open(wanted === 'library' || wanted === 'risk' || wanted === 'tests' ? wanted : 'connect');
       return;
     }
     if (!p) return open('connect');
     setLink({ repo: p.repo, jiraKey: p.jira_key, project: `${p.jira_name} (${p.jira_key})` });
     setHook(p.webhook_verified ? 'ok' : 'wait');
     library.load(s);
-    open(wanted === 'connect' ? 'connect' : wanted === 'risk' ? 'risk' : 'library');
+    open(wanted === 'connect' ? 'connect' : wanted === 'risk' || wanted === 'tests' ? wanted : 'library');
   }
 
   // ---- the session ending while the page is open ----
@@ -164,6 +165,8 @@ export default function App() {
                      onOpenLibrary={() => show('library')} />
         <LibraryView hidden={view !== 'library'} link={link} hook={hook} library={library} onGoConnect={() => show('connect')} />
         <RiskView hidden={view !== 'risk'} link={link} hook={hook} onGoConnect={() => show('connect')} />
+        {/* mounted only while open: it reloads on every show anyway, and one .rnav tab bar in the page at a time */}
+        {view === 'tests' && <TestsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
         <ProfileView hidden={view !== 'profile'} account={account} onAccount={setAccount}
                      onDeleted={() => { loader.show('Signing you out'); leave('/login?deleted'); }}
                      onSignInAgain={() => signOut().then(() => goLogin('reauth'))} />

@@ -3,7 +3,7 @@ import AccountMenu from './AccountMenu';
 import type { Account } from './api';
 import { icons } from './icons';
 
-export type View = 'connect' | 'library' | 'security' | 'risk' | 'profile';
+export type View = 'connect' | 'library' | 'security' | 'risk' | 'tests' | 'profile';
 
 interface Props {
   view: View;
@@ -33,8 +33,7 @@ export default function Rail({ view, onView, account, unsavedChanges, onSignedOu
       </a>
       <nav className="rail-nav" aria-label="Main">
         {item('risk', 'Risk Analysis', icons.pullRequests)}
-        <ComingSoon label="Test Runs" icon={icons.testRuns} />
-        <ComingSoon label="Evidence" icon={icons.evidence} />
+        {item('tests', 'Test Runs', icons.testRuns)}
         <ComingSoon label="Jira Sync" icon={icons.jiraSync} />
         <span className="sep"></span>
         {item('library', 'Test Library', icons.library)}

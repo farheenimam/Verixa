@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-11-21 T-062 Test Runs page on the Risk Analysis template: results with screenshots, logs (secrets hidden) and traces per failed test, and the Run Now steps while a run goes; GET /api/runs/{run_id}/evidence ; the Test Runs page is mounted only while open, so one Risk-style tab bar is in the page at a time (Farheen, via Claude)
 - 2026-11-21 T-046 Run Now (gate 1): button and POST /api/runs; the press is recorded in the new approvals table (migration 0007) before the Test Library runs on staging, UI and API together; the ADK session pauses at awaiting_run after the analysis and resumes on the press (Farheen, via Claude). Shared schema change: Arisha to be told
 - 2026-11-21 T-083 verified now the internet is back; a skipped stage such as "No defect history" has no connector line on either side, so no green line touches it (Farheen, via Claude)
 - 2026-11-21 T-064 evidence bundler: one trimmed, cited, secret-free bundle per real bug of a saved run as the Report Agent's input; nothing else reaches it (Farheen, via Claude)

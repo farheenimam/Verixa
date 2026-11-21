@@ -1,0 +1,265 @@
+/* Test Runs: the Test & Execution Agent's screen (T-062), built from the Risk Analysis screen's parts: the same tab bar,
+ * page head, stat tiles, cards, table rows and detail panel. Nothing is invented: every value is a Run Now press read
+ * from /api/runs, its saved results and their evidence files.
+ */
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ApiError, api, evidenceUrl, type TestResultItem, type TestRunSummary } from './api';
+import { icons } from './icons';
+import { keep, peek } from './cache';
+import { Chip, type Link } from './connection';
+import { ViewTabs } from './RiskView';
+import { ago } from './riskParts';
+import { useToast } from './Toast';
+
+type TestTab = 'runs' | 'results' | 'steps';
+const TABS: [TestTab, string][] = [['runs', 'Test runs'], ['results', 'Results and evidence'], ['steps', 'Run steps']];
+const POLL_MS = 3000;
+const STATE: Record<TestRunSummary['state'], string> = {
+  running: 'Running', results_ready: 'Results ready', failed: 'Could not run', interrupted: 'Interrupted' };
+const STATE_CLS: Record<TestRunSummary['state'], string> = { running: 'running', results_ready: 'scored', failed: 'failed', interrupted: 'needs_human_review' };
+
+// What a result is, in the tester's words: deployment pending is never shown as a failure
+// anything but passed and skipped is a failure: timedOut and interrupted too (a second timeout is a real bug, D-020)
+const failedStatus = (t: TestResultItem) => t.status !== 'passed' && t.status !== 'skipped';
+const outcome = (t: TestResultItem) =>
+  t.classification === 'deployment_pending' ? 'Deployment pending'
+  : failedStatus(t) ? (t.classification === 'real_bug' ? 'Real bug' : t.classification === 'timeout' || t.status === 'timedOut' ? 'Timed out' : 'Failed')
+  : t.status === 'passed' ? 'Passed' : 'Skipped';
+const tone = (t: TestResultItem) =>
+  t.classification === 'deployment_pending' ? 'pending' : failedStatus(t) ? 'fail' : t.status === 'passed' ? 'pass' : 'skip';
+const ORDER = { fail: 0, pending: 1, pass: 2, skip: 3 };
+const BADGE = { fail: 'high', pending: 'med', pass: 'low', skip: 'none' };  // the risk badges' colours
+
+function EvidenceText({ runId, path }: { runId: string; path: string }) {
+  const [text, setText] = useState<string | null>(null);
+  useEffect(() => {
+    api.evidenceText(runId, path).then(setText).catch(e => setText(e instanceof ApiError ? e.message : 'Could not read the evidence'));
+  }, [runId, path]);
+  return <pre className="ev-log">{text ?? 'Loading…'}</pre>;
+}
+
+// One result opened: its error, screenshots, logs and trace. Only files the server saved for it are listed.
+function Evidence({ runId, t }: { runId: string; t: TestResultItem }) {
+  const of = (kind: string) => t.evidence.filter(e => e.kind === kind);
+  return (
+    <tr><td className="rdetail" colSpan={4}><div className="rdetail-in">
+      {t.note && <p className="muted">{t.note}</p>}
+      {t.error && <pre className="ev-log ev-error">{t.error}</pre>}
+      {of('screenshot').map(e => (
+        <a key={e.path} href={evidenceUrl(runId, e.path)} target="_blank" rel="noopener noreferrer">
+          <img className="ev-shot" src={evidenceUrl(runId, e.path)} alt={`Screenshot of ${t.title}`} loading="lazy" />
+        </a>
+      ))}
+      {['console', 'network'].flatMap(kind => of(kind).map(e => (
+        <details key={e.path} className="ev-block">
+          <summary>{kind === 'console' ? 'Console log' : 'Network log'} <span className="muted">secrets hidden</span></summary>
+          <EvidenceText runId={runId} path={e.path} />
+        </details>
+      )))}
+      <div className="rmeta">
+        {of('trace').map(e => <a key={e.path} className="btn ghost sm" href={evidenceUrl(runId, e.path)} download>Download trace (not redacted)</a>)}
+        <span className="muted">{t.file}:{t.line} · {t.attempts > 1 ? `${t.attempts} tries · ` : ''}{t.duration_ms} ms</span>
+        {!t.evidence.length && <span className="muted">No evidence was saved for this {t.status === 'passed' ? 'passing ' : ''}test.</span>}
+      </div>
+    </div></td></tr>
+  );
+}
+
+function Steps({ run }: { run: TestRunSummary }) {
+  const last = run.steps[run.steps.length - 1];
+  return (
+    <section className={'live-run' + (run.state === 'running' ? '' : ' done ' + (last?.level ?? 'info'))} aria-label={`Run Now steps for pull request ${run.pr_number}`}>
+      <header className="live-head">
+        <b>PR #{run.pr_number}</b>
+        <span className="live-status">
+          {run.state === 'running' && <i className="live-dot" aria-hidden="true"></i>}
+          {STATE[run.state]}{run.created_at ? ` · pressed ${ago(run.created_at)}` : ''}
+        </span>
+      </header>
+      {run.steps.length ? (
+        <ol className="live-steps">
+          {run.steps.map((s, i) => <li key={s.at + i} className={s.level + (run.state === 'running' && i === run.steps.length - 1 ? ' current' : '')}>{s.text}</li>)}
+        </ol>
+      ) : <p className="muted">{run.state === 'running' ? 'Starting' : 'Steps are kept while the server runs; this run’s saved results are under Results and evidence.'}</p>}
+    </section>
+  );
+}
+
+export default function TestsView({ hidden, link, onGoConnect }: { hidden: boolean; link: Link | null; onGoConnect: () => void }) {
+  const toast = useToast();
+  const [runs, setRuns] = useState<TestRunSummary[] | null>(() => peek<TestRunSummary[]>('runs') ?? null);
+  const [tab, setTab] = useState<TestTab>(() => peek<TestTab>('testTab') ?? 'runs');
+  const go = (next: TestTab) => setTab(keep('testTab', next));
+  const [pick, setPick] = useState<number | null>(null);    // the press shown under Results and Run steps
+  const [open, setOpen] = useState<string | null>(null);    // the result opened, run_id + test_id
+  const [prNumber, setPrNumber] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(() => api.allRuns().then(r => { setRuns(keep('runs', r.items)); setFailed(false); })
+    .catch(e => { if (!(e instanceof ApiError) || e.status !== 401) setFailed(true); }), []);
+  // read again each time the page is shown: a run may have been started from Risk Analysis meanwhile
+  useEffect(() => { if (!hidden && link) load(); }, [hidden, link, load]);
+  const going = runs?.some(r => r.state === 'running') ?? false;
+  useEffect(() => {
+    if (hidden || !going) return;
+    const timer = setInterval(load, POLL_MS);
+    return () => clearInterval(timer);
+  }, [hidden, going, load]);
+
+  const shown = runs?.find(r => r.approval_id === pick) ?? runs?.[0] ?? null;
+  const results = useMemo(() => (shown?.runs ?? []).flatMap(r => r.results.map(t => ({ runId: r.run_id, kind: r.kind, t })))
+    .sort((a, b) => ORDER[tone(a.t)] - ORDER[tone(b.t)]), [shown]);
+
+  if (!link) {
+    return (
+      <section hidden={hidden} className="lock-wrap">
+        <article className="lock">
+          <span className="lock-ico">{icons.integrations}</span>
+          <h2>Connect a repository first</h2>
+          <p>Test Runs runs the Test Library against staging for the pull requests of a connected repository.</p>
+          <div><button className="btn" onClick={onGoConnect}>Go to Integrations</button></div>
+        </article>
+      </section>
+    );
+  }
+
+  async function runNow() {
+    const number = Number(prNumber.trim());
+    if (!Number.isInteger(number) || number < 1) { toast('Enter the pull request number, for example 4'); return; }
+    setBusy(true);
+    try {
+      const started = await api.runNow(number);
+      await load();
+      setPick(started.approval_id);
+      setPrNumber('');
+      go('steps');
+    } catch (e) { toast((e instanceof ApiError ? e.message : 'Could not start the tests').slice(0, 200)); }
+    finally { setBusy(false); }
+  }
+
+  const sum = (key: keyof TestRunSummary['counts']) => (runs ?? []).reduce((n, r) => n + r.counts[key], 0);
+  const tiles = [
+    { label: 'Test runs', value: runs?.length ?? 0, cls: '', icon: icons.testRuns, sub: 'Run Now presses' },
+    { label: 'Real bugs', value: sum('real_bug'), cls: 'high', icon: icons.alert, sub: 'go to the Report Agent' },
+    { label: 'Deployment pending', value: sum('deployment_pending'), cls: 'med', icon: icons.bolt, sub: 'not on staging yet, not failures' },
+    { label: 'Passed', value: sum('passed'), cls: 'low', icon: icons.library, sub: 'tests and requests' },
+  ];
+  const picker = runs && runs.length > 0 && (
+    <select className="rg-select" aria-label="Test run" value={shown?.approval_id ?? ''} onChange={e => setPick(Number(e.target.value))}>
+      {runs.map(r => <option key={r.approval_id} value={r.approval_id}>PR #{r.pr_number} · {STATE[r.state]}{r.created_at ? ` · ${ago(r.created_at)}` : ''}</option>)}
+    </select>
+  );
+
+  return (
+    <section hidden={hidden} className="workspace risk">
+      <ViewTabs tabs={TABS} label="Test Runs views" tab={tab} go={go} hidden={hidden} />
+
+      <header className="rpage-head">
+        <div>
+          <h1>Test Runs</h1>
+          <p className="lead">
+            The Test Library runs on staging for a pull request of <b className="mono">{link.repo}</b> only when you press
+            Run Now. Failures are classified; tests for pages not deployed yet are kept apart, never counted as failed.
+          </p>
+        </div>
+        <div className="chips">
+          <Chip on={going}>{going ? 'Tests running' : 'No run going'}</Chip>
+          {failed && <Chip on={false}>Server not reachable</Chip>}
+        </div>
+      </header>
+
+      <div className="rgrid rpanel" role="tabpanel" aria-label="Test runs" hidden={tab !== 'runs'}>
+        <div className="risk-stats">
+          {tiles.map(t => (
+            <div key={t.label} className={'risk-stat rcard ' + t.cls}>
+              <div className="risk-stat-label">{t.icon}{t.label}</div>
+              <div className="risk-stat-value">{t.value}</div>
+              <div className="risk-stat-sub">{t.sub}</div>
+            </div>
+          ))}
+        </div>
+
+        <section className="rcard" aria-label="Run the tests for a pull request">
+          <h2 className="rcard-title">Run Now</h2>
+          <div className="risk-ask">
+            <input value={prNumber} onChange={e => setPrNumber(e.target.value.replace(/\D/g, '').slice(0, 7))}
+                   onKeyDown={e => { if (e.key === 'Enter' && !busy) runNow(); }}
+                   placeholder="PR #" aria-label="Pull request number to test" inputMode="numeric" disabled={busy} />
+            <button className="btn" onClick={runNow} disabled={busy || !prNumber.trim()}>{busy ? 'Starting…' : 'Run Now'}</button>
+            <span className="hint">Runs the UI and API tests on staging for an analysed pull request. Nothing runs without this press.</span>
+          </div>
+        </section>
+
+        <section className="rcard rtable" aria-label="Test runs">
+          <h2 className="rcard-title">Test runs</h2>
+          {!runs ? <div className="empty"><b>Loading</b>Reading the saved test runs.</div>
+          : !runs.length ? <div className="empty"><b>No test runs yet</b>Press Run Now for an analysed pull request.</div>
+          : (
+            <div className="tablewrap">
+              <table className="grid risk-grid">
+                <thead><tr><th>Pull request</th><th>Status</th><th>Results</th><th className="ract">Pressed</th></tr></thead>
+                <tbody>
+                  {runs.map(r => (
+                    <tr key={r.approval_id} className="risk-row" tabIndex={0}
+                        onClick={() => { setPick(r.approval_id); go('results'); }}
+                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPick(r.approval_id); go('results'); } }}>
+                      <td><div className="rpr-title"><b>#{r.pr_number}</b>{r.head_sha ? <code>{r.head_sha.slice(0, 7)}</code> : null}</div></td>
+                      <td><span className={'rstate ' + STATE_CLS[r.state]}>{STATE[r.state]}</span>
+                        {r.note && <div className={'rstate-note ' + (r.state === 'failed' ? 'error' : 'warn')} title={r.note}>{r.note}</div>}</td>
+                      <td className="muted">{r.counts.passed} passed · {r.counts.failed} failed ({r.counts.real_bug} real) · {r.counts.deployment_pending} pending</td>
+                      <td className="ract"><span className="muted">{ago(r.created_at)}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="rcard rpanel" role="tabpanel" aria-label="Results and evidence" hidden={tab !== 'results'}>
+        <div className="prs-head">
+          <h2 className="rcard-title">Results and evidence</h2>
+          <div className="prs-tools">{picker}</div>
+        </div>
+        {!shown ? <div className="empty"><b>No test runs yet</b>Press Run Now for an analysed pull request.</div>
+        : !results.length ? <div className="empty"><b>{shown.state === 'running' ? 'Running' : 'No results'}</b>
+            {shown.state === 'running' ? 'The results appear when the run ends. Its steps are under Run steps.' : shown.note ?? 'This run saved no results.'}</div>
+        : (
+          <div className="tablewrap">
+            <table className="grid risk-grid">
+              <thead><tr><th>Test</th><th>Kind</th><th>Outcome</th><th className="ract">Evidence</th></tr></thead>
+              {results.map(({ runId, kind, t }) => {
+                const key = runId + t.test_id;
+                const isOpen = open === key;
+                return (
+                  <tbody key={key}>
+                    <tr className={'risk-row' + (isOpen ? ' open' : '')} tabIndex={0} aria-expanded={isOpen}
+                        onClick={() => setOpen(isOpen ? null : key)}
+                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(isOpen ? null : key); } }}>
+                      <td><div className="rpr-title">{t.title}</div><div className="rpr-meta">{t.file}</div></td>
+                      <td className="muted">{kind === 'newman' ? 'API' : 'UI'}</td>
+                      <td><span className={'rbadge ' + BADGE[tone(t)]}><i></i>{outcome(t)}</span></td>
+                      <td className="ract muted">{t.evidence.length ? `${t.evidence.length} file${t.evidence.length === 1 ? '' : 's'}` : '—'}</td>
+                    </tr>
+                    {isOpen && <Evidence runId={runId} t={t} />}
+                  </tbody>
+                );
+              })}
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div className="rcard rpanel" role="tabpanel" aria-label="Run steps" hidden={tab !== 'steps'}>
+        <div className="prs-head">
+          <h2 className="rcard-title">Run steps</h2>
+          <div className="prs-tools">{picker}</div>
+        </div>
+        {shown ? <div className="live"><Steps run={shown} /></div>
+          : <div className="empty"><b>No test runs yet</b>Press Run Now and its steps appear here as they happen.</div>}
+      </div>
+    </section>
+  );
+}

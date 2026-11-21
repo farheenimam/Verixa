@@ -30,6 +30,14 @@ log = logging.getLogger(__name__)
 # shortcut: in-process only, so one server; a second server would need a database lock on the approval row
 RUNNING: set[tuple[int, int]] = set()   # (project_id, pr_number) with a run going in this process
 _TASKS: set[asyncio.Task] = set()        # keeps the background tasks alive until they finish
+# T-062: each press's steps in words, shown while it runs. shortcut: memory only, lost on restart (the run then reads
+# interrupted and its saved results are the record); save them in a table if steps must outlive the server
+STEPS: dict[int, list[dict]] = {}
+
+
+def step(approval_id: int, text: str, level: str = "info") -> None:
+    STEPS.setdefault(approval_id, []).append({"at": datetime.now(timezone.utc).isoformat(), "text": text, "level": level})
+    del STEPS[approval_id][:-50]
 
 
 def session_key(project_id: int, pr_number: int) -> str:
@@ -72,13 +80,23 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
         await set_state(project_id, pr_number, "running", approval_id=approval_id)
         specs, collection = await asyncio.to_thread(library, project_id)
         trace("tests.start", pr_id, approval_id=approval_id, specs=len(specs), collection=bool(collection))
+        step(approval_id, f"Run Now pressed for #{pr_number}: {len(specs)} spec file{'' if len(specs) == 1 else 's'}"
+                          f"{' and a Postman collection' if collection else ''} to run on {base_url}")
         runs: list[PlaywrightRun] = []
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
         if specs:
+            step(approval_id, "Checking which commit staging runs, then running the UI tests (Playwright)")
             run = await asyncio.to_thread(run_against_staging, specs, base_url, head_sha, run_id=f"a{approval_id}-ui-{stamp}")
-            runs.append(await retry_timeouts(await classify_run(run), specs))
+            step(approval_id, _counted("UI tests", run), _tone(run))
+            run = await classify_run(run)
+            timed = sum(1 for t in run.tests if t.classification and t.classification.value == "timeout")
+            if timed:
+                step(approval_id, f"Retrying {timed} timed-out test{'' if timed == 1 else 's'} once")
+            runs.append(await retry_timeouts(run, specs))
         if collection:
+            step(approval_id, f"Running the API tests (Newman, {collection[0]})")
             run = await asyncio.to_thread(run_newman, collection[0], collection[1], base_url, run_id=f"a{approval_id}-api-{stamp}")
+            step(approval_id, _counted("API requests", run), _tone(run))
             runs.append(await classify_run(run))
         for run in runs:
             run_id = run.run_id
@@ -86,6 +104,9 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
                                     head_sha=head_sha, triggered_by=user_id)
             await asyncio.to_thread(_link, run_id, approval_id)
             await asyncio.to_thread(evidence_bundle.write_bundles, run_id)
+        bugs = sum(1 for r in runs for t in r.tests if t.classification and t.classification.value == "real_bug")
+        step(approval_id, f"Results saved; {bugs} real bug{'' if bugs == 1 else 's'} sent to the Report Agent",
+             "warn" if bugs else "ok")
         refused = [r.reason or r.status.value for r in runs if r.status.value != "completed"]
         note = "; ".join(refused)[:1000] or None
         state = "failed" if refused and len(refused) == len(runs) else "results_ready"
@@ -98,8 +119,23 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
         await asyncio.to_thread(_finish, approval_id, "failed", message)
         await set_state(project_id, pr_number, "failed", approval_id=approval_id)
         trace("tests.failed", pr_id, approval_id=approval_id, error=message)
+        step(approval_id, f"The run stopped: {message}", "error")
     finally:
         RUNNING.discard(key)
+
+
+def _counted(what: str, run: PlaywrightRun) -> str:
+    if run.status.value != "completed":
+        return f"{what} did not run: {mask(run.reason or run.status.value)[:300]}"
+    pending = sum(1 for t in run.tests if t.classification and t.classification.value == "deployment_pending")
+    passed = sum(1 for t in run.tests if t.status.value == "passed")
+    skipped = sum(1 for t in run.tests if t.status.value == "skipped") - pending
+    failed = len(run.tests) - passed - skipped - pending
+    return f"{what} finished: {passed} passed, {failed} failed, {pending} deployment pending, {skipped} skipped"
+
+
+def _tone(run: PlaywrightRun) -> str:
+    return "error" if run.status.value != "completed" else "warn" if any(t.status.value not in ("passed", "skipped") for t in run.tests) else "ok"
 
 
 def _link(run_id: str, approval_id: int) -> None:
@@ -127,8 +163,8 @@ def summary(db, approval: Approval) -> dict:
         for t in (run or {}).get("results", []):
             if t["classification"] == "deployment_pending":
                 counts["deployment_pending"] += 1
-            elif t["status"] in counts:
-                counts[t["status"]] += 1
+            else:  # timedOut and interrupted are failures too (a test that timed out twice is a real bug, D-020)
+                counts[t["status"] if t["status"] in ("passed", "skipped") else "failed"] += 1
             if t["classification"] == "real_bug":
                 counts["real_bug"] += 1
     state = approval.state
@@ -140,6 +176,7 @@ def summary(db, approval: Approval) -> dict:
         "created_at": _iso(approval.created_at),
         "finished_at": _iso(approval.finished_at),
         "counts": counts,
+        "steps": list(STEPS.get(approval.id, [])),
         "runs": [{"run_id": r["run_id"], "kind": r["kind"], "status": r["status"], "reason": r["reason"],
                   "deployment": r["deployment"], "results": r["results"]} for r in loaded if r],
     }

@@ -17,10 +17,11 @@ from .test_crud import count, row
 SPEC = "import { test, expect } from '@playwright/test';\ntest('home opens', async ({ page }) => {\n  await page.goto('/');\n});\n"
 
 
-class RunNowTests(AnalysisTestCase):
+class RunNowCase(AnalysisTestCase):
     def setUp(self):
         super().setUp()
         test_service.RUNNING.clear()
+        test_service.STEPS.clear()
         self.uid = self.connected_user(repo="ada/shop")
         with self.fake_manager():
             self.assertEqual(self.deliver(payload()).status_code, 202)
@@ -36,6 +37,8 @@ class RunNowTests(AnalysisTestCase):
         res = self.apply(specs=[{"name": "home.spec.ts", "text": SPEC}])
         self.assertEqual(res.status_code, 200, res.text)
 
+
+class RunNowTests(RunNowCase):
     def test_an_analysis_alone_runs_nothing_and_pauses_at_gate_1(self):
         self.assertEqual(count(TestRun), 0)
         self.assertEqual(count(Approval), 0)

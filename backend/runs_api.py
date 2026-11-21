@@ -1,16 +1,20 @@
 """T-046 Run Now (gate 1): `/api/runs`. Only a signed-in tester's click starts a test run; the press is recorded in
 approvals before anything runs."""
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
+from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .agent_db import Approval, RiskAssessment
+from agents.redact import hide_secrets
+
+from .agent_db import Approval, EvidenceRow, RiskAssessment, TestResultRow, TestRun
 from .api import current_user, project_of
 from .auth import _check_origin
 from .db import Collection, SpecFile, User, get_db
 from .playwright_runner import target_problem
 from .settings import settings
+from .run_store import evidence_path
 from . import test_service
 
 router = APIRouter(prefix="/api/runs")
@@ -58,13 +62,46 @@ async def run_now(body: RunIn, request: Request, user: User = Depends(current_us
 
 
 @router.get("")
-def runs(pr_number: int = Query(ge=1, le=10_000_000), limit: int = Query(5, ge=1, le=50),
+def runs(pr_number: int | None = Query(None, ge=1, le=10_000_000), limit: int = Query(5, ge=1, le=50),
          user: User = Depends(current_user), db: Session = Depends(get_db)):
-    """The newest Run Now presses of one pull request, newest first, with their results."""
+    """The newest Run Now presses, of one pull request or (T-062) of the whole repository, newest first, with results."""
     project = project_of(db, user)
     if not project:
         return {"items": []}
-    rows = db.scalars(select(Approval).where(Approval.project_id == project.id, Approval.repo == project.repo,
-                                             Approval.pr_number == pr_number, Approval.gate == "run")
-                      .order_by(Approval.created_at.desc(), Approval.id.desc()).limit(limit)).all()
+    where = [Approval.project_id == project.id, Approval.repo == project.repo, Approval.gate == "run"]
+    if pr_number is not None:
+        where.append(Approval.pr_number == pr_number)
+    rows = db.scalars(select(Approval).where(*where).order_by(Approval.created_at.desc(), Approval.id.desc()).limit(limit)).all()
     return {"items": [test_service.summary(db, r) for r in rows]}
+
+
+TEXT_KINDS = ("console", "network")
+IMAGES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+MAX_LOG = 1_000_000  # characters of a log shown; the whole file stays on disk
+
+
+@router.get("/{run_id}/evidence")
+def evidence(run_id: str = Path(max_length=64), path: str = Query(max_length=500),
+             user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """T-062: one evidence file of this account's run. Only files saved as evidence rows of that run, never outside its
+    folder; 404 for anything else, including another account's run. Logs are shown with secrets hidden."""
+    project = project_of(db, user)
+    run = db.scalar(select(TestRun).where(TestRun.run_id == run_id))
+    if not project or not run or run.project_id != project.id:
+        raise HTTPException(404, "No such evidence")
+    kind = db.scalar(select(EvidenceRow.kind).join(TestResultRow, EvidenceRow.result_id == TestResultRow.id)
+                     .where(TestResultRow.run_id == run.id, EvidenceRow.path == path).limit(1))
+    try:
+        file = evidence_path(run, path)
+    except ValueError:
+        raise HTTPException(404, "No such evidence")
+    if kind is None or not file.is_file():
+        raise HTTPException(404, "No such evidence")
+    if kind in TEXT_KINDS:
+        with file.open(encoding="utf-8", errors="replace") as f:
+            return PlainTextResponse(hide_secrets(f.read(MAX_LOG))[0])
+    if kind == "screenshot" and file.suffix.lower() in IMAGES:
+        return FileResponse(file, media_type=IMAGES[file.suffix.lower()])
+    # anything else (a trace, or a spec's attachment named "screenshot" that is really .html or .js) is only ever a
+    # download: served inline from this origin it could run script with the tester's session
+    return FileResponse(file, media_type="application/octet-stream", filename=f"{run_id}-{file.name}")

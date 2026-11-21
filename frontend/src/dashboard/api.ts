@@ -136,8 +136,19 @@ export interface TestRunSummary {
   created_at: string | null;
   finished_at: string | null;
   counts: { passed: number; failed: number; skipped: number; deployment_pending: number; real_bug: number };
-  runs: { run_id: string; kind: string; status: string; reason: string | null; deployment: string | null }[];
+  runs: { run_id: string; kind: string; status: string; reason: string | null; deployment: string | null; results: TestResultItem[] }[];
+  steps: { at: string; text: string; level: 'info' | 'ok' | 'warn' | 'error' }[];
 }
+
+// T-062: one test (Playwright) or request (Newman) of a run, with its evidence files
+export interface TestResultItem {
+  test_id: string; title: string; file: string; line: number; status: 'passed' | 'failed' | 'skipped' | string;
+  classification: 'real_bug' | 'timeout' | 'deployment_pending' | null; note: string | null; error: string | null;
+  attempts: number; duration_ms: number; evidence: { kind: 'screenshot' | 'trace' | 'console' | 'network'; path: string }[];
+}
+
+export const evidenceUrl = (runId: string, path: string) =>
+  `/api/runs/${encodeURIComponent(runId)}/evidence?path=${encodeURIComponent(path)}`;
 
 // Called on a 401, which only ever means the session is gone. App.tsx decides what to do.
 let onSessionLost = () => {};
@@ -184,6 +195,12 @@ export const api = {
   // T-046 Run Now (gate 1): starts the Test Library on staging for one pull request; results are read with testRuns
   runNow: (prNumber: number) => request<{ approval_id: number; state: string }>('/api/runs', { pr_number: prNumber }),
   testRuns: (prNumber: number) => request<{ items: TestRunSummary[] }>(`/api/runs?pr_number=${prNumber}`),
+  allRuns: () => request<{ items: TestRunSummary[] }>('/api/runs?limit=50'),
+  evidenceText: async (runId: string, path: string) => {
+    const res = await fetch(evidenceUrl(runId, path), { credentials: 'same-origin' });
+    if (!res.ok) throw new ApiError(res.status === 404 ? 'This evidence file is gone' : 'Could not read the evidence', res.status, null);
+    return res.text();
+  },
 
   // Two-step verification. Changing it asks for the password again, and turning it off also asks for a code.
   twoFactor: () => request<TwoFactorStatus>('/auth/2fa'),
