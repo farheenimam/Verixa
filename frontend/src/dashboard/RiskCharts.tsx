@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Assessment, RiskFeed, RiskLabel } from './api';
 
 export const RISKS: RiskLabel[] = ['High', 'Medium', 'Low'];
-const FILL: Record<RiskLabel, string> = { High: '#d03b3b', Medium: '#fab219', Low: '#31c47f' };  // validated (dataviz)
+export const FILL: Record<RiskLabel, string> = { High: '#d03b3b', Medium: '#fab219', Low: '#31c47f' };  // validated (dataviz)
 
 export function Glyph({ label }: { label: RiskLabel }) {
   return <i className={'rglyph ' + label.toLowerCase()} aria-hidden="true"></i>;

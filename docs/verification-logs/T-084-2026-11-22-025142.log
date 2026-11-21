@@ -1,0 +1,21 @@
+$ C:\Users\farheen.imam\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe D:\verixa-merging\Verixa\scripts\verify\T-084.py
+ok   backend: every section from saved rows, latest per PR, period limits, refusals and isolation (4+ tests)
+ok   backend: the analysis API tests still pass (40 tests)
+ok   frontend type-checks and builds (tsc && vite build)
+     2 passed (27.1s)
+ok   Overview analytics in the browser (analytics.spec.ts)
+     2 passed (24.8s)
+ok   Risk charts still pass (risk_charts.spec.ts)
+     3 passed (26.8s)
+ok   Overview layout and tiles still pass (risk_layout.spec.ts)
+     4 passed (31.7s)
+ok   UI consistency still passes (ui_consistency.spec.ts)
+     33 passed (2.9m)
+ok   Analyse now and the agents' views still pass (agents.spec.ts)
+ok   ruff is clean
+ok   mypy is clean on the changed file
+
+PASS: 0 failed
+
+
+exit code: 0

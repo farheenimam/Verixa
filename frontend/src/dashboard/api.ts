@@ -41,6 +41,17 @@ export interface ConnectResult {
 // One assessment, exactly as backend/agent_db.py writes it. Every field comes from the Analysis
 // Agent: the label and score from its rules, the reasoning and test areas from its model call.
 export type RiskLabel = 'Low' | 'Medium' | 'High';
+// T-084 /api/analysis/overview
+export interface OverviewGroup { name: string; High: number; Medium: number; Low: number; total: number; prs: number[] }
+export interface Overview {
+  days: number;
+  trend: { day: string; High: number; Medium: number; Low: number }[];
+  developers: OverviewGroup[]; modules: OverviewGroup[]; files: OverviewGroup[];
+  scores: { score: number; count: number }[];
+  status: Partial<Record<'total' | 'queued' | 'running' | 'scored' | 'needs_human_review' | 'failed', number>>
+    & { success_rate?: number | null; median_seconds?: number | null };
+  leaderboard: { id: number; pr_number: number; title: string | null; author: string | null; score: number | null; module: string | null }[];
+}
 export type RiskState = 'queued' | 'running' | 'scored' | 'needs_human_review' | 'failed';
 
 export interface Assessment {
@@ -184,6 +195,7 @@ export const api = {
 
   // Risk Analysis. The feed is polled while anything is still being scored.
   riskFeed: () => request<RiskFeed>('/api/analysis/pull-requests?limit=200'),  // the charts read up to 200 rows
+  overview: (days: number) => request<Overview>(`/api/analysis/overview?days=${days}`),
   // Scores a pull request now instead of waiting for GitHub. Runs the agent and answers when done,
   // so it can take as long as the model chain takes.
   analysePr: (prNumber: number) => request<Assessment>('/api/analysis/analyse', { pr_number: prNumber }),

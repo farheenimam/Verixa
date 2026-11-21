@@ -6,6 +6,10 @@ uses, so the session cookie and the 401 contract ("the session is gone") are unc
 """
 import json
 import logging
+from collections import Counter
+from collections.abc import Callable
+from statistics import median
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -19,7 +23,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from .agent_db import AgentStep, PrFileSnapshot, RiskAssessment, _iso, to_json
+from .agent_db import STATES, AgentStep, PrFileSnapshot, RiskAssessment, _iso, _load, to_json
 from .analysis_service import AgentUnavailable, analyse_now
 from .api import MAX_INT, current_user, project_of
 from .auth import _check_origin
@@ -79,6 +83,90 @@ def pull_requests(limit: int = Query(50, ge=1, le=200),
             "failed": sum(1 for r in latest.values() if r.state == "failed"),
         },
         "agent_available": find_spec("google.adk") is not None,
+    }
+
+
+def _modules(r: RiskAssessment) -> list[str]:
+    saved = _load(r.modules_touched, [])
+    names = [m for m in saved if isinstance(m, str)] if isinstance(saved, list) else []
+    return names or [r.module or "(root)"]
+
+
+def _utc(at: datetime) -> datetime:
+    return at if at.tzinfo else at.replace(tzinfo=timezone.utc)  # SQLite gives naive datetimes back
+
+
+@router.get("/overview")
+def overview(days: int = Query(30), user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """T-084: the Overview's analytics in one answer, from saved analyses only (no GitHub or model call).
+
+    "Now" sections (developers, modules, files, score spread, leaderboard) use each pull request's latest analysis of
+    the period, so a PR pushed to five times counts once at its current risk (a PR whose latest analysis is still running
+    or failed is left out of them); the trend counts every analysis by UTC day. A bad saved value is skipped, never a 500.
+    """
+    if days not in (7, 30, 90):
+        raise HTTPException(422, "days must be 7, 30 or 90")
+    project = project_of(db, user)
+    if not project:
+        return {"days": days, "trend": [], "developers": [], "modules": [], "files": [], "scores": [],
+                "status": {}, "leaderboard": []}
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    # shortcut: every row of the project is read and filtered here (SQLite gives naive datetimes back); move the date
+    # into the query (ix_risk_feed) when a project has thousands of analyses
+    rows = [r for r in db.scalars(select(RiskAssessment)
+                                  .where(RiskAssessment.project_id == project.id, RiskAssessment.repo == project.repo)
+                                  .order_by(RiskAssessment.created_at.desc(), RiskAssessment.id.desc()))
+            if _utc(r.created_at) >= since]
+    latest: dict[int, RiskAssessment] = {}
+    for r in rows:
+        latest.setdefault(r.pr_number, r)
+    labelled = [r for r in latest.values() if r.risk_label in LABELS]
+
+    def by(key: Callable[[RiskAssessment], list[str]]) -> list[dict]:
+        groups: dict[str, dict] = {}
+        for r in labelled:
+            for name in key(r):
+                g = groups.setdefault(name, {"name": name, "High": 0, "Medium": 0, "Low": 0, "total": 0, "prs": []})
+                g[r.risk_label] += 1
+                g["total"] += 1
+                g["prs"].append(r.id)
+        return sorted(groups.values(), key=lambda g: (-g["High"], -g["total"], g["name"]))
+
+    files: dict[str, dict] = {}  # from the saved file snapshots (T-094): only commits whose files were read
+    ids = {r.id: r for r in labelled}
+    for snap in db.scalars(select(PrFileSnapshot).where(PrFileSnapshot.assessment_id.in_(list(ids)))) if ids else []:
+        saved = _load(snap.data, {})
+        listed = saved.get("files") if isinstance(saved, dict) else None
+        for f in listed if isinstance(listed, list) else []:
+            if isinstance(f, dict) and isinstance(f.get("path"), str) and f.get("risk") in LABELS:
+                g = files.setdefault(f["path"], {"name": f["path"], "High": 0, "Medium": 0, "Low": 0, "total": 0, "prs": []})
+                g[f["risk"]] += 1
+                g["total"] += 1
+                g["prs"].append(snap.assessment_id)
+
+    today = datetime.now(timezone.utc).date()
+    trend = {(today - timedelta(days=i)).isoformat(): {"High": 0, "Medium": 0, "Low": 0} for i in range(days - 1, -1, -1)}
+    for r in rows:
+        day = trend.get(_utc(r.created_at).date().isoformat())
+        if day is not None and r.risk_label in LABELS:
+            day[r.risk_label] += 1
+
+    finished = [r for r in rows if r.state in ("scored", "needs_human_review", "failed")]
+    # updated_at is the result's save, the last write of an analysis
+    seconds = [(_utc(r.updated_at) - _utc(r.created_at)).total_seconds() for r in finished]
+    return {
+        "days": days,
+        "trend": [{"day": d, **c} for d, c in trend.items()],
+        "developers": by(lambda r: [r.author or "unknown"]),
+        "modules": by(_modules),
+        "files": sorted(files.values(), key=lambda g: (-g["High"], -g["total"], g["name"]))[:20],
+        "scores": [{"score": s, "count": n} for s, n in sorted(Counter(r.score for r in labelled if r.score is not None).items())],
+        "status": {"total": len(rows), **{s: sum(1 for r in rows if r.state == s) for s in STATES},
+                   "success_rate": round(sum(r.state == "scored" for r in finished) / len(finished), 3) if finished else None,
+                   "median_seconds": round(median(seconds), 1) if seconds else None},
+        "leaderboard": [{"id": r.id, "pr_number": r.pr_number, "title": r.title, "author": r.author, "score": r.score,
+                         "module": r.module}
+                        for r in sorted((r for r in labelled if r.risk_label == "High"), key=lambda r: -(r.score or 0))[:10]],
     }
 
 

@@ -14,6 +14,7 @@ import { icons } from './icons';
 import { Chip, hookLabel, type HookState, type Link } from './connection';
 import { useToast } from './Toast';
 import { RiskCharts } from './RiskCharts';
+import Analytics from './Analytics';
 import RiskGraph from './RiskGraph';
 import RiskLive from './RiskLive';
 import { keep, peek } from './cache';
@@ -201,6 +202,10 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
   }
 
   const items = feed?.items ?? [];
+  const openRow = (id: number) => {  // T-084: an analytics click opens that pull request in the table below
+    setOpen(id);
+    requestAnimationFrame(() => document.getElementById(`risk-row-${id}`)?.scrollIntoView({ block: 'center' }));
+  };
   const counts = feed?.counts ?? {};
   // The graph and log follow the opened PR, at its newest analysis (the feed is newest first)
   const latestOpen = items.find(r => r.pr_number === items.find(x => x.id === open)?.pr_number)?.id ?? null;
@@ -285,6 +290,7 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
         </section>
 
         {feed && items.length > 0 && <RiskCharts items={items} counts={counts} />}
+        {feed && items.length > 0 && <Analytics active={!hidden && tab === 'overview'} items={items} onOpen={openRow} />}
 
         <section className="rcard rtable" aria-label="Pull Requests">
           <h2 className="rcard-title">Pull Requests</h2>
@@ -309,7 +315,7 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
               </thead>
               {items.map(row => (
                 <tbody key={row.id}>
-                  <tr className={'risk-row' + (open === row.id ? ' open' : '')}
+                  <tr id={`risk-row-${row.id}`} className={'risk-row' + (open === row.id ? ' open' : '')}
                       onClick={() => setOpen(open === row.id ? null : row.id)}
                       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(open === row.id ? null : row.id); } }}
                       tabIndex={0} aria-expanded={open === row.id}>
