@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-11-22 T-039 Manager judgment check: an accepted analysis is judged twice by a model; unsupported reasoning is retried with feedback, a disagreement goes to human review with the answer kept, an unavailable check never blocks (Farheen, via Claude)
 - 2026-11-21 T-070 Secret redaction: more key formats, basic and token auth, cookies, session ids and secrets in web addresses hidden; emails and phone numbers hidden from model and ticket input without counting as secrets; patterns rewritten so long logs cannot stall them; real bugs' logs get a cleaned copy before redacted=true; tests' base class now also clears the agent tables (an old analysis row made test_github_refresh fail depending on order) (Farheen, via Claude)
 - 2026-11-21 T-063 Trace Viewer: Open trace on each failed test opens Playwright's own Trace Viewer, served by Verixa at /trace-viewer/ with its own frame and script rules; recorded page scripts never run, a remote trace is never fetched (D-023) (Farheen, via Claude)
 - 2026-11-21 T-014 T-015 closed on Farheen's manual checks: GitHub OAuth App registered and the GitHub and Jira connections tested (Farheen)

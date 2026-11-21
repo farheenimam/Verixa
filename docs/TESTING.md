@@ -53,4 +53,4 @@ Append results here (date, agent, model, n cases, accuracy, schema validity, lat
 - Retry cap stops at limit and escalates
 - deployment_pending never reaches Report Agent
 - Secret fixtures never appear in output
-- Disagreement between two judgment runs routes to human
+- Disagreement between two judgment runs routes to human (T-039, tests/test_judgment.py)

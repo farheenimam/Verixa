@@ -179,7 +179,7 @@ export default function RiskLive({ items, live, pick, active }: { items: Assessm
                   {row.test_areas.length ? ` Run the ${row.test_areas.length} suggested test area${row.test_areas.length === 1 ? '' : 's'} first.` : ''}</span>
               </div>
             ) : row?.state === 'needs_human_review' ? (
-              <div className="decision medium"><b>Needs a human review</b><span>The Manager agent did not accept the output after {row.attempts} attempt{row.attempts === 1 ? '' : 's'}. {errorsMsg}</span></div>
+              <div className="decision medium"><b>Needs a human review</b><span>The Manager agent did not approve the output after {row.attempts} attempt{row.attempts === 1 ? '' : 's'}. {errorsMsg}</span></div>
             ) : row?.state === 'failed' ? (
               <div className="decision high"><b>The analysis could not finish</b><span>{errorsMsg}</span></div>
             ) : <div className="decision wait"><b>Not decided yet</b><span>{row?.state}</span></div>}

@@ -1,0 +1,12 @@
+$ C:\Users\farheen.imam\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe D:\verixa-merging\Verixa\scripts\verify\T-039.py
+ok   judgment: schema, the four verdicts, retry with feedback, split -> human review, never blocks (10+ tests)
+ok   the Manager's other tests still pass (213 tests)
+ok   live: a claim the diff supports is judged supported
+ok   live (negative): a claim inventing a route and a database is not judged supported
+ok   ruff is clean
+ok   mypy is clean on the changed files
+
+PASS: 0 failed
+
+
+exit code: 0

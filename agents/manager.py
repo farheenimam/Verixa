@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from .analysis import ANALYSES, analysis_agent, pr_id_of
 from .events import text_event
+from .judgment import Verdict, judge
 from .llm import parse_json
 from .trace import trace
 
@@ -159,12 +160,22 @@ class AnalysisManager(BaseAgent):
         pr_id = pr_id_of(ctx)
         # Fresh state per run, but the account's GitHub token the caller seeded is kept.
         st = ANALYSES[pr_id] = {"token": (ANALYSES.get(pr_id) or {}).get("token")}
-        data, errs = None, list[str]()
+        data, errs, disputed = None, list[str](), ""
         for n in range(1, MAX_ATTEMPTS + 1):
             async for ev in self.worker.run_async(ctx):          # hand the task to the Analysis Agent
                 yield ev
             data, errs = validate(pr_id)
             trace("manager.validated", attempt=n, accepted=not errs, problems=errs)
+            if data:  # T-039: is what it says supported by the change? Only asked once the plain checks pass
+                facts = st["facts"]
+                verdict, why = await judge("\n".join(filter(None, [data["reasoning"], data.get("concern")])),
+                                           f"Title: {facts.get('title', '')}\n\nChanged files and lines:\n"
+                                           f"{facts.get('diff_summary', '')}\n\nRisk factors:\n"
+                                           + "\n".join(facts.get("risk_factors") or []))
+                if verdict == Verdict.unsupported:
+                    data, errs = None, [f"the reasoning is not supported by the change ({why}). Say only what the diff shows."]
+                elif verdict == Verdict.disagree:
+                    disputed = f"two judgment checks disagreed on whether the reasoning is supported by the change: {why}"
             if not errs:
                 break
             yield text_event(self.name, f"rejected ({'; '.join(errs)}), attempt {n} of {MAX_ATTEMPTS}")
@@ -175,7 +186,9 @@ class AnalysisManager(BaseAgent):
                 trace("manager.retry", next_attempt=n + 1, of=MAX_ATTEMPTS)
         facts = st.get("facts") or {}
         if data:
-            st["result"] = {"pr_id": pr_id, "status": "approved", "attempts": n, "errors": [],
+            # a disputed answer is kept for the human who reviews it, but not approved
+            st["result"] = {"pr_id": pr_id, "status": "needs_human_review" if disputed else "approved", "attempts": n,
+                            "errors": [disputed] if disputed else [],
                             "analysis": {"pr_id": pr_id, "risk_label": facts["risk_label"], "score": facts["score"],
                                          "risk_factors": facts["risk_factors"], "reasoning": data["reasoning"],
                                          "suggested_test_areas": data["suggested_test_areas"], "model": st["model"],

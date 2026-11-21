@@ -1,0 +1,27 @@
+$ C:\Users\farheen.imam\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe D:\verixa-merging\Verixa\scripts\verify\T-039.py
+ok   judgment: schema, the four verdicts, retry with feedback, split -> human review, never blocks (10+ tests)
+FAIL the Manager's other tests still pass (213 tests) -  model fake
+....
+======================================================================
+FAIL: test_the_agents_package_holds_only_the_analysis_scope (tests.test_analysis_integration.ScopeTests.test_the_agents_package_holds_only_the_analysis_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\verixa-merging\Verixa\tests\test_analysis_integration.py", line 419, in test_the_agents_package_holds_only_the_analysis_scope
+    self.assertEqual(names, {"__init__", "analysis", "code_impact", "events", "github_client", "hello", "impact_review",
+AssertionError: Items in the first set but not the second:
+'judgment'
+
+----------------------------------------------------------------------
+Ran 213 tests in 172.721s
+
+FAILED (failures=1)
+
+ok   live: a claim the diff supports is judged supported
+ok   live (negative): a claim inventing a route and a database is not judged supported
+ok   ruff is clean
+ok   mypy is clean on the changed files
+
+FAIL: 1 failed (the Manager's other tests still pass (213 tests))
+
+
+exit code: 1
