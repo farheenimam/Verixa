@@ -307,3 +307,11 @@
   @keyframes rday-open{from{grid-template-rows:0fr;opacity:0;transform:translateY(-6px);}to{grid-template-rows:1fr;opacity:1;transform:none;}}
   @keyframes rday-close{from{grid-template-rows:1fr;opacity:1;}to{grid-template-rows:0fr;opacity:0;transform:translateY(-6px);}}
   @media (prefers-reduced-motion:reduce){.rnav-ind{transition:none;}.rday-more,.rday-more.closing{animation:none;}.rday-axis{transition:none;}.risk-stat,.risk-stat:hover{transition:none;transform:none;}}
+/* T-083: what the Overview row's analysis is doing now, or the error it stopped on */
+.rstate-note{margin-top:5px;max-width:280px;font-size:11.5px;line-height:1.35;color:#9ca3af;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.rstate-note.warn{color:#fab219;}
+.rstate-note.error{color:#f07575;}
+:root[data-theme="light"] .rstate-note{color:#6b7280;}
+:root[data-theme="light"] .rstate-note.warn{color:#8a5a00;}
+:root[data-theme="light"] .rstate-note.error{color:#b42323;}
+

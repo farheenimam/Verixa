@@ -1,0 +1,28 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-083.py
+ok   backend: agents load off the event loop, warm-up at start, pooled Neon session store, idle connections replaced (6 tests)
+ok   backend: the T-099, T-096 and analysis service tests still pass
+ok   ruff is clean
+     fresh: [6.9, 3.17, 3.07] | pooled: [5.33, 1.02, 1.02]
+ok   Neon (read-only): a reused pooled connection answers faster than a new connection each time
+ok   frontend type-checks and builds (tsc && vite build)
+     3 passed (50.9s)
+ok   log on Pull Requests only, Overview status and error, grey and red stages (speed_overview.spec.ts)
+     33 passed (3.4m)
+ok   agent browser tests, live steps read on the Pull Requests page (agents.spec.ts)
+     3 passed (29.6s)
+ok   defect history and branch filter still pass (branches_history.spec.ts)
+     5 passed (38.1s)
+ok   tab indicator and live layout still pass (refinements.spec.ts)
+     5 passed (46.9s)
+ok   Pull Requests section still passes (pull_requests.spec.ts)
+     4 passed (38.0s)
+ok   UI consistency still passes (ui_consistency.spec.ts)
+     3 passed (31.3s)
+ok   page layout still passes (risk_layout.spec.ts)
+     4 passed (33.9s)
+ok   graph and live views still pass (risk_views.spec.ts)
+
+PASS: 0 failed
+
+
+exit code: 0

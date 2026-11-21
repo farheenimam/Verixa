@@ -15,6 +15,13 @@ const SECRET = 'e2e-only-webhook-secret-0123456789';
 let page: Page;
 let problems: string[] = [];
 
+
+// T-083: a run's steps are on the Pull Requests page: the processing view while it runs, then the finished-run list
+async function stepsOf(page: Page, pr: number) {
+  await page.locator('.rnav').getByRole('tab', { name: 'Pull Requests', exact: true }).click();
+  return page.getByRole('tabpanel', { name: 'Pull Requests' }).locator('.proc, .live-run').filter({ hasText: `#${pr}` });
+}
+
 test.beforeEach(async ({ browser, baseURL }) => {
   problems = [];
   ({ page, problems } = await signIn(browser, DEMO, baseURL!));
@@ -163,12 +170,14 @@ test.describe('running the agents from the Analyse now box', () => {
     await analyse(page, 104);
     await expect(page.getByText('#104 scored High')).toBeVisible({ timeout: 20_000 });
     await expect(detailOf(page, 104).getByText('2 manager attempts')).toBeVisible();
-    // The same run, step by step, as the WebSocket pushed it
-    const run = page.locator('.live-run', { hasText: 'PR #104' });
+    // The same run, step by step, as the WebSocket pushed it (T-083: on the Pull Requests page, not the Overview)
+    await expect(page.getByRole('tabpanel', { name: 'Overview' }).locator('.live-run')).toHaveCount(0);
+    const run = await stepsOf(page, 104);
     await expect(run).toContainText('Manager agent rejected the output (attempt 1 of 3)');
     await expect(run).toContainText('Analysis agent is doing the work again (attempt 2 of 3)');
     await expect(run).toContainText('Manager agent verified the output');
     await expect(run).toContainText('Manager agent approved the result: High risk');
+    await page.locator('.rnav').getByRole('tab', { name: 'Overview', exact: true }).click();
   });
 
   test('AT-21 a model that never answers: the next model takes over', async () => {
@@ -270,14 +279,15 @@ test.describe('pull requests arriving by webhook', () => {
     await expect(page.locator('.chip', { hasText: 'Live updates on' })).toBeVisible({ timeout: 15_000 });
     const { body, headers } = delivery(204, '00000cc' + 'a'.repeat(33));
     expect((await page.request.post('/webhooks/github', { data: body, headers })).status()).toBe(202);
-    const run = page.locator('.live-run', { hasText: 'PR #204' });
+    const run = await stepsOf(page, 204);  // while it runs: the processing view; once finished: the run list
     for (const step of ['New pull request received from GitHub', 'Manager agent started', 'Analysis agent is reading the changes',
                         'Risk rules scored it High', 'Analysis agent is asking the AI model', 'Manager agent verified the output',
                         'Manager agent approved the result: High risk', 'Result saved']) {
       await expect(run).toContainText(step, { timeout: 20_000 });
     }
-    await expect(run.locator('.live-status')).toHaveText('Finished');
+    await expect(page.getByRole('tabpanel', { name: 'Pull Requests' }).locator('.live-run', { hasText: 'PR #204' }).locator('.live-status')).toHaveText('Finished');
     // The list refreshes by itself when the run ends, with no click on Refresh
+    await page.locator('.rnav').getByRole('tab', { name: 'Overview', exact: true }).click();
     await expect(rowOf(page, 204).locator('.rstate')).toHaveText('Scored');
   });
 
@@ -287,8 +297,10 @@ test.describe('pull requests arriving by webhook', () => {
     await expect(other.page.locator('.chip', { hasText: 'Live updates on' })).toBeVisible({ timeout: 15_000 });
     const { body, headers } = delivery(205, '00000cd' + 'a'.repeat(33));
     await page.request.post('/webhooks/github', { data: body, headers });
-    await expect(page.locator('.live-run', { hasText: 'PR #205' })).toContainText('Result saved', { timeout: 20_000 });
-    await expect(other.page.locator('.live-run')).toHaveCount(0);
+    await expect(await stepsOf(page, 205)).toContainText('Result saved', { timeout: 20_000 });
+    await page.locator('.rnav').getByRole('tab', { name: 'Overview', exact: true }).click();
+    await other.page.locator('.rnav').getByRole('tab', { name: 'Pull Requests', exact: true }).click();
+    await expect(other.page.locator('.live-run, .proc')).toHaveCount(0);
     expect(other.problems).toEqual([]);
   });
 

@@ -106,6 +106,15 @@
 - Consequences: rows saved before 0005 have no branch until the next list read (within 5 minutes of opening Pull Requests) or delivery, and appear only under All branches until then. The branch list is computed from the saved rows on each read; fine at FYP size.
 - Owner: Farheen
 
+### D-016 Pooled Neon connections for the ADK session store; agents loaded in the background (2026-11-17)
+- Context: a new pull request showed "Analysing pull request #8" with no new step for about two minutes. The trace showed 90 s between the delivery and run.start (the first analysis after a start imported google-adk and litellm on the event loop, freezing the whole server) and 26-33 s between run.start and the first GitHub read on every run since T-016 (each ADK session read and event write opened a new SSL connection to Neon: about 2.5 s each; one round trip is about 0.8 s).
+- Options: keep Neon with a connection pool; in-memory sessions (fast, loses run state on restart); fix only the startup freeze.
+- Decision: T-083, chosen by Farheen: keep the session store on Neon (T-016's crash recovery stays) with a pool of 2 + 3 overflow, recycled after 4 minutes (Neon suspends an idle database after 5 and drops its connections), no pre-ping (it would add a round trip to every read). The agents load in a worker thread, and the server warms them up in a background thread at start when the database is PostgreSQL.
+- Consequences: a pooled connection unused for more than 60 s is replaced on checkout instead of trusted (agents/runner.py refuse_if_idle), so a laptop sleep, a Neon suspend or a dropped pooler connection costs one new connection rather than a failed run; connections used back to back within a run are kept with no ping.
+  - In the stages, a step whose latest event went wrong shows a red cross with its message; "CI could not be read" (github.ci_failed) counts as failed, while one model not answering before the next one does (analysis.model_failed) does not.
+  - Pooled asyncpg connections belong to the app's one event loop; a script that runs the agents under several asyncio.run calls must dispose the engine before each loop ends (scripts/verify/T-016.py does). Unit tests run on SQLite; pointing them at PostgreSQL with TEST_DATABASE_URL would need runner._service reset between tests. The remaining cost is Neon's distance (about 0.8 s per round trip); a nearer Neon region or in-memory sessions would be the next step.
+- Owner: Farheen
+
 ### D-017 Local Demo Shop as the staging app; prompt.txt navigation testing maps to the Test Agent (2026-11-19)
 - Context: the Test Agent (T-040 onward) needs a staging app and test repo (T-018). Farheen's prompt.txt asks for user-controlled Playwright navigation testing in the "UAE environment" with a visible browser, screenshots, logs and a passed/failed/skipped report; Farheen confirmed "UAE" means Verixa's staging environment.
 - Options: hosted staging (Render) with its own GitHub repo; a local app in this repository.

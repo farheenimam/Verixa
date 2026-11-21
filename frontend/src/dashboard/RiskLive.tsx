@@ -14,6 +14,25 @@ const GROUPS: Record<string, Stage[] | null> = { All: null, GitHub: ['received',
   Model: ['model'], Manager: ['manager', 'saved'] };
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hour12: false }) : '');
 
+// T-083: d done, c current, w waiting (only while a run is going), x went wrong, n skipped or not run
+type StepCls = 'd' | 'c' | 'w' | 'x' | 'n';
+const STEP_WORD: Record<StepCls, string> = { d: 'done', c: 'in progress', w: 'waiting', x: 'failed', n: 'skipped' };
+// A step that failed. One model not answering is not a failure while the next one is tried.
+const wentWrong = (m: LiveEvent) => m.level === 'error' || (/_failed$/.test(m.event) && m.event !== 'analysis.model_failed');
+
+function stageState(key: Stage, shown: LiveEvent[], now: Stage | null | undefined, running: boolean): { cls: StepCls; status: string; note: string | null } {
+  const steps = shown.filter(m => m.stage === key);
+  const last = steps[steps.length - 1];
+  // the latest step of the stage decides: a failure that a later attempt got past is not shown as failed
+  if (last && wentWrong(last)) return { cls: 'x', status: time(last.at), note: last.text };
+  if (key === now) return { cls: 'c', status: time(steps[0]?.at ?? null), note: null };
+  if (key === 'history' && steps.length && steps.every(m => m.event === 'github.defects_none'))
+    return { cls: 'n', status: time(steps[0].at), note: null };  // nothing to look up: not a step that is missing
+  if (steps.length) return { cls: 'd', status: time(steps[0].at), note: null };
+  if (running) return { cls: 'w', status: 'waiting', note: null };
+  return { cls: 'n', status: 'not run', note: null };  // a finished run with no step here: skipped, never "waiting"
+}
+
 /** T-099: what the saved analysis knows about the module's past defects. Kept apart from the stage's run status:
  * a pull request with no history is a result ("No defect history"), not a stage that is still waiting. */
 function historyOf(a: Assessment): string | null {
@@ -71,6 +90,7 @@ export default function RiskLive({ items, live, pick, active }: { items: Assessm
   const list = shown.filter(m => !GROUPS[filter] || GROUPS[filter]!.includes(m.stage));
   const errorsMsg = row?.errors.join(' · ');
   const history = row && (!run || run.done) ? historyOf(row) : null;  // during a run the saved row is the previous one
+  const running = !!run && !run.done;
 
   return (
     <div className="rlive">
@@ -95,13 +115,17 @@ export default function RiskLive({ items, live, pick, active }: { items: Assessm
         <header><h2>Analysis stages</h2><span>a stage completes only when its step arrives from the server</span></header>
         <ol className="stepper">
           {STAGES.map(([name, key]) => {
-            const cls = key === now ? 'c' : key in seen ? 'd' : 'w';
-            // "waiting" only while a run is going; a finished run that has no step for a stage simply did not log one
-            const status = key in seen ? time(seen[key]!) : run && !run.done ? 'waiting' : 'not logged';
+            const { cls, status, note } = stageState(key, shown, now, running);
             return (
-              <li key={key} className={'step ' + cls} aria-current={cls === 'c' ? 'step' : undefined}>
-                <span className="b">{cls === 'd' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>}</span>
+              <li key={key} className={'step ' + cls} aria-current={cls === 'c' ? 'step' : undefined}
+                  aria-label={`${name}: ${STEP_WORD[cls]}${note ? `, ${note}` : ''}`}>
+                <span className="b" aria-hidden="true">
+                  {cls === 'd' && <svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" /></svg>}
+                  {cls === 'x' && <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg>}
+                  {cls === 'n' && <svg viewBox="0 0 24 24"><path d="M7 12h10" /></svg>}
+                </span>
                 <span className="n">{name}</span><span className="t">{status}</span>
+                {note && <span className="e" title={note}>{note}</span>}
                 {key === 'history' && history && (
                   <span className={'h ' + row!.defect_history} title={row!.module ? `Module: ${row!.module}` : undefined}
                         aria-label={`Defect history: ${history}${row!.defect_history === 'found' && row!.module ? ` in ${row!.module}` : ''}`}>{history}</span>

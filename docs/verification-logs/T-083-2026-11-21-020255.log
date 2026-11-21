@@ -1,0 +1,33 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-083.py
+ok   backend: agents load off the event loop, warm-up at start, pooled Neon session store, idle connections replaced (6 tests)
+ok   backend: the T-099, T-096 and analysis service tests still pass
+ok   ruff is clean
+     fresh: [6.15, 2.75, 2.87] | pooled: [4.92, 1.02, 0.93]
+ok   Neon (read-only): a reused pooled connection answers faster than a new connection each time
+ok   frontend type-checks and builds (tsc && vite build)
+     1 failed | 2 passed (57.1s)
+FAIL log on Pull Requests only, Overview status and error, grey and red stages (speed_overview.spec.ts) - .Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\asyncio\events.py", line 88, in _run
+[WebServer]     self._context.run(self._callback, *self._args)
+[WebServer]   File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+[WebServer]     self._sock.shutdown(socket.SHUT_RDWR)
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+     33 passed (3.7m)
+ok   agent browser tests, live steps read on the Pull Requests page (agents.spec.ts)
+     3 passed (33.9s)
+ok   defect history and branch filter still pass (branches_history.spec.ts)
+     5 passed (42.0s)
+ok   tab indicator and live layout still pass (refinements.spec.ts)
+     5 passed (52.6s)
+ok   Pull Requests section still passes (pull_requests.spec.ts)
+     4 passed (43.0s)
+ok   UI consistency still passes (ui_consistency.spec.ts)
+     3 passed (37.4s)
+ok   page layout still passes (risk_layout.spec.ts)
+     4 passed (39.9s)
+ok   graph and live views still pass (risk_views.spec.ts)
+
+FAIL: 1 failed (log on Pull Requests only, Overview status and error, grey and red stages (speed_overview.spec.ts))
+
+
+exit code: 1

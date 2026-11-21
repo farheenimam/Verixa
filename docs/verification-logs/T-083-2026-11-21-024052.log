@@ -1,0 +1,33 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-083.py
+ok   backend: agents load off the event loop, warm-up at start, pooled Neon session store, idle connections replaced (6 tests)
+ok   backend: the T-099, T-096 and analysis service tests still pass
+ok   ruff is clean
+     fresh: [6.01, 2.98, 2.64] | pooled: [5.04, 1.13, 1.02]
+ok   Neon (read-only): a reused pooled connection answers faster than a new connection each time
+ok   frontend type-checks and builds (tsc && vite build)
+     3 passed (48.7s)
+ok   log on Pull Requests only, Overview status and error, grey and red stages (speed_overview.spec.ts)
+     33 passed (3.0m)
+ok   agent browser tests, live steps read on the Pull Requests page (agents.spec.ts)
+     3 passed (24.7s)
+ok   defect history and branch filter still pass (branches_history.spec.ts)
+     5 passed (31.7s)
+ok   tab indicator and live layout still pass (refinements.spec.ts)
+     5 passed (39.0s)
+ok   Pull Requests section still passes (pull_requests.spec.ts)
+     1 failed | 3 passed (35.5s)
+FAIL UI consistency still passes (ui_consistency.spec.ts) - .Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\asyncio\events.py", line 88, in _run
+[WebServer]     self._context.run(self._callback, *self._args)
+[WebServer]   File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+[WebServer]     self._sock.shutdown(socket.SHUT_RDWR)
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+     3 passed (26.8s)
+ok   page layout still passes (risk_layout.spec.ts)
+     4 passed (29.1s)
+ok   graph and live views still pass (risk_views.spec.ts)
+
+FAIL: 1 failed (UI consistency still passes (ui_consistency.spec.ts))
+
+
+exit code: 1

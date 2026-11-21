@@ -1,0 +1,37 @@
+$ D:\verixa-merging\Verixa\.venv\Scripts\python.exe D:\verixa-merging\Verixa\scripts\verify\T-083.py
+ok   backend: agents load off the event loop, warm-up at start, pooled Neon session store, idle connections replaced (6 tests)
+ok   backend: the T-099, T-096 and analysis service tests still pass
+ok   ruff is clean
+     fresh: [4.15, 2.24, 2.22] | pooled: [4.05, 0.8, 0.8]
+ok   Neon (read-only): a reused pooled connection answers faster than a new connection each time
+ok   frontend type-checks and builds (tsc && vite build)
+     3 passed (38.6s)
+ok   log on Pull Requests only, Overview status and error, grey and red stages (speed_overview.spec.ts)
+     33 passed (2.8m)
+ok   agent browser tests, live steps read on the Pull Requests page (agents.spec.ts)
+     3 passed (24.6s)
+ok   defect history and branch filter still pass (branches_history.spec.ts)
+     1 failed | 4 passed (31.0s)
+FAIL tab indicator and live layout still pass (refinements.spec.ts) - ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+
+  1 failed
+    [refine] â€º refinements.spec.ts:104:5 â€º negative: on a narrow screen the live view stacks into one column, with no sideways scroll 
+  4 passed (31.0s)
+npm notice run npx
+npm notice run playwright test --project=refine --reporter=line
+[WebServer] App name mismatch detected. The runner is configured with app name "verixa", but the root agent was loaded from "D:\verixa-merging\Verixa\agents", which implies app name "agents".
+
+     5 passed (41.6s)
+ok   Pull Requests section still passes (pull_requests.spec.ts)
+     4 passed (32.4s)
+ok   UI consistency still passes (ui_consistency.spec.ts)
+     3 passed (26.9s)
+ok   page layout still passes (risk_layout.spec.ts)
+     4 passed (31.9s)
+ok   graph and live views still pass (risk_views.spec.ts)
+
+FAIL: 1 failed (tab indicator and live layout still pass (refinements.spec.ts))
+
+
+exit code: 1

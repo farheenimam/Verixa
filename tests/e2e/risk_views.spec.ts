@@ -89,7 +89,9 @@ test('the live view shows a saved run: stages, log, filter, checks and decision'
   const steps = page.locator('.stepper .step');
   await expect(steps).toHaveCount(8);
   await expect(page.locator('.stepper .step.d')).toHaveCount(5);  // received, changes, rules, manager, saved
-  await expect(steps.filter({ hasText: 'Model' })).toHaveClass(/\bw\b/);  // no model step arrived, so not marked done
+  // no model step arrived, so not marked done; the run is finished, so it is grey "not run", never "waiting" (T-083)
+  await expect(steps.filter({ hasText: 'Model' })).toHaveClass(/\bn\b/);
+  await expect(steps.filter({ hasText: 'Model' }).locator('.t')).toHaveText('not run');
   await expect(page.locator('.console .rl-line')).toHaveCount(6);
   await expect(page.locator('.console')).toContainText('Risk rules scored it High (7 points)');
   await page.getByRole('group', { name: 'Filter log' }).getByRole('button', { name: 'Rules' }).click();

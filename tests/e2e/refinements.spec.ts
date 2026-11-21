@@ -8,6 +8,9 @@ import { closePages, openRisk, signIn } from './helpers';
 test.afterEach(closePages);
 
 const box = async (page: Page, sel: string) => (await page.locator(sel).first().boundingBox())!;
+// measure only once the cards' entrance animations (T-096) have finished: a box read mid-animation is a few px off
+const settled = (page: Page) => page.waitForFunction(() => document.getAnimations()  // endless pulses and cursors never end
+  .filter(a => a.effect?.getTiming().iterations !== Infinity).every(a => a.playState !== 'running'));
 
 async function indicatorOn(page: Page, name: string) {
   const tab = page.locator('.rnav').getByRole('tab', { name, exact: true });
@@ -54,6 +57,7 @@ test('Live runs and logs fits one screen: log beside its checks, result beside t
   await expect(panel.getByText('Test before merging')).toBeVisible();          // the result is all still there
   await expect(panel.locator('.checks li').first()).toContainText('size: 4 file(s)');
   await expect(panel.getByText('Test execution is not built yet')).toBeVisible();
+  await settled(page);
 
   const [log, rules] = [await box(page, '.livegrid > .rchart:first-child'), await box(page, '.livegrid > .rchart:last-child')];
   expect(Math.abs(log.height - rules.height)).toBeLessThan(2);                  // one row, no column hanging over space
@@ -105,6 +109,9 @@ test('negative: on a narrow screen the live view stacks into one column, with no
   const { page, problems } = await signIn(browser, 'demo@verixa.dev', baseURL!);
   await page.setViewportSize({ width: 820, height: 900 });
   await openRisk(page, 'Live runs and logs');
+  // the same content as the wide test before measuring: the cards are short until the run's result has loaded
+  await expect(page.getByRole('tabpanel', { name: 'Live runs and logs' }).getByRole('heading', { name: 'Result and decision' })).toBeVisible();
+  await settled(page);
   const [result, tests] = [await box(page, '.liveres > .rchart:first-child'), await box(page, '.liveres > .rchart:last-child')];
   expect(tests.y).toBeGreaterThan(result.y + result.height - 1);               // stacked, not squeezed side by side
   expect(Math.abs(result.x - tests.x)).toBeLessThan(1);

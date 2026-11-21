@@ -9,7 +9,7 @@
  * shows its real state (queued, running, needs review, failed), never a placeholder label.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ApiError, api, openLive, type LiveEvent, type RiskFeed, type RiskLabel } from './api';
+import { ApiError, api, openLive, type Assessment, type LiveEvent, type RiskFeed, type RiskLabel } from './api';
 import { icons } from './icons';
 import { Chip, hookLabel, type HookState, type Link } from './connection';
 import { useToast } from './Toast';
@@ -40,40 +40,9 @@ function addLive(runs: LiveRun[], event: LiveEvent): LiveRun[] {
     return [fresh, ...runs.filter(r => r.pr !== event.pr)];
   }
   if (current.messages.some(m => m.at === event.at && m.event === event.event)) return runs;  // already shown
-  const next = { ...current, messages: [...current.messages, event].slice(-30),
+  const next = { ...current, messages: [...current.messages, event].slice(-80),
                  done: current.done || event.done, finishedAt: event.done ? Date.now() : current.finishedAt };
   return runs.map(r => (r === current ? next : r));
-}
-
-function LivePanel({ runs, onClose }: { runs: LiveRun[]; onClose: (pr: number) => void }) {
-  if (!runs.length) return null;
-  return (
-    <div className="live" aria-live="polite">
-      {runs.map(run => {
-        const last = run.messages[run.messages.length - 1];
-        return (
-          <section key={run.pr} className={'live-run' + (run.done ? ' done ' + last.level : '')}
-                   aria-label={`Agents working on pull request ${run.pr}`}>
-            <header className="live-head">
-              <b>PR #{run.pr}</b>
-              <span className="live-status">
-                {!run.done && <i className="live-dot" aria-hidden="true"></i>}
-                {run.done ? (last.level === 'ok' ? 'Finished' : last.level === 'error' ? 'Stopped' : 'Finished, check the result') : 'Agents are analysing'}
-              </span>
-              {run.done && <button className="live-close" onClick={() => onClose(run.pr)} aria-label={`Hide PR #${run.pr}`}>×</button>}
-            </header>
-            <ol className="live-steps">
-              {run.messages.map((m, i) => (
-                <li key={m.at + m.event + i} className={m.level + (!run.done && i === run.messages.length - 1 ? ' current' : '')}>
-                  {m.text}
-                </li>
-              ))}
-            </ol>
-          </section>
-        );
-      })}
-    </div>
-  );
 }
 
 // The Risk views' tab bar. T-098: a frosted glass indicator measures the selected tab and glides to it.
@@ -112,6 +81,21 @@ function ViewTabs({ tab, go, hidden }: { tab: Tab; go: (next: Tab) => void; hidd
       ))}
     </div>
   );
+}
+
+/** T-083: one line under the Overview's status saying what is happening now, or what went wrong, in words. The step
+ * by step log is on the Pull Requests page; this is only the latest step, or the saved error. */
+function StateNote({ row, run }: { row: Assessment; run?: LiveRun }) {
+  const busy = row.state === 'queued' || row.state === 'running';
+  const last = run?.messages[run.messages.length - 1];
+  const text = busy
+    ? (run && !run.done && last ? last.text : row.state === 'queued' ? 'Waiting for the agents to start' : 'The agents are working on it')
+    : row.state === 'failed' ? (row.errors[0] ?? 'The analysis could not finish')
+    : row.state === 'needs_human_review' ? (row.errors[0] ?? 'The Manager agent did not accept the output')
+    : null;
+  if (!text) return null;
+  const tone = busy ? (last?.level === 'error' || last?.level === 'warn' ? last.level : 'busy') : row.state === 'failed' ? 'error' : 'warn';
+  return <div className={'rstate-note ' + tone} title={text} role={busy ? 'status' : undefined}>{text}</div>;
 }
 
 export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
@@ -155,7 +139,9 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
     return openLive(event => {
       if (event.repo !== repo) return;
       setLiveRuns(runs => addLive(runs, event));
-      if (event.done && !event.replay) load();  // the saved result is in the list now
+      // the saved result is in the list now; T-083: and when a run starts (its row is saved by then), so the Overview
+      // shows the queued row (and polls) while the agents work, instead of nothing until the run ends
+      if (!event.replay && (event.done || event.event === 'run.start')) load();
     }, setLiveOn);
   }, [repo, load]);
 
@@ -250,6 +236,7 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
       {/* T-096: every view stays mounted, so switching back shows what it already read without asking again */}
       <div className="rpanel" role="tabpanel" aria-label="Pull Requests" hidden={tab !== 'prs'}>
         <PullRequests active={!hidden && tab === 'prs'} items={items} live={liveRuns}
+                      onCloseRun={pr => setLiveRuns(runs => runs.filter(r => r.pr !== pr))}
                       onGo={(next, id) => { if (id) setOpen(id); go(next); }} />
       </div>
       <div className="rcard rpanel" role="tabpanel" aria-label="Dependency graph" hidden={tab !== 'graph'}>
@@ -297,8 +284,6 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
           </div>
         </section>
 
-        <LivePanel runs={liveRuns} onClose={pr => setLiveRuns(runs => runs.filter(r => r.pr !== pr))} />
-
         {feed && items.length > 0 && <RiskCharts items={items} counts={counts} />}
 
         <section className="rcard rtable" aria-label="Pull Requests">
@@ -345,7 +330,7 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
                     </td>
                     <td><RiskBadge label={row.risk_label} /></td>
                     <td className="rscore">{row.score ?? '—'}</td>
-                    <td><StateBadge state={row.state} /></td>
+                    <td><StateBadge state={row.state} /><StateNote row={row} run={items.find(r => r.pr_number === row.pr_number) === row ? liveRuns.find(r => r.pr === row.pr_number) : undefined} /></td>
                     <td className="ract"><span className="muted">{ago(row.updated_at)}</span></td>
                   </tr>
                   {open === row.id && <Detail row={row} history={items.filter(r => r.pr_number === row.pr_number)} onGo={go} />}

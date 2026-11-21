@@ -58,6 +58,9 @@ test('Analyses per day is its own full-width section, and View as table expands 
 
   // separate: not inside the row of small charts, below it, and as wide as that row
   await expect(page.locator('.rcharts [aria-label="Analyses per day"]')).toHaveCount(0);
+  // measured again until it holds: during the cards' entrance animation (T-096) the boxes are briefly off
+  const widthGap = async () => Math.abs((await day.boundingBox())!.width - (await page.locator('[aria-label="Overview"] .rcharts').boundingBox())!.width);
+  await expect.poll(widthGap).toBeLessThan(2);
   const row = (await page.locator('[aria-label="Overview"] .rcharts').boundingBox())!;
   const box = (await day.boundingBox())!;
   expect(box.y).toBeGreaterThan(row.y + row.height - 1);

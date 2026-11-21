@@ -52,17 +52,50 @@ export function Processing({ run, title }: { run: LiveRun; title: string | null 
   );
 }
 
+// Finished runs, step by step, for a while after they end (moved here from the Overview in T-083)
+function LivePanel({ runs, onClose }: { runs: LiveRun[]; onClose: (pr: number) => void }) {
+  if (!runs.length) return null;
+  return (
+    <div className="live" aria-live="polite">
+      {runs.map(run => {
+        const last = run.messages[run.messages.length - 1];
+        return (
+          <section key={run.pr} className={'live-run' + (run.done ? ' done ' + last.level : '')}
+                   aria-label={`Agents working on pull request ${run.pr}`}>
+            <header className="live-head">
+              <b>PR #{run.pr}</b>
+              <span className="live-status">
+                {!run.done && <i className="live-dot" aria-hidden="true"></i>}
+                {run.done ? (last.level === 'ok' ? 'Finished' : last.level === 'error' ? 'Stopped' : 'Finished, check the result') : 'Agents are analysing'}
+              </span>
+              {run.done && <button className="live-close" onClick={() => onClose(run.pr)} aria-label={`Hide PR #${run.pr}`}>×</button>}
+            </header>
+            <ol className="live-steps">
+              {run.messages.map((m, i) => (
+                <li key={m.at + m.event + i} className={m.level + (!run.done && i === run.messages.length - 1 ? ' current' : '')}>
+                  {m.text}
+                </li>
+              ))}
+            </ol>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 interface Props {
   active: boolean;
   items: Assessment[];
   live: LiveRun[];
+  onCloseRun: (pr: number) => void;
   onGo: (tab: Tab, analysisId?: number) => void;
 }
 
 // T-099: each branch's list is kept apart in the tab's cache, so switching back to a branch shows it at once
 const cacheKey = (branch: string) => (branch ? `pulls:${branch}` : 'pulls');
 
-export default function PullRequests({ active, items, live, onGo }: Props) {
+export default function PullRequests({ active, items, live, onCloseRun, onGo }: Props) {
   const [data, setData] = useState<RepoPulls | null>(() => peek<RepoPulls>('pulls') ?? null);
   const [error, setError] = useState('');
   const [syncing, setSyncing] = useState(false);
@@ -125,6 +158,7 @@ export default function PullRequests({ active, items, live, onGo }: Props) {
       {running.map(run => (
         <Processing key={run.pr} run={run} title={data?.items.find(p => p.number === run.pr)?.title ?? byNumber.get(run.pr)?.title ?? null} />
       ))}
+      <LivePanel runs={live.filter(r => r.done)} onClose={onCloseRun} />
 
       <section className="rcard rtable" aria-label="Pull Requests on GitHub">
         <div className="prs-head">
