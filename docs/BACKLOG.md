@@ -28,8 +28,8 @@ unchanged. See "Consolidation status" below for exactly what was verified and wh
 | T-011 | PostgreSQL + pgvector (Neon, D-009; docker compose kept as local fallback) | Farheen | Arisha | T-010 | DONE |
 | T-012 | Initial schema and migrations (DATA_MODEL.md) | Farheen | Arisha | T-011 | DONE |
 | T-013 | FastAPI scaffold, health route, config loading | Arisha | Farheen | T-010 | DONE |
-| T-014 | Register GitHub OAuth App | Arisha | | | TODO |
-| T-015 | Create Jira Cloud project and API token | Arisha | | | TODO |
+| T-014 | Register GitHub OAuth App | Arisha | | | DONE |
+| T-015 | Create Jira Cloud project and API token | Arisha | | | DONE |
 | T-016 | ADK skeleton, hello agent, session state in Postgres | Farheen | | T-011 | DONE |
 | T-017 | Spike: ADK with Groq and OpenRouter models (LiteLLM or wrapper) | Farheen | | T-016 | DONE |
 | T-018 | Choose and deploy demo staging app and test repo | Arisha | Farheen | | DONE |

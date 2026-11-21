@@ -104,7 +104,7 @@ Live checks run on 2026-11-02 from `mid/`:
 | Playwright runner | NOT STARTED | |
 | Newman runner | NOT STARTED | |
 | Groq / OpenRouter / Gemini keys | BUILT, UNVERIFIED | Groq and OpenRouter keys are configured in `mid/.env` and a live Groq call succeeded. Free-tier limits still unchecked (INTEGRATIONS.md). Gemini deliberately unset |
-| GitHub / Atlassian OAuth apps | IN PROGRESS | GitHub App set up by Farheen (2026-11-14), not yet verified: T-014 needs a human `run.py T-014 --manual`. Atlassian credentials still placeholders |
+| GitHub / Atlassian OAuth apps | WORKING | GitHub OAuth App (T-014, manual PASS by Farheen 2026-11-21) and Jira Cloud project with API token (T-015, manual PASS 2026-11-14); Farheen tested both connections |
 
 ## Progress counts
 Run /status to compute from BACKLOG.md.
