@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-11-22 T-076 Redaction hardening: an attack test found 9 ways a secret still reached a model (unquoted config and CLI passwords, webhooks, URL-encoded, zero-width and JSON-escaped keys, @ in a URL password) and card numbers; all hidden now, with lookalikes left alone and 1 MB logs still fast (Farheen, via Claude)
 - 2026-11-22 T-084 Overview analytics: status, risk trend, risk by developer (sort, filter, click through), module and file risk, score distribution and High-risk leaderboard over 7/30/90 days, from one endpoint over saved analyses (Farheen, via Claude)
 - 2026-11-22 T-039 Manager judgment check: an accepted analysis is judged twice by a model; unsupported reasoning is retried with feedback, a disagreement goes to human review with the answer kept, an unavailable check never blocks (Farheen, via Claude)
 - 2026-11-21 T-070 Secret redaction: more key formats, basic and token auth, cookies, session ids and secrets in web addresses hidden; emails and phone numbers hidden from model and ticket input without counting as secrets; patterns rewritten so long logs cannot stall them; real bugs' logs get a cleaned copy before redacted=true; tests' base class now also clears the agent tables (an old analysis row made test_github_refresh fail depending on order) (Farheen, via Claude)

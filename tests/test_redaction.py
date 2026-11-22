@@ -88,11 +88,70 @@ class KnownFormats(unittest.TestCase):
     def test_long_runs_do_not_slow_redaction_down(self):
         # minified code, base64 and dotted names in a 1 MB log: each pattern must stay linear (the review measured 3 s
         # for 4 KB with the old forms)
-        for chunk in ("a.", "a-", "a.a@", "+1 ", "x=", "password.", "?key=1"):
-            text = chunk * 100_000
+        for chunk in ("a.", "a-", "a.a@", "+1 ", "x=", "password.", "?key=1",
+                      # T-076 patterns: config lines, URL passwords with @, mysql -p, cards, webhooks, escapes
+                      "password: a1", "http://a:a@", "a@", "mysql -p ", "4 ", "4111", "--password=", "\\u002d", "%5F",
+                      "hooks.slack.com/services/", "\u200b"):
+            text = (chunk * (1_000_000 // len(chunk) + 1))[:1_000_000]  # 1 MB whatever the chunk length
             began = time.perf_counter()
             redact(text)
             self.assertLess(time.perf_counter() - began, 2.0, chunk)
+
+
+class AttackTest(unittest.TestCase):
+    """T-076: what an attack test got past T-070, each a realistic log or config line."""
+    def test_disguised_and_new_formats_are_hidden(self):
+        groq, oai = SECRETS["Groq key"], SECRETS["OpenAI key"]
+        cases = {
+            f"GET /x?q={groq.replace('_', '%5F')}": groq[4:],                      # URL-encoded
+            f"key {groq[:6]}\u200b{groq[6:]}": groq[6:],                     # zero-width space inside it
+            '{"k": "sk\\u002d' + oai[3:] + '"}': oai[3:],                         # JSON escape, written as \u002d
+            "db:\n  password: hunter2pass\n": "hunter2pass",                       # YAML
+            "DB_PASSWORD=Winter2026x": "Winter2026x",                               # .env, unquoted
+            "psql --password=Sup3rS3cret! -h db": "Sup3rS3cret!",
+            "mysql -uroot -pSup3rS3cret!x shop": "Sup3rS3cret!x",
+            "https://hooks.slack.com/services/T0000/B0000/" + "XXXXXXXXXXXXXXXXXXXXXXXX": "XXXXXXXXXXXXXXXXXXXXXXXX",
+            "https://discord.com/api/webhooks/123456789/" + "abcDEF123ghiJKL456mnoPQR789stu": "abcDEF123ghiJKL456mnoPQR789stu",
+            "postgres://shop:p@ss" + "W0rd99@db.neon.tech/main": "W0rd99",          # @ inside the password
+            "db_password: Hunter2pass\r\n": "Hunter2pass",                     # Windows line end
+            "export PGPASSWORD=Hunter2pass": "Hunter2pass",
+            "set DB_PASSWORD=Hunter2pass": "Hunter2pass",
+            "- password: Hunter2pass": "Hunter2pass",                              # YAML list item
+            "passphrase: Correct7horse": "Correct7horse",
+            "psql --password 'Sup3rS3cret!'": "Sup3rS3cret!",                    # quoted
+            "mysql -p'Sup3rS3cret!x' shop": "Sup3rS3cret!x",
+            "https://outlook.office.com/webhook/abc123def456ghi789jkl012/IncomingWebhook/x": "abc123def456ghi789jkl012",
+        }
+        for text, secret in cases.items():
+            with self.subTest(text=text[:40]):
+                clean, found = hide_secrets(text)
+                self.assertNotIn(secret, clean)
+                self.assertGreaterEqual(found, 1)
+
+    def test_a_cleaned_json_log_stays_json(self):
+        # only key characters are decoded: an escaped quote or backslash stays escaped (evidence copies are JSON)
+        raw = '{"m": "a \\u0022q\\u0022 b \\u005c c"}'
+        self.assertEqual(json.loads(redact(raw)[0]), json.loads(raw))
+
+    def test_card_numbers_are_personal_data(self):
+        for text in ("card 4111 1111 1111 1111 exp 12/29", "pan=5500005555555559", "amex 3782-822463-10005"):
+            with self.subTest(text=text):
+                clean, found = hide_personal(text)
+                self.assertIn(HIDDEN_PERSONAL, clean)
+                self.assertEqual(found, 1)
+                self.assertEqual(hide_secrets(text)[1], 0)  # not counted as a leaked key
+
+    def test_lookalikes_stay(self):
+        for line in ("const password = getPassword(1);", "password: ${DB_PASSWORD}", "  password: passwordInput",
+                     "order 4111111111111112 shipped",       # fails the Luhn check
+                     "at 1700000000000 ms", "build 20261122013045", "mysql -p shop", "--password <secret>",
+                     "price 50%2E00", "see https://api.slack.com/methods",
+                     # review of T-076: paths and hash or length fields are not passwords
+                     "PWD=/home/user/proj1", "OLDPWD=/home/x2", "  pwd: /usr/local/bin2", "password_hash: bcrypt12",
+                     "password_length: 12345678"):
+            with self.subTest(line=line):
+                self.assertEqual(hide_secrets(line)[1], 0)
+                self.assertEqual(hide_personal(line)[1], 0)
 
 
 class PersonalData(unittest.TestCase):

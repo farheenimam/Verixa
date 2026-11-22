@@ -170,6 +170,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-073 | Jira filing via integration + fallback interface | Arisha | Farheen | T-015 | TODO |
 | T-074 | Ticket approval: backend and UI (gate 3) | Arisha | Farheen | T-072 | TODO |
 | T-075 | Report Agent eval set | Farheen | Arisha | T-071 | TODO |
+| T-076 | Redaction hardening from the attack test: YAML, CLI and mysql -p passwords, Slack and Discord webhook URLs, URL-encoded keys, zero-width and - tricks, '@' inside a URL password, card numbers (Farheen's prompt, 2026-11-22) | Farheen | Arisha | T-070 | DONE |
 
 ## Phase 7: Integration + demo (wk 16)
 | ID | Task | Lead | Support | Dep | Status |

@@ -163,3 +163,9 @@ Latest row per task counts. A task is verified only if the latest row is PASS an
 | T-039 | 2026-11-22 | auto | scripts\verify\T-039.py | PASS | docs/verification-logs/T-039-2026-11-22-022803.log | 38023a901695d7db643396c0ac5867c88d02f9be9fdd73ff27ac2c3b5ea70ed6 |
 | T-084 | 2026-11-22 | auto | scripts\verify\T-084.py | PASS | docs/verification-logs/T-084-2026-11-22-025142.log | 16f584013b0da106183f4b0c9744d70b67610845dd8e488fcfdc079bd1774745 |
 | T-084 | 2026-11-22 | auto | scripts\verify\T-084.py | PASS | docs/verification-logs/T-084-2026-11-22-025844.log | 485b5021e2ee06508a355f03a5d5877d9da5ac4a496912e8f1cd2f237b93b538 |
+| T-071 | 2026-11-22 | auto | scripts\verify\T-071.py | FAIL | docs/verification-logs/T-071-2026-11-22-030954.log | b62d317052e24073f6995e5117a12ba40cf5af9dd9b3737d65d7b41d31a88538 |
+| T-071 | 2026-11-22 | auto | scripts\verify\T-071.py | FAIL | docs/verification-logs/T-071-2026-11-22-031300.log | 7d17d871eba8cd66b556a16a57b9fd977a75e22144c275b7013930077a3b4e16 |
+| T-071 | 2026-11-22 | auto | scripts\verify\T-071.py | FAIL | docs/verification-logs/T-071-2026-11-22-031444.log | 4488621b0863215aa28f96b3994b15e5e25479553aa313d36df67cb1e4bcfa2f |
+| T-071 | 2026-11-22 | auto | scripts\verify\T-071.py | FAIL | docs/verification-logs/T-071-2026-11-22-031804.log | 7d17d871eba8cd66b556a16a57b9fd977a75e22144c275b7013930077a3b4e16 |
+| T-076 | 2026-11-22 | auto | scripts\verify\T-076.py | PASS | docs/verification-logs/T-076-2026-11-22-132538.log | 148ca68b92d3f87d56baa83bb91b9ee1f4495d66dbaed63c0b89b55650bec632 |
+| T-076 | 2026-11-22 | auto | scripts\verify\T-076.py | PASS | docs/verification-logs/T-076-2026-11-22-134645.log | 148ca68b92d3f87d56baa83bb91b9ee1f4495d66dbaed63c0b89b55650bec632 |
