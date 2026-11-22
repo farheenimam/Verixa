@@ -29,3 +29,8 @@ chains:
     - groq/openai/gpt-oss-120b
     - openrouter/deepseek/deepseek-v4
     - gemini/gemini-3.5-flash
+  # root cause and ticket (T-071; MODELS.md Report row). GLM 5.2 left out until its OpenRouter name is checked.
+  report:
+    - groq/openai/gpt-oss-120b
+    - openrouter/deepseek/deepseek-v4
+    - gemini/gemini-3.5-flash

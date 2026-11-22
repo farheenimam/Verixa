@@ -17,7 +17,7 @@ for name in ("SECRET_KEY", "WEBHOOK_SECRET", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_
 # overrides, cannot fill them from .env: no real provider key, no model chain or keyword override from this machine.
 for name in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GITHUB_TOKEN",
              "ANALYSIS_MODELS", "SELECT_MODELS", "CLASSIFY_MODELS", "DRAFT_MODELS",
-             "HIGH_RISK_KEYWORDS", "MEDIUM_RISK_KEYWORDS", "RISK_QUESTIONS", "IMPACT_REVIEW", "AGENT_IMPACT_CHECK", "JUDGMENT_CHECK"):
+             "HIGH_RISK_KEYWORDS", "MEDIUM_RISK_KEYWORDS", "RISK_QUESTIONS", "IMPACT_REVIEW", "AGENT_IMPACT_CHECK", "JUDGMENT_CHECK", "REPORT_MODELS"):
     os.environ[name] = ""
 
 # T-094: model_calls and agent_steps rows are written on a background thread. Wait for queued rows before any test

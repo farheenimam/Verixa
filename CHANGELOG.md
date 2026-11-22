@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-11-22 T-071 Report Agent root cause: every claim cites a line of the evidence bundle; unknown citations, bad shapes and unsupported claims are retried then go to a person, and claims that could not be judged never pass unchecked (Farheen, via Claude)
 - 2026-11-22 T-076 Redaction hardening: an attack test found 9 ways a secret still reached a model (unquoted config and CLI passwords, webhooks, URL-encoded, zero-width and JSON-escaped keys, @ in a URL password) and card numbers; all hidden now, with lookalikes left alone and 1 MB logs still fast (Farheen, via Claude)
 - 2026-11-22 T-084 Overview analytics: status, risk trend, risk by developer (sort, filter, click through), module and file risk, score distribution and High-risk leaderboard over 7/30/90 days, from one endpoint over saved analyses (Farheen, via Claude)
 - 2026-11-22 T-039 Manager judgment check: an accepted analysis is judged twice by a model; unsupported reasoning is retried with feedback, a disagreement goes to human review with the answer kept, an unavailable check never blocks (Farheen, via Claude)

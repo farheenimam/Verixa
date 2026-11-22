@@ -165,7 +165,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 ## Phase 6: D5 Report + Jira (wk 14-15)
 | ID | Task | Lead | Support | Dep | Status |
 |---|---|---|---|---|---|
-| T-071 | Report Agent: root cause with log citations | Farheen | | T-070, T-026 | TODO |
+| T-071 | Report Agent: root cause with log citations | Farheen | | T-070, T-026 | DONE |
 | T-072 | Ticket schema and draft | Farheen | Arisha | T-071 | TODO |
 | T-073 | Jira filing via integration + fallback interface | Arisha | Farheen | T-015 | TODO |
 | T-074 | Ticket approval: backend and UI (gate 3) | Arisha | Farheen | T-072 | TODO |

@@ -1,0 +1,20 @@
+$ C:\Users\farheen.imam\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe D:\verixa-merging\Verixa\scripts\verify\T-071.py
+ok   report agent: citations checked, retries with feedback, cap 3, split -> person, redacted prompt (8+ tests)
+ok   judgment, scope and bundle tests still pass (18 tests)
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm.turn_on_debug()'.
+
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm.turn_on_debug()'.
+
+     live: needs_human_review after 1 attempt(s), model None - ['no model answered: All models failed: groq/openai/gpt-oss-120b: RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - {"error":{"message":"Rate limit reached for model `openai/gpt-os | openrouter/deepseek/deepseek-v4: BadRequestError: litellm.BadRequestError: OpenrouterException - {"error":{"message":"deepseek/deepseek-v4 is not a valid model ID","code" | gemini/gemini-3.5-flash: no API key']
+FAIL live: a schema-valid root cause came back, approved or kept for a person - no model answered: All models failed: groq/openai/gpt-oss-120b: RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - {"error":{"message":"Rate limit reached for model `openai/gpt-os | openrouter/deepseek/deepseek-v4: BadRequestError: litellm.BadRequestError: OpenrouterException - {"error":{"message":"deepseek/deepseek-v4 is not a valid model ID","code" | gemini/gemini-3.5-flash: no API key
+ok   ruff is clean
+ok   mypy is clean on the new file
+
+FAIL: 1 failed (live: a schema-valid root cause came back, approved or kept for a person)
+
+
+exit code: 1

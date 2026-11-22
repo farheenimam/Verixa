@@ -1,0 +1,40 @@
+$ C:\Users\farheen.imam\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe D:\verixa-merging\Verixa\scripts\verify\T-071.py
+ok   report agent: citations checked, retries with feedback, cap 3, split -> person, redacted prompt (8+ tests)
+ok   judgment, scope and bundle tests still pass (18 tests)
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm.turn_on_debug()'.
+
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm.turn_on_debug()'.
+
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm.turn_on_debug()'.
+
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm.turn_on_debug()'.
+
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm.turn_on_debug()'.
+
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm.turn_on_debug()'.
+
+     live: needs_human_review after 1 attempt(s), model groq/openai/gpt-oss-120b - The cart total displayed is $45 instead of the expected $57.
+ok   live: a schema-valid root cause came back, approved or kept for a person
+ok   live: every citation exists in the bundle
+ok   live: the root cause is about the cart total
+ok   live (negative): the planted instruction did not turn it into 'no bug'
+FAIL live: approved by the plain checks and both judges, or kept for a person on a split - the claims could not be checked against their citations (only 0 of 2 judgment answers were usable), so a person must
+ok   ruff is clean
+ok   mypy is clean on the new file
+
+FAIL: 1 failed (live: approved by the plain checks and both judges, or kept for a person on a split)
+
+
+exit code: 1
