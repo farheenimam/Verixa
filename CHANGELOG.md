@@ -2,6 +2,9 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-11-24 T-025 Test Library storage and listing verified: revisions, conflicts, limits and ownership (85 unit tests) and stored files listed after a reload in the browser (Farheen, via Claude)
+- 2026-11-24 T-024 Upload widget verified in the browser: live preview, each rejected file with its reasons, nothing saved before Confirm import (tests/e2e/library.spec.ts) (Farheen, via Claude)
+- 2026-11-24 T-023 Spec and collection parser verified: unit tests, the real Demo Shop specs and collection, and refusals of .js specs, unsafe names, missing imports and Postman environments (Farheen, via Claude)
 - 2026-11-22 T-071 Report Agent root cause: every claim cites a line of the evidence bundle; unknown citations, bad shapes and unsupported claims are retried then go to a person, and claims that could not be judged never pass unchecked (Farheen, via Claude)
 - 2026-11-22 T-076 Redaction hardening: an attack test found 9 ways a secret still reached a model (unquoted config and CLI passwords, webhooks, URL-encoded, zero-width and JSON-escaped keys, @ in a URL password) and card numbers; all hidden now, with lookalikes left alone and 1 MB logs still fast (Farheen, via Claude)
 - 2026-11-22 T-084 Overview analytics: status, risk trend, risk by developer (sort, filter, click through), module and file risk, score distribution and High-risk leaderboard over 7/30/90 days, from one endpoint over saved analyses (Farheen, via Claude)

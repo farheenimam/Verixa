@@ -1,0 +1,16 @@
+$ C:\Users\farheen.imam\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe D:\verixa-merging\Verixa\scripts\verify\T-023.py
+ok   parser and Test Library unit tests (51 tests)
+ok   the Demo Shop has Playwright specs to parse
+ok   checkout.spec.ts: no errors, 4 test(s) found as written
+ok   navigation.spec.ts: no errors, 3 test(s) found as written
+     7 tests in 2 specs
+ok   the Demo Shop collection: no errors, 8 request(s) as written
+ok   negative: a .js spec is refused even with good content (TypeScript only)
+ok   negative: an unsafe file name is refused
+ok   negative: a spec without the Playwright import is refused
+ok   negative: a Postman environment is refused as a collection
+
+PASS: 0 failed
+
+
+exit code: 0

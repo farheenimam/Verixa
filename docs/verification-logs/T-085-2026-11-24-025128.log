@@ -1,0 +1,45 @@
+$ C:\Users\farheen.imam\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe D:\verixa-merging\Verixa\scripts\verify\T-085.py
+FAIL backend: analyse API tests incl. one request at a time per pull request - s_is_stored_and_served_in_full) ... ok
+test_rule_label_reaches_the_database_and_the_api_without_a_model (tests.test_analysis_integration.WebhookToDatabaseTests.test_rule_label_reaches_the_database_and_the_api_without_a_model)
+No provider key, so the Manager escalates after its retry cap. The rule-based label, ... ok
+test_the_counts_the_screen_shows_come_from_the_stored_rows (tests.test_analysis_integration.WebhookToDatabaseTests.test_the_counts_the_screen_shows_come_from_the_stored_rows) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 64.341s
+
+OK
+
+ok   frontend type-checks and builds (tsc && vite build)
+ok   the Overview's Analyse box is gone from the code
+     4 passed (34.2s)
+ok   Re-Analyze in the browser (reanalyze.spec.ts)
+     33 passed (2.8m)
+ok   every agent scenario through Re-Analyze still passes (agents.spec.ts)
+     3 passed (30.8s)
+ok   Overview layout still passes (risk_layout.spec.ts)
+     5 passed (43.9s)
+ok   Pull Requests board still passes (pull_requests.spec.ts)
+     1 failed | 2 passed (27.4s)
+FAIL branches and history still pass (branches_history.spec.ts) - -abbe5-ered-by-the-selected-branch-branches\trace.zip
+
+    â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+
+  1 failed
+    [branches] â€º branches_history.spec.ts:65:5 â€º Pull Requests show each source and target branch and are filtered by the selected branch 
+  2 passed (27.4s)
+npm notice run npx
+npm notice run playwright test --project=branches --reporter=line
+[WebServer] App name mismatch detected. The runner is configured with app name "verixa", but the root agent was loaded from "D:\verixa-merging\Verixa\agents", which implies app name "agents".
+
+     2 passed (27.5s)
+ok   Overview analytics still pass (analytics.spec.ts)
+     2 passed (27.5s)
+ok   risk charts still pass (risk_charts.spec.ts)
+ok   ruff is clean
+ok   mypy is clean on the changed files
+
+FAIL: 2 failed (backend: analyse API tests incl. one request at a time per pull request, branches and history still pass (branches_history.spec.ts))
+
+
+exit code: 1
