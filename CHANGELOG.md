@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-11-24 T-020 GitHub + Jira one login closed on Farheen's manual check on the real app (Farheen)
 - 2026-11-24 T-025 Test Library storage and listing verified: revisions, conflicts, limits and ownership (85 unit tests) and stored files listed after a reload in the browser (Farheen, via Claude)
 - 2026-11-24 T-024 Upload widget verified in the browser: live preview, each rejected file with its reasons, nothing saved before Confirm import (tests/e2e/library.spec.ts) (Farheen, via Claude)
 - 2026-11-24 T-023 Spec and collection parser verified: unit tests, the real Demo Shop specs and collection, and refusals of .js specs, unsafe names, missing imports and Postman environments (Farheen, via Claude)

@@ -38,7 +38,7 @@ unchanged. See "Consolidation status" below for exactly what was verified and wh
 ## Phase 2: D1 Connect + upload, plus agent core (wk 5-6)
 | ID | Task | Lead | Support | Dep | Status |
 |---|---|---|---|---|---|
-| T-020 | GitHub + Jira login flow (one login) | Arisha | Farheen | T-014, T-015 | IN REVIEW |
+| T-020 | GitHub + Jira login flow (one login) | Arisha | Farheen | T-014, T-015 | DONE |
 | T-021 | Automatic webhook provisioning | Arisha | | T-020 | IN REVIEW |
 | T-022 | Webhook receiver with signature verification | Arisha | Farheen | T-013 | DONE |
 | T-023 | Parser for TS Playwright specs and Postman collection | Arisha | | T-013 | DONE |
