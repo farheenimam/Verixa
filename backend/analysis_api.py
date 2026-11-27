@@ -292,6 +292,13 @@ async def repo_pull_sync(request: Request, force: bool = Query(False), branch: s
     return repo_pulls.rows_json(db, project, branch)
 
 
+# T-085: Re-Analyze is one request at a time per pull request (another tab or a double click gets a 409). A webhook
+# run of the same pull request is not refused here; the board's button is off while one is live, and analyse_now's
+# per-PR lock keeps the saves apart
+# shortcut: kept in this server's memory, like the Run Now guard (D-022); move to the database with a second server
+_analysing: set[tuple[int, int]] = set()
+
+
 @router.post("/analyse")
 async def analyse(body: AnalyseIn, request: Request, user: User = Depends(current_user),
                   db: Session = Depends(get_db)):
@@ -313,6 +320,10 @@ async def analyse(body: AnalyseIn, request: Request, user: User = Depends(curren
     except InvalidToken:
         raise HTTPException(409, "Your stored GitHub token could not be read. Link GitHub again")
 
+    key = (project.id, body.pr_number)
+    if key in _analysing:
+        raise HTTPException(409, f"Pull request #{body.pr_number} is already being analysed. Wait for it to finish")
+    _analysing.add(key)
     try:
         row_id = await analyse_now(project, body.pr_number, token)
     except AgentUnavailable as exc:
@@ -322,6 +333,8 @@ async def analyse(body: AnalyseIn, request: Request, user: User = Depends(curren
     except Exception as exc:
         log.exception("on-demand analysis of %s#%s failed", project.repo, body.pr_number)
         raise HTTPException(500, f"The analysis failed: {type(exc).__name__}")
+    finally:
+        _analysing.discard(key)
 
     row = db.get(RiskAssessment, row_id)
     if not row:

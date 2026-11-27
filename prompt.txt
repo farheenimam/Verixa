@@ -1,0 +1,148 @@
+# Feature Enhancement: UAE-Specific Playwright Navigation Testing with Visual Evidence Collection
+
+I want to start working on a new enhancement in the existing Chartered Education Agent project.
+
+## 1. Feature Overview
+
+We need to introduce an optional **Playwright Navigation Testing** feature specifically for the UAE environment.
+
+Currently, we have Playwright test cases that perform browser-based navigation, such as opening pages, navigating between different sections, interacting with UI elements, and validating user journeys.
+
+The new requirement is to give users control over whether they want to execute and observe these Playwright navigation test cases in the UAE environment.
+
+## 2. User-Controlled Execution Option
+
+Introduce a clear option in the UAE testing workflow that allows users to decide whether they want to run Playwright navigation test cases.
+
+For example:
+
+**Enable Playwright Navigation Testing**
+
+- Yes – Run Playwright navigation test cases.
+- No – Skip Playwright navigation test cases.
+
+This option must be user-controlled and should be considered specifically for the UAE environment.
+
+When the user selects **No**, the existing workflow should continue without executing the Playwright navigation test cases.
+
+When the user selects **Yes**, the system should execute the relevant Playwright navigation test cases.
+
+## 3. Visible Browser Execution
+
+When Playwright navigation testing is enabled, I want the browser execution to be visually observable.
+
+Specifically:
+
+- Launch the Playwright browser in headed mode rather than headless mode, where the execution environment supports it.
+- Display the actual browser window or browser session.
+- Show the browser navigating through the application.
+- Make page transitions, clicks, interactions, and navigation steps observable.
+- Allow users to see what the Playwright test is actually doing instead of executing everything invisibly in the background.
+
+The objective is to provide transparency into the actual browser-based testing process.
+
+If the application is running in a remote or containerized environment, investigate the appropriate browser streaming or remote viewing approach instead of assuming that a local browser window can be displayed directly.
+
+## 4. Automatic Screenshot and Evidence Collection
+
+An important part of this enhancement is evidence collection.
+
+While Playwright navigation tests are executing, the system should automatically capture screenshots at meaningful stages.
+
+Required evidence collection:
+
+- Capture screenshots before important navigation actions where appropriate.
+- Capture screenshots after successful page navigation.
+- Capture screenshots when a test step fails.
+- Capture screenshots of unexpected UI states.
+- Preserve screenshots as evidence associated with the relevant test case and execution.
+
+Screenshots should help developers and QA engineers understand exactly what happened during test execution.
+
+## 5. Bug and Execution Logs
+
+Alongside screenshots, collect structured execution logs.
+
+The logs should include:
+
+- Test case name and ID.
+- Browser and environment information.
+- Current page URL.
+- Navigation steps performed.
+- Actions and interactions executed.
+- Console errors and warnings.
+- Failed network requests, where relevant.
+- Page errors and uncaught exceptions.
+- Assertion failures.
+- Failure reason and stack trace.
+- Execution start time and completion time.
+- Test execution status (Passed, Failed, or Skipped).
+
+When a test fails, associate its logs, screenshots, and failure details so that the evidence can be reviewed together.
+
+## 6. Evidence Management and Reporting
+
+All collected screenshots and logs should be organized by:
+
+- Environment (UAE).
+- Test run ID.
+- Test case ID.
+- Execution timestamp.
+- Pass/fail status.
+
+The final test report should clearly distinguish between:
+
+1. Playwright navigation tests that passed.
+2. Playwright navigation tests that failed.
+3. Playwright navigation tests that were skipped because the user disabled the option.
+
+For failed tests, provide access to the corresponding screenshots, logs, and error details.
+
+## 7. Important Implementation Requirements
+
+Before implementing anything:
+
+1. Analyze the existing project architecture and testing workflow.
+2. Identify where UAE environment configuration is handled.
+3. Locate the existing Playwright navigation test cases.
+4. Understand how Playwright tests are currently triggered and executed.
+5. Identify the existing screenshot, logging, and reporting mechanisms.
+6. Determine how the new user-controlled option can be integrated without disrupting existing functionality.
+
+Avoid duplicating existing functionality. Reuse the existing Playwright infrastructure, test cases, logging mechanisms, and reporting components wherever possible.
+
+The new feature must not affect other environments or existing test execution workflows.
+
+## 8. Expected User Experience
+
+The expected workflow should be:
+
+1. The user selects the UAE environment.
+2. The system displays the Playwright Navigation Testing option.
+3. The user chooses Yes or No.
+4. If No is selected, Playwright navigation testing is skipped and the remaining workflow continues normally.
+5. If Yes is selected, Playwright navigation test cases execute.
+6. The user can observe the browser navigating through the application.
+7. Screenshots and execution logs are captured automatically.
+8. Test failures are recorded with relevant evidence.
+9. The final report displays the execution results and provides access to the collected evidence.
+
+## 9. Development Approach
+
+Please approach this as a feature enhancement to the existing project, not as a completely new testing system.
+
+First, inspect the codebase and explain:
+
+- Which existing components and files will need modifications.
+- Where the UAE-specific option should be introduced.
+- How visible Playwright execution will be implemented.
+- How screenshots and logs will be captured and stored.
+- How the collected evidence will be connected to the final report.
+
+After analyzing the architecture, propose a clear implementation plan.
+
+Then implement the feature incrementally, following the existing coding standards and architecture.
+
+Do not make assumptions about the current implementation. Inspect the actual code before making changes.
+
+**Most importantly, preserve all existing functionality. The new UAE Playwright Navigation Testing option must be optional, user-controlled, and must not introduce regressions in other environments.**

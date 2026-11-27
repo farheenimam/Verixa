@@ -374,6 +374,28 @@ class AnalysisApiTests(AnalysisTestCase):
         for bad in ({"pr_number": 0}, {"pr_number": -3}, {"pr_number": "abc"}, {}):
             self.assertEqual(self.client.post("/api/analysis/analyse", json=bad).status_code, 422, bad)
 
+    def test_a_second_analysis_of_the_same_pull_request_waits_its_turn(self):
+        # T-085: while #4 is being analysed, another request for #4 is refused; #5 and a later #4 are not
+        from backend import analysis_api
+        user = self.connected_user(repo=REPO)
+        with SessionLocal() as db:
+            project_id = db.scalar(select(Project.id).where(Project.user_id == user))
+        analysis_api._analysing.add((project_id, 4))
+        try:
+            res = self.client.post("/api/analysis/analyse", json={"pr_number": 4})
+            self.assertEqual(res.status_code, 409)
+            self.assertIn("already being analysed", res.json()["detail"])
+            self.assertEqual(count(RiskAssessment), 0)
+            with self.fake_manager():
+                self.assertEqual(self.client.post("/api/analysis/analyse", json={"pr_number": 5}).status_code, 200)
+        finally:
+            analysis_api._analysing.discard((project_id, 4))
+        with self.fake_manager():
+            self.assertEqual(self.client.post("/api/analysis/analyse", json={"pr_number": 4}).status_code, 200)
+        self.fetch_pr.side_effect = RuntimeError("404 Not Found")
+        self.assertEqual(self.client.post("/api/analysis/analyse", json={"pr_number": 6}).status_code, 502)
+        self.assertNotIn((project_id, 6), analysis_api._analysing)  # a failure frees the pull request too
+
     def test_the_agent_being_unavailable_is_a_503_not_a_crash(self):
         self.connected_user(repo=REPO)
         with mock.patch("backend.analysis_service._load_runner",

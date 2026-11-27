@@ -123,12 +123,10 @@ test.describe('showing what the agents saved', () => {
   });
 });
 
-test.describe('running the agents from the Analyse now box', () => {
-  test('only whole numbers can be entered', async () => {
-    const box = page.getByLabel('Pull request number');
-    await expect(page.getByRole('button', { name: 'Analyse now' })).toBeDisabled();
-    await box.pressSequentially('abc-1.5e');
-    await expect(box).toHaveValue('15');
+test.describe('running the agents with Re-Analyze on the Pull Requests board (T-085)', () => {
+  test('the Overview has no Analyse box any more', async () => {
+    await expect(page.getByLabel('Pull request number')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Analyse now' })).toHaveCount(0);
   });
 
   test('AT-09 a good answer is approved and shown', async () => {
@@ -139,7 +137,6 @@ test.describe('running the agents from the Analyse now box', () => {
     await expect(detail.getByText('createCharge charges a card once')).toBeVisible();
     await expect(detail.getByText('explained by fake/one')).toBeVisible();
     await expect(rowOf(page, 101).locator('.rstate')).toHaveText('Scored');
-    await expect(page.getByLabel('Pull request number')).toHaveValue('');
   });
 
   test('AT-25 a documentation typo is Low, from the rules', async () => {
@@ -149,11 +146,14 @@ test.describe('running the agents from the Analyse now box', () => {
   });
 
   test('the screen shows it is working, and blocks a second click', async () => {
-    await analyse(page, 112);
-    await expect(page.getByRole('button', { name: 'Analysing…' })).toBeDisabled();
-    await expect(page.getByText('The agent is reading the diff')).toBeVisible();
+    await analyse(page, 112, true);
+    const button = page.getByRole('button', { name: 'Re-Analyze pull request 112', exact: true });
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveText('Analysing…');
+    await expect(page.getByText('The agents are reading the diff and scoring it again.')).toBeVisible();
     await expect(page.getByText('#112 scored High')).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole('button', { name: 'Analyse now' })).toBeDisabled();
+    await expect(button).toBeEnabled({ timeout: 10_000 });
+    await expect(button).toHaveText('Re-Analyze');
   });
 
   test('AT-11 three bad answers need a person: the label stays and no explanation is shown', async () => {
@@ -217,10 +217,10 @@ test.describe('running the agents from the Analyse now box', () => {
   });
 
   test('AT-18 a pull request GitHub cannot serve gives a message and no row', async () => {
-    await analyse(page, 109);
-    await expect(page.getByText('404 Not Found', { exact: false })).toBeVisible({ timeout: 20_000 });
+    await analyse(page, 109, true);
+    await expect(page.getByRole('tabpanel', { name: 'Pull Requests' }).getByRole('alert').filter({ hasText: '404 Not Found' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('button', { name: 'Re-Analyze pull request 109', exact: true })).toBeEnabled();
     await expect(rowOf(page, 109)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Analyse now' })).toBeEnabled();
   });
 
   test('AT-22 blocked history lookups are shown as unknown, not as a clean history', async () => {

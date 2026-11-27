@@ -69,9 +69,18 @@ export const rowOf = (page: Page, number: number) => overview(page).locator(row(
 export const detailOf = (page: Page, number: number) =>
   overview(page).locator('tbody', { has: row(page, number) }).locator('.rdetail');
 
-export async function analyse(page: Page, number: number) {
-  await page.getByLabel('Pull request number').fill(String(number));
-  await page.getByRole('button', { name: 'Analyse now' }).click();
+// T-085: Re-Analyze on the pull request's row of the Pull Requests board, then back to the Overview, where the new
+// analysis opens when it is done
+export async function analyse(page: Page, number: number, stay = false) {
+  await page.locator('.rnav').getByRole('tab', { name: 'Pull Requests', exact: true }).click();
+  const row = page.getByRole('tabpanel', { name: 'Pull Requests' }).locator('tr.risk-row').filter({ hasText: new RegExp(`#${number}(?![0-9])`) });
+  const button = page.getByRole('button', { name: `Re-Analyze pull request ${number}`, exact: true });
+  await expect(row).toBeVisible({ timeout: 15_000 });  // the first open reads the list from GitHub
+  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+  await button.click();
+  if (stay) return;  // the caller checks the board itself (a fast failure may never show Analysing…)
+  await expect(button).toHaveText('Analysing…');  // the request went out before the view changes
+  await page.locator('.rnav').getByRole('tab', { name: 'Overview', exact: true }).click();
 }
 
 export async function feed(page: Page) {

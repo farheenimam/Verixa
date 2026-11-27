@@ -305,7 +305,7 @@ async def analyse_pull_request(payload: dict, delivery_id: str | None = None) ->
 
 
 async def analyse_now(project: Project, pr_number: int, token: str | None) -> int | None:
-    """Scores a pull request on demand, for the dashboard's "Analyse" button and for testing
+    """Scores a pull request on demand, for Re-Analyze on the Pull Requests board (T-085) and for testing
     without waiting for GitHub to deliver an event. Returns the row id, or None if nothing ran."""
     pr_id = f"{project.repo}#{pr_number}"
     run_manager = await load_runner()  # raises AgentUnavailable
@@ -316,7 +316,9 @@ async def analyse_now(project: Project, pr_number: int, token: str | None) -> in
 
     scored = await asyncio.to_thread(score_pr, pr_id, True, token)
     if scored.get("status") != "ok":
-        raise ValueError(scored.get("message") or "Could not read the pull request from GitHub")
+        message = scored.get("message") or "Could not read the pull request from GitHub"
+        trace("service.failed", pr_id, error=message[:300])  # T-085: ends the live run, or its Re-Analyze stays locked
+        raise ValueError(message)
 
     facts = {
         "repo": project.repo,

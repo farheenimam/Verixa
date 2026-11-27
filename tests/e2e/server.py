@@ -31,6 +31,11 @@ os.environ.update({
 })
 if not LIVE:
     os.environ.update({"AGENT_MODEL_TIMEOUT": "1", "AGENT_RUN_TIMEOUT": "60", "ANALYSIS_MODELS": "fake/one,fake/two"})
+    # T-085: no real provider key from .env (as in tests/__init__.py): the judgment check (T-039), risk questions and
+    # impact review would otherwise ask a real model, and a real judge splitting at random sent #101 to human review
+    for name in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GITHUB_TOKEN",
+                 "SELECT_MODELS", "CLASSIFY_MODELS", "DRAFT_MODELS", "REPORT_MODELS"):
+        os.environ[name] = ""
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
@@ -168,10 +173,16 @@ def script_github_and_model() -> None:
     heads = {1: "feature/checkout", 2: "fix/profile", 3: "fix/footer-typo", 4: "security/keys", 5: "ops/deploy",
              6: "feature/search", 7: "feature/refunds", 8: "feature/checkout", 9: "legacy/cart"}
 
+    # T-085: with --scripted-pulls (agents.spec.ts), the scripted numbers are on the list too, so Re-Analyze can reach them
+    extra = sorted(prs) + [109] if "--scripted-pulls" in sys.argv else []
+
     def list_pulls(repo, token=None):
         if repo != "demo/shop":
             return []
-        return [{"number": n, "title": titles[n], "user": {"login": authors[n]},
+        return [{"number": n, "title": prs[n][0] if n in prs else "Gone from GitHub", "user": {"login": f"author-{n}"}, "state": "open",
+                 "merged_at": None, "draft": False, "html_url": f"https://github.com/{repo}/pull/{n}",
+                 "head": {"sha": f"{n:07x}" + "a" * 33, "ref": f"scripted/{n}"}, "base": {"ref": "main"},
+                 "created_at": "2026-11-01T00:00:00Z", "updated_at": "2026-11-12T00:00:00Z"} for n in extra] + [{"number": n, "title": titles[n], "user": {"login": authors[n]},
                  "state": "closed" if n == 9 else "open", "merged_at": "2026-11-10T00:00:00Z" if n == 9 else None,
                  "draft": n == 8, "html_url": f"https://github.com/{repo}/pull/{n}", "head": {"sha": f"{n:07x}abcdef", "ref": heads[n]},
                  "base": {"ref": "develop" if n in (7, 9) else "main"},

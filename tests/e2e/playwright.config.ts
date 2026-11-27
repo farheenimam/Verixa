@@ -3,6 +3,9 @@ import path from 'node:path';
 
 const python = path.resolve(__dirname, '../../.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const live = process.argv.includes('--project=live');
+// T-085: the scripted pull requests of agents.spec.ts are on the Pull Requests board (Re-Analyze) only for that project,
+// so the other specs keep their nine
+const controlled = ['--project=controlled', '--project=reanalyze'].some(arg => process.argv.includes(arg));
 
 export default defineConfig({
   testDir: __dirname,
@@ -28,10 +31,11 @@ export default defineConfig({
     { name: 'runnow', testMatch: 'run_now.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'analytics', testMatch: 'analytics.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'library', testMatch: 'library.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'reanalyze', testMatch: 'reanalyze.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'overview', testMatch: 'speed_overview.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
   ],
   webServer: {
-    command: `"${python}" tests/e2e/server.py${live ? ' --live' : ''}`,
+    command: `"${python}" tests/e2e/server.py${live ? ' --live' : controlled ? ' --scripted-pulls' : ''}`,
     cwd: path.resolve(__dirname, '../..'),
     url: `http://localhost:${live ? 8012 : 8011}/login`,
     reuseExistingServer: false,

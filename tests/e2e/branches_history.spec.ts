@@ -91,7 +91,7 @@ test('Pull Requests show each source and target branch and are filtered by the s
   await section(page).getByRole('searchbox', { name: 'Search pull requests' }).fill('session');
   await expect.poll(() => numbers(page)).toEqual(['#1']);
   await rows.first().click();
-  await expect(section(page).locator('.rdetail')).toContainText('rewrites how a checkout session is charged');
+  await expect(section(page).locator('.rdetail:not(:has(.runnow, .reanalyze))')).toContainText('rewrites how a checkout session is charged');  // the analysis, not the Run Now / Re-Analyze rows
   await section(page).getByRole('searchbox', { name: 'Search pull requests' }).fill('');
 
   await branch.selectOption('');

@@ -104,8 +104,6 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
   const [feed, setFeed] = useState<RiskFeed | null>(() => peek<RiskFeed>('feed') ?? null);  // T-096: last feed, at once
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
-  const [prNumber, setPrNumber] = useState('');
-  const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>(() => peek<Tab>('tab') ?? 'prs');
   const go = (next: Tab) => setTab(keep('tab', next));  // a reload comes back to the same view
 
@@ -176,29 +174,11 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
     );
   }
 
-  async function analyse() {
-    const number = Number(prNumber.trim());
-    if (!Number.isInteger(number) || number < 1) {
-      toast('Enter the pull request number, for example 4');
-      return;
-    }
-    setBusy(true);
-    try {
-      const row = await api.analysePr(number);
-      await load();
-      setOpen(row.id);
-      toast(
-        row.state === 'scored'
-          ? `#${row.pr_number} scored ${row.risk_label}`
-          : `#${row.pr_number}: ${STATE_TEXT[row.state].toLowerCase()}`,
-      );
-      setPrNumber('');
-    } catch (err) {
-      const message = err instanceof ApiError ? err.message : 'The analysis could not be started';
-      toast(message.slice(0, 200));
-    } finally {
-      setBusy(false);
-    }
+  // T-085: Re-Analyze on the Pull Requests board ended; the feed is read again and the new analysis is opened
+  async function analysed(row: Assessment) {
+    await load();
+    setOpen(row.id);
+    toast(row.state === 'scored' ? `#${row.pr_number} scored ${row.risk_label}` : `#${row.pr_number}: ${STATE_TEXT[row.state].toLowerCase()}`);
   }
 
   const items = feed?.items ?? [];
@@ -242,7 +222,7 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
       <div className="rpanel" role="tabpanel" aria-label="Pull Requests" hidden={tab !== 'prs'}>
         <PullRequests active={!hidden && tab === 'prs'} items={items} live={liveRuns}
                       onCloseRun={pr => setLiveRuns(runs => runs.filter(r => r.pr !== pr))}
-                      onGo={(next, id) => { if (id) setOpen(id); go(next); }} />
+                      onGo={(next, id) => { if (id) setOpen(id); go(next); }} onAnalysed={analysed} />
       </div>
       <div className="rcard rpanel" role="tabpanel" aria-label="Dependency graph" hidden={tab !== 'graph'}>
         <RiskGraph items={items} pick={latestOpen} active={!hidden && tab === 'graph'} />
@@ -254,7 +234,7 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
         {hook !== 'ok' && (
           <div className="warnbox">
             GitHub has not delivered anything to this webhook yet, so nothing will arrive on its own.
-            Check Integrations, or score a pull request by number below.
+            Check Integrations, or press Re-Analyze on a pull request in Pull Requests.
           </div>
         )}
         {failed && (
@@ -273,22 +253,6 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
           ))}
         </div>
 
-        <section className="rcard" aria-label="Analyse a pull request">
-          <h2 className="rcard-title">Analyse a pull request</h2>
-          <div className="risk-ask">
-            <input value={prNumber} onChange={e => setPrNumber(e.target.value.replace(/\D/g, '').slice(0, 7))}
-                   onKeyDown={e => { if (e.key === 'Enter' && !busy) analyse(); }}
-                   placeholder="PR #" aria-label="Pull request number" inputMode="numeric" disabled={busy} />
-            <button className="btn" onClick={analyse} disabled={busy || !prNumber.trim()}>
-              {busy ? 'Analysing…' : 'Analyse now'}
-            </button>
-            <span className="hint">
-              {busy ? 'The agent is reading the diff and scoring it. This takes a few seconds.'
-                    : 'Scores a pull request without waiting for a webhook delivery.'}
-            </span>
-          </div>
-        </section>
-
         {feed && items.length > 0 && <RiskCharts items={items} counts={counts} />}
         {feed && items.length > 0 && <Analytics active={!hidden && tab === 'overview'} items={items} onOpen={openRow} />}
 
@@ -299,7 +263,7 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
         ) : !items.length ? (
           <div className="empty">
             <b>No pull requests analysed yet</b>
-            Open or push to a pull request on {link.repo}, or enter its number above and press Analyse now.
+            Open or push to a pull request on {link.repo}, or press Re-Analyze on it in Pull Requests.
           </div>
         ) : (
           <div className="tablewrap">

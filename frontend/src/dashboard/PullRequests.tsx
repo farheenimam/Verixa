@@ -123,18 +123,48 @@ function RunNow({ pr }: { pr: number }) {
   );
 }
 
+// T-085: analyse this pull request again through the same API as a webhook-free analysis. One request at a time per
+// pull request: the button is off while this tab waits for it or while the agents are on it (live run), and the server
+// refuses a second request (409) from another tab.
+function ReAnalyze({ pr, working, onDone }: { pr: number; working: boolean; onDone: (row: Assessment) => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function start() {
+    setBusy(true); setError('');
+    let row: Assessment;
+    try { row = await api.analysePr(pr); }
+    catch (e) { setError(e instanceof ApiError ? e.message.slice(0, 300) : 'The analysis could not be started'); setBusy(false); return; }
+    try { await onDone(row); }
+    catch { setError('Analysed, but the list could not be refreshed. Reload the page to see the result'); }
+    finally { setBusy(false); }
+  }
+  const off = busy || working;
+  return (
+    <tr className="reanalyze-row"><td className="rdetail" colSpan={5}><div className="rdetail-in reanalyze">
+      <button className="btn sm ghost" onClick={start} disabled={off} aria-label={`Re-Analyze pull request ${pr}`}>
+        {off ? 'Analysing…' : 'Re-Analyze'}
+      </button>
+      <span className="reanalyze-status" role="status" aria-live="polite">
+        {off ? 'The agents are reading the diff and scoring it again.' : 'Reads the newest commit from GitHub and scores it again.'}
+      </span>
+      {error && <span className="warnbox" role="alert">{error}</span>}
+    </div></td></tr>
+  );
+}
+
 interface Props {
   active: boolean;
   items: Assessment[];
   live: LiveRun[];
   onCloseRun: (pr: number) => void;
   onGo: (tab: Tab, analysisId?: number) => void;
+  onAnalysed: (row: Assessment) => Promise<void>;
 }
 
 // T-099: each branch's list is kept apart in the tab's cache, so switching back to a branch shows it at once
 const cacheKey = (branch: string) => (branch ? `pulls:${branch}` : 'pulls');
 
-export default function PullRequests({ active, items, live, onCloseRun, onGo }: Props) {
+export default function PullRequests({ active, items, live, onCloseRun, onGo, onAnalysed }: Props) {
   const [data, setData] = useState<RepoPulls | null>(() => peek<RepoPulls>('pulls') ?? null);
   const [error, setError] = useState('');
   const [syncing, setSyncing] = useState(false);
@@ -259,10 +289,12 @@ export default function PullRequests({ active, items, live, onCloseRun, onGo }: 
                       <td><span className={'prs-state ' + p.state}>{STATE[p.state]}</span></td>
                       <td className="ract"><span className="muted">{ago(p.updated_at)}</span></td>
                     </tr>
+                    {isOpen && <ReAnalyze pr={p.number} working={running.some(r => r.pr === p.number)}
+                                          onDone={async row => { await onAnalysed(row); api.repoPulls(branchNow.current).then(save).catch(() => {}); }} />}
                     {isOpen && a && (a.state === 'scored' || a.state === 'needs_human_review') && <RunNow pr={p.number} />}
                     {isOpen && (a ? <Detail row={a} history={items.filter(r => r.pr_number === p.number)} onGo={tab => onGo(tab, a.id)} /> : (
                       <tr><td className="rdetail" colSpan={5}><div className="rdetail-in">
-                        <p className="muted">Verixa has not analysed this pull request. It is analysed when GitHub delivers a push to it, or with Analyse now on the Overview.</p>
+                        <p className="muted">Verixa has not analysed this pull request. It is analysed when GitHub delivers a push to it, or with Re-Analyze above.</p>
                         <div className="rmeta">
                           {p.created_at && <span className="muted">opened {ago(p.created_at)} by {p.author ?? 'unknown'}</span>}
                           {p.url && <a className="btn ghost sm" href={p.url} target="_blank" rel="noopener noreferrer">Open on GitHub</a>}

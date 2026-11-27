@@ -20,9 +20,9 @@ test('tabs sit at the top, the overview is cards in order, and the numbers are t
   await expect(nav.getByRole('tab')).toHaveText(['Pull Requests', 'Overview', 'Dependency graph', 'Live runs and logs']);
   await expect(nav.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
 
-  // order on the page: tabs, title, KPI cards, Analyse card, charts, pull request table
+  // order on the page: tabs, title, KPI cards, charts, pull request table (T-085: no Analyse card any more)
   const ys = [await top(page, '.rnav'), await top(page, '.rpage-head h1'), await top(page, '.risk-stats'),
-              await top(page, '[aria-label="Analyse a pull request"]'), await top(page, '[aria-label="Risk charts"]'),
+              await top(page, '[aria-label="Risk charts"]'),
               await top(page, '[aria-label="Overview"] section.rtable')];
   expect(ys).toEqual([...ys].sort((a, b) => a - b));
   expect(ys[0]).toBeLessThan(80);

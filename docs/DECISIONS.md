@@ -148,6 +148,7 @@
 - Consequences: as with D-018 for Playwright, a collection's pre-request and test scripts run in Newman's script sandbox (a Node vm, not a security boundary); a hostile script can still change baseUrl or call pm.sendRequest to another host at run time. Fine for our own collections; an OS-level executor sandbox (PRODUCTION_PLAN P2) is needed before outside users upload collections.
 - Owner: Farheen
 
+
 ### D-022 Gate 1 recorded in an approvals table; the ADK session holds the run state (2026-11-21)
 - Context: T-046 needs Run Now to be the only start of a test run, an audit of who pressed it, and ADK pause/resume. test_runs.triggered_by existed, but one press makes two runs (Playwright and Newman) and gates 2 and 3 need the same audit.
 - Options: test_runs.triggered_by only; a new approvals table for all three gates.

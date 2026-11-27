@@ -32,4 +32,5 @@ Status: undecided. When decided, record in DECISIONS.md and update this file.
 - 2026-11-14 (found in T-017): OpenRouter removed `qwen/qwen3-8b` and `deepseek/deepseek-v4`. They are still in
   backend/llm/config.yaml so the chain order stays visible; calls to them fail and the chain moves on. Farheen will
   pick replacements (no OpenRouter option is free now; see STATUS.md Known issues).
+
 - 2026-11-22 (found in T-071): the report chain (groq gpt-oss-120b, openrouter deepseek-v4, gemini flash) has one working model: deepseek-v4 is gone and there is no GEMINI_API_KEY. OpenRouter now answers `qwen/qwen3-8b` with "deprecated on Oct 9, 2026, migrate to Qwen3.7 Plus", so the select and classify chains (and the T-039 judgment check) also rest on the two Groq models, whose free tier is 200k tokens a day each; both ran out on 2026-11-22. GLM 5.2 is not in the report chain until its OpenRouter name is checked. Farheen to pick replacements.

@@ -156,8 +156,8 @@
 @media (prefers-reduced-motion:reduce){.e-imp.hi,.spin,.cursor,.step.c .b::after,.rlive .pill i.dot.busy{animation:none;}}
 
 /* T-046 Run Now (gate 1) under an analysed pull request */
-.runnow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
-.runnow-status{color:var(--muted,#667);font-size:13px;}
+.runnow,.reanalyze{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.runnow-status,.reanalyze-status{color:var(--muted,#667);font-size:13px;}
 
 /* T-062 Test Runs evidence: logs and screenshots inside the shared detail panel */
 .ev-log{margin:0;max-height:320px;overflow:auto;padding:10px 12px;border-radius:10px;background:var(--soft);border:1px solid var(--hair);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;}
