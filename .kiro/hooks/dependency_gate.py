@@ -12,17 +12,19 @@ import json, os, sys, tempfile, shutil, hashlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as c
 
-EXEMPT_PREFIXES = ("docs/", ".claude/")
+EXEMPT_PREFIXES = ("docs/", ".claude/", ".kiro/")
 EXEMPT_FILES = {"CLAUDE.md", "CLAUDE.local.md", "README.md", "CHANGELOG.md", "CONTRIBUTING.md",
                 ".gitignore", ".env.example", ".mcp.json", "CLAUDE.local.md.example"}
 
 
 def active_task():
-    f = c.p(".claude", "active_task")
-    if not os.path.exists(f):
-        return None
-    t = open(f).read().strip().split()
-    return t[0] if t else None
+    # Check .kiro first, fall back to .claude for backward compatibility
+    for subdir in (".kiro", ".claude"):
+        f = c.p(subdir, "active_task")
+        if os.path.exists(f):
+            t = open(f).read().strip().split()
+            return t[0] if t else None
+    return None
 
 
 def check(tid, rows=None, verif=None, root=None):
@@ -38,7 +40,7 @@ def check(tid, rows=None, verif=None, root=None):
             return 2, ("BLOCKED: FYP-2 IS LOCKED. FYP-1 (VERSION 1.0) IS NOT COMPLETE YET.\n"
                        f"{len(left)} FYP-1 tasks are not DONE and verified: {shown}\n"
                        f"Owners still holding work: {', '.join(owners)}. First let us complete the previous work.\n"
-                       "Claude must STOP. Do not start any FYP-2 work early. Use /next-task for an unblocked FYP-1 task.")
+                       "Kiro must STOP. Do not start any FYP-2 work early. Use /next-task for an unblocked FYP-1 task.")
     bl = c.blockers(tid, rows, verif, root)
     if bl:
         return 2, c.warning(tid, rows, bl)
@@ -134,14 +136,15 @@ if __name__ == "__main__":
     if a[0] == "--activate":
         code, msg = check(a[1]); print(msg)
         if code == 0:
-            open(c.p(".claude", "active_task"), "w").write(a[1] + "\n")
+            open(c.p(".kiro", "active_task"), "w").write(a[1] + "\n")
             print(f"Active task set to {a[1]}.")
         sys.exit(code)
     if a[0] == "--ready":
         sys.exit(ready(a[1] if len(a) > 1 else None))
     if a[0] == "--clear":
-        f = c.p(".claude", "active_task")
-        if os.path.exists(f): os.remove(f)
+        for subdir in (".kiro", ".claude"):
+            f = c.p(subdir, "active_task")
+            if os.path.exists(f): os.remove(f)
         sys.exit(0)
     if a[0] == "--selftest":
         sys.exit(selftest())
