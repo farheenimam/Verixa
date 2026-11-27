@@ -1,7 +1,7 @@
-"""Shared helpers for Verixa hooks. Do not edit during normal work (protected in settings.json)."""
+"""Shared helpers for Verixa hooks. Do not edit during normal work."""
 import hashlib, os, re
 
-ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+ROOT = os.environ.get("KIRO_PROJECT_DIR") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
 
 
 def p(*parts):

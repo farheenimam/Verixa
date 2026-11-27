@@ -10,7 +10,7 @@ import os, sys, tempfile, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as c
 
-SEEN = c.p(".claude", "version_seen")
+SEEN = c.p(".kiro", "version_seen")
 
 V1_BANNER = """
 ==========================================================================
@@ -89,7 +89,6 @@ def selftest():
         sp = os.path.join(tmp, "seen")
         expect("complete FYP-1 attains v1.0", c.progress(rows, verif)[1] == "v1.0")
         expect("recurring task does not block v1.0", "T-093" not in c.v1_remaining(rows, verif))
-        out = []
         import io, contextlib
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
