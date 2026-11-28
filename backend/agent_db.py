@@ -238,6 +238,36 @@ class EvidenceRow(AgentBase):
     redacted: Mapped[bool] = mapped_column(default=False)
 
 
+class TicketDraftRow(AgentBase):
+    """T-072/T-074: one ticket draft per real_bug result, waiting for gate 3 approval."""
+    __tablename__ = "ticket_drafts"
+    __table_args__ = (Index("ix_ticket_drafts_approval", "approval_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    approval_id: Mapped[int] = mapped_column(ForeignKey(Approval.__table__.c.id, ondelete="CASCADE"), index=True)
+    test_id: Mapped[str] = mapped_column(String(300))
+    run_id: Mapped[str] = mapped_column(String(64))
+    # JSON-serialised TicketDraft fields
+    summary: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(Text)
+    severity: Mapped[str] = mapped_column(String(20))
+    labels: Mapped[str] = mapped_column(Text)        # JSON list
+    # Report Agent output
+    root_cause_json: Mapped[str] = mapped_column(Text)  # JSON of RootCause
+    report_model: Mapped[str | None] = mapped_column(String(120))
+    report_attempts: Mapped[int] = mapped_column(default=1)
+    # State: pending_approval | approved | rejected | filed | filing_failed | needs_human_review
+    state: Mapped[str] = mapped_column(String(24), default="pending_approval")
+    # After filing
+    jira_key: Mapped[str | None] = mapped_column(String(50))
+    jira_url: Mapped[str | None] = mapped_column(String(500))
+    filed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    filed_by: Mapped[int | None] = mapped_column(ForeignKey(User.__table__.c.id, ondelete="SET NULL"))
+    # Report Agent errors (needs_human_review cases)
+    errors: Mapped[str | None] = mapped_column(Text)  # JSON list
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 def init_agent_db() -> None:
     """Creates `risk_assessments` if it is not there, and adds columns introduced later. Never drops anything."""
     AgentBase.metadata.create_all(engine)

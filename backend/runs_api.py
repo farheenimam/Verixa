@@ -1,5 +1,7 @@
 """T-046 Run Now (gate 1): `/api/runs`. Only a signed-in tester's click starts a test run; the press is recorded in
-approvals before anything runs."""
+approvals before anything runs.
+T-074: `/api/tickets` — gate 3 ticket draft approval, rejection and listing.
+"""
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel, Field
@@ -18,6 +20,7 @@ from .run_store import evidence_path
 from . import test_service
 
 router = APIRouter(prefix="/api/runs")
+tickets_router = APIRouter(prefix="/api/tickets")
 FINISHED = ("scored", "needs_human_review")  # an analysis that reached gate 1
 
 
