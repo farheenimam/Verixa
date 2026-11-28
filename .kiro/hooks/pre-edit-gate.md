@@ -4,7 +4,7 @@ description: Blocks file edits unless the active task's dependencies are DONE an
 trigger: pre_tool_use
 tools: [fs_write, str_replace]
 ---
-Before writing or editing any file (except files under `docs/`, `.kiro/`, `CLAUDE.md`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `.gitignore`, `.env.example`, `.mcp.json`):
+Before writing or editing any file (except files under `docs/`, `.kiro/`, `KIRO.md`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `.gitignore`, `.env.example`, `.mcp.json`):
 
 Run `python3 .kiro/hooks/dependency_gate.py --hook` and pass the target file path.
 

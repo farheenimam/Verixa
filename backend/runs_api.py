@@ -108,3 +108,51 @@ def evidence(run_id: str = Path(max_length=64), path: str = Query(max_length=500
     # anything else (a trace, or a spec's attachment named "screenshot" that is really .html or .js) is only ever a
     # download: served inline from this origin it could run script with the tester's session
     return FileResponse(file, media_type="application/octet-stream", filename=f"{run_id}-{file.name}")
+
+
+# ------------------------- T-074: gate 3, ticket drafts -------------------------
+
+@tickets_router.get("")
+def list_ticket_drafts(pr_number: int | None = Query(None, ge=1, le=10_000_000),
+                       user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The account's ticket drafts, newest first, optionally filtered by pull request."""
+    project = project_of(db, user)
+    if not project:
+        return {"items": []}
+    from . import ticket_service
+    return {"items": ticket_service.list_drafts(db, project.id, pr_number)}
+
+
+@tickets_router.get("/{draft_id}")
+def ticket_draft(draft_id: int = Path(ge=1), user: User = Depends(current_user), db: Session = Depends(get_db)):
+    project = project_of(db, user)
+    if not project:
+        raise HTTPException(404, "Ticket draft not found")
+    from . import ticket_service
+    draft = ticket_service.get_draft(db, project.id, draft_id)
+    if not draft:
+        raise HTTPException(404, "Ticket draft not found")
+    return draft
+
+
+class RejectIn(BaseModel):
+    reason: str = Field(min_length=1, max_length=500)
+
+
+@tickets_router.post("/{draft_id}/approve", status_code=200)
+def approve_ticket_draft(draft_id: int = Path(ge=1), request: Request = None,
+                          user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Gate 3: file the draft to Jira. Only a signed-in tester of this project can press it."""
+    _check_origin(request)
+    from . import ticket_service
+    return ticket_service.approve_ticket(db, user, draft_id)
+
+
+@tickets_router.post("/{draft_id}/reject", status_code=204)
+def reject_ticket_draft(draft_id: int = Path(ge=1), body: RejectIn = None, request: Request = None,
+                         user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Gate 3: refuse the draft; the ticket is never filed."""
+    _check_origin(request)
+    from . import ticket_service
+    ticket_service.reject_ticket(db, user, draft_id, body.reason if body else "")
+    return PlainTextResponse("", status_code=204)

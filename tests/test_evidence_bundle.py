@@ -7,7 +7,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from backend import evidence_bundle, run_store
-from backend.agent_db import AgentBase, EvidenceRow, TestResultRow, TestRun
+from backend.agent_db import AgentBase, Approval, EvidenceRow, TestResultRow, TestRun, TicketDraftRow
 from backend.db import Base, SessionLocal, engine
 from backend.evidence_bundle import MAX_LINES, FailureBundle, bundle_run
 from backend.playwright_runner import Classification, PlaywrightRun, RunStatus, TestResult, TestStatus
@@ -23,7 +23,7 @@ class BundleCase(unittest.TestCase):
 
     def tearDown(self):
         with SessionLocal() as db:
-            for model in (EvidenceRow, TestResultRow, TestRun):
+            for model in (EvidenceRow, TestResultRow, TestRun, TicketDraftRow, Approval):
                 db.query(model).delete()
             db.commit()
 

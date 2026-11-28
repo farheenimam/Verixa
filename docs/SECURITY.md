@@ -1,8 +1,8 @@
-# Security and Privacy
+﻿# Security and Privacy
 
 ## Secrets
 - All keys in .env, never committed. .env.example lists names only.
-- Claude Code is denied reading .env (see .claude/settings.json).
+- Kiro is denied reading .env (see .kiro/settings.json).
 - Rotate any key that ever appears in a commit, log, or chat.
 
 ## Redaction (evidence/redaction.py)

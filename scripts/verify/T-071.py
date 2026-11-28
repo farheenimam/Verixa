@@ -1,4 +1,4 @@
-"""T-071 Report Agent: root cause with log citations (CLAUDE.md "Every claim in a ticket cites a log line or artifact").
+﻿"""T-071 Report Agent: root cause with log citations (KIRO.md "Every claim in a ticket cites a log line or artifact").
 
 Asserts (offline, tests/test_report_agent.py, models faked):
   1. A cited answer the judgment check supports is approved; a citation not in the bundle, a bad shape (missing keys,

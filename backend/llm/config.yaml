@@ -1,4 +1,4 @@
-# Model chains per task (T-026). The only place model names live (CLAUDE.md, docs/MODELS.md).
+# Model chains per task (T-026). The only place model names live (KIRO.md, docs/MODELS.md).
 # Each task tries its models in order and moves to the next on any failure (no key, quota, timeout, bad JSON).
 # Override a chain without editing this file: <TASK>_MODELS=a,b,c in .env, e.g. ANALYSIS_MODELS=groq/x,groq/y
 # Names are LiteLLM style: provider/model. gemini/... runs on ADK's native Gemini client.

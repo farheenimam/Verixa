@@ -1,4 +1,4 @@
-# Contributing
+﻿# Contributing
 
 ## Branches and commits
 - `main` is always working. No direct pushes.
@@ -9,12 +9,12 @@
 ## Pull requests
 - Lead opens the PR, Support reviews. Both approve shared-schema changes.
 - PR must: link the task ID, pass lint and tests, update docs/STATUS.md if a feature state changed.
-- Use /review in Claude Code before asking for human review.
+- Use /review in Kiro before asking for human review.
 
 ## Order of work (dependency gate)
 - You may only start a task when everything in its Dep column is DONE and verified.
 - If you need the other person's unfinished work, do not work around it. Tell them, take a different unblocked task (/next-task), and come back.
-- The gate is enforced by a Claude Code hook (`.claude/hooks/`). Do not bypass or edit it. Changes to the gate need both of you and a DECISIONS.md entry.
+- The gate is enforced by a Kiro hook (`.kiro/hooks/`). Do not bypass or edit it. Changes to the gate need both of you and a DECISIONS.md entry.
 
 ## Definition of Done
 A task is DONE only when:
@@ -25,12 +25,12 @@ A task is DONE only when:
 5. No secrets, no hardcoded model names
 6. The other person reviewed the PR
 
-## Working with Claude Code
+## Working with Kiro
 - Flow: /start-session, /next-task, /start-task, build, /verify, /finish-task, /end-session. Skipping steps is how status drifts.
 - One task per session where possible. Clear context between unrelated tasks.
-- Ask Claude to plan first for anything touching agent logic or shared schema.
-- Review Claude's diffs. You are responsible for what you merge.
-- If Claude makes a design choice, record it with /decision.
+- Ask Kiro to plan first for anything touching agent logic or shared schema.
+- Review Kiro's diffs. You are responsible for what you merge.
+- If Kiro makes a design choice, record it with /decision.
 
 ## Versions
 v1.0 means FYP-1 is complete (all FYP-1 tasks done and verified). Milestones v0.1 to v0.9 are listed in docs/VERSIONS.md. Tag each release. FYP-2 stays locked until v1.0.

@@ -1,10 +1,10 @@
-# Versions
+﻿# Versions
 
 **VERSION 1.0 = FYP-1 COMPLETE.** Everything planned for FYP-1 is DONE and verified. FYP-2 work (T-100 onward) is locked until then.
 **VERSION 2.0 = FYP-2 COMPLETE.**
 
-Versions are computed from BACKLOG.md + VERIFICATION.md by `.claude/hooks/version_status.py`. Do not claim a version by hand.
-Check any time: `python3 .claude/hooks/version_status.py` or /version.
+Versions are computed from BACKLOG.md + VERIFICATION.md by `.kiro/hooks/version_status.py`. Do not claim a version by hand.
+Check any time: `python3 .kiro/hooks/version_status.py` or /version.
 
 ## Scheme
 | Version | Meaning | Tasks |
@@ -33,7 +33,7 @@ Check any time: `python3 .claude/hooks/version_status.py` or /version.
 | v2.0 (FYP-2) | | v2.0-fyp2 | | |
 
 ## When v1.0 is reached
-1. Claude says it aloud: **FYP-1 IS COMPLETED. NOW FYP-2.**
+1. Kiro says it aloud: **FYP-1 IS COMPLETED. NOW FYP-2.**
 2. Tag: `git tag -a v1.0-fyp1 -m "FYP-1 complete" && git push --tags`
 3. Create branch `release/fyp1` from that commit and keep it working for the FYP-1 demo and thesis.
 4. Record date and demo notes in the table above.

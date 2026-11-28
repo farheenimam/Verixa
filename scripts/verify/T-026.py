@@ -1,9 +1,9 @@
-"""T-026 LLM router: config.yaml, fallback, model_calls logging.
+﻿"""T-026 LLM router: config.yaml, fallback, model_calls logging.
 
 Live calls on Groq (approved by the owner), tiny prompts; keys come from .env and are never printed.
 Asserts:
   1. backend/llm/config.yaml holds the chains, agents.llm reads them from there, and no model name from it is
-     written anywhere in the app's Python code (CLAUDE.md: model names live only in config.yaml).
+     written anywhere in the app's Python code (KIRO.md: model names live only in config.yaml).
   2. A chain can still be overridden with <TASK>_MODELS.
   3. Fallback through agents.llm.ask: a failing first model, then the next one answers; each attempt becomes one
      model_calls row (failed row with provider and error; answered row with tokens and latency).

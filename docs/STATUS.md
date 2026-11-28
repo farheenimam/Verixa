@@ -1,6 +1,6 @@
-# Project Status
+﻿# Project Status
 
-Last updated: 2026-11-14 by: Farheen (via Claude)
+Last updated: 2026-11-14 by: Farheen (via Kiro)
 Version: v0.0 (FYP-1 in progress). **v1.0 = FYP-1 COMPLETE.** Check with /version.
 Phase: D1 built, D2 risk scoring built and consolidated. Next: a verification run with real
 credentials, then the T-037 eval set.
@@ -120,11 +120,11 @@ DONE and verified: T-001, T-002, T-010, T-011, T-012, T-013, T-016, T-017, T-022
 ## Known issues
 - Uploaded Playwright specs are not sandboxed yet (D-018): they run as the server's user with a bare environment, but could still read files on this machine. Run only trusted specs until the runner moves into a container or a separate user (PRODUCTION_PLAN P2). Specs can also open absolute addresses; only the base address is checked as staging.
 - Run evidence (traces, console text, request URLs, verixa-log.json) is kept raw in data/evidence. Since T-070 a model or ticket gets only redacted text (bundles, <file>.redacted copies of real bugs' logs); traces and screenshots cannot be redacted and must not be attached as they are.
-- PLAYWRIGHT_NODE_MODULES (optional, T-041) is not in .env.example yet: Claude is not allowed to read that file. Add a commented line: where @playwright/test is installed, default tests/e2e/node_modules.
+- PLAYWRIGHT_NODE_MODULES (optional, T-041) is not in .env.example yet: Kiro is not allowed to read that file. Add a commented line: where @playwright/test is installed, default tests/e2e/node_modules.
 - Done (2026-11-15): the T-010 full re-run after T-036 and T-038 passed.
-- Open (T-031, 2026-11-14): reading a public PR with a stored GitHub token returned 401, anonymous reads work. Likely an expired GITHUB_TOKEN in .env or gh login; the app falls back to GITHUB_TOKEN when an account has no linked token. Farheen to check (Claude may not inspect credentials).
-- Open (T-031 review): the Manager validates agent output with dict checks, not pydantic models (CLAUDE.md convention), carried over from mid.
-- Open (T-030 review, 2026-11-14): GitHub fetch has no retry on 403/429 rate limits and no overall deadline (up to 31 calls of 20 s); a truncated (3000-file) diff is not flagged. Agent I/O for fetch_pr and score_pr is plain dicts, not pydantic (CLAUDE.md convention), carried over from mid. The GitHub client lives in agents/github_client.py, not backend/integrations/.
+- Open (T-031, 2026-11-14): reading a public PR with a stored GitHub token returned 401, anonymous reads work. Likely an expired GITHUB_TOKEN in .env or gh login; the app falls back to GITHUB_TOKEN when an account has no linked token. Farheen to check (Kiro may not inspect credentials).
+- Open (T-031 review): the Manager validates agent output with dict checks, not pydantic models (KIRO.md convention), carried over from mid.
+- Open (T-030 review, 2026-11-14): GitHub fetch has no retry on 403/429 rate limits and no overall deadline (up to 31 calls of 20 s); a truncated (3000-file) diff is not flagged. Agent I/O for fetch_pr and score_pr is plain dicts, not pydantic (KIRO.md convention), carried over from mid. The GitHub client lives in agents/github_client.py, not backend/integrations/.
 - Open (found 2026-11-14 in T-017): OpenRouter removed two models in our chains, `qwen/qwen3-8b` (analysis, select,
   classify) and `deepseek/deepseek-v4` (draft). Calls to them fail and the chain moves on to the next model, so Groq
   answers. No OpenRouter replacement is free any more. Farheen will choose replacements later (candidates priced on

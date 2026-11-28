@@ -1,4 +1,4 @@
-# Architecture
+﻿# Architecture
 
 ## Pattern
 Supervisor / orchestrator-worker. One Manager Agent over three workers, built with Google ADK. ADK session service saves state after every step so runs resume after a crash.
@@ -39,8 +39,8 @@ FastAPI exposes REST + WebSocket. One backend, one run object, one evidence stor
 ## Repo layout
 ```
 verixa/
-  CLAUDE.md  README.md  CONTRIBUTING.md  CHANGELOG.md  .env.example
-  .claude/        settings.json, commands/, agents/
+  KIRO.md  README.md  CONTRIBUTING.md  CHANGELOG.md  .env.example
+  .kiro/        settings.json, commands/, agents/
   docs/           all project docs, sessions/
   backend/
     agents/        manager.py analysis.py test.py report.py

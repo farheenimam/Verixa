@@ -1,10 +1,10 @@
-# Backlog
+﻿# Backlog
 
 Single source of truth for tasks. Status: TODO | IN PROGRESS | IN REVIEW | BLOCKED | DONE.
 DONE = merged, tests pass, docs updated (see CONTRIBUTING.md). Update with /end-session.
-Dep = task that must be DONE **and verified** first. Claude Code blocks work on a task whose Dep is unfinished (see CLAUDE.md, dependency gate).
+Dep = task that must be DONE **and verified** first. Kiro blocks work on a task whose Dep is unfinished (see KIRO.md, dependency gate).
 Never set DONE by hand: use /finish-task after a PASS in docs/VERIFICATION.md.
-**Version 1.0 = FYP-1 COMPLETE** = every FYP-1 task (T-001 to T-092) DONE and verified. T-093 is RECURRING and does not count. FYP-2 tasks (T-100+) stay locked until v1.0. Progress: `python3 .claude/hooks/version_status.py` or /version.
+**Version 1.0 = FYP-1 COMPLETE** = every FYP-1 task (T-001 to T-092) DONE and verified. T-093 is RECURRING and does not count. FYP-2 tasks (T-100+) stay locked until v1.0. Progress: `python3 .kiro/hooks/version_status.py` or /version.
 
 Last updated: 2026-11-14
 Weights used for the fairness check are in CONTRIBUTIONS.md.
@@ -19,7 +19,7 @@ unchanged. See "Consolidation status" below for exactly what was verified and wh
 | ID | Task | Lead | Support | Dep | Status |
 |---|---|---|---|---|---|
 | T-001 | Proposal written and submitted | Both | | | DONE |
-| T-002 | Claude Code project docs set up (CLAUDE.md, docs, .claude) | Farheen | Arisha | T-001 | DONE |
+| T-002 | Kiro project docs set up (KIRO.md, docs, .Kiro) | Farheen | Arisha | T-001 | DONE |
 
 ## Phase 1: Environment (wk 3-4)
 | ID | Task | Lead | Support | Dep | Status |
@@ -166,9 +166,9 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | ID | Task | Lead | Support | Dep | Status |
 |---|---|---|---|---|---|
 | T-071 | Report Agent: root cause with log citations | Farheen | | T-070, T-026 | DONE |
-| T-072 | Ticket schema and draft | Farheen | Arisha | T-071 | TODO |
-| T-073 | Jira filing via integration + fallback interface | Arisha | Farheen | T-015 | TODO |
-| T-074 | Ticket approval: backend and UI (gate 3) | Arisha | Farheen | T-072 | TODO |
+| T-072 | Ticket schema and draft | Farheen | Arisha | T-071 | DONE |
+| T-073 | Jira filing via integration + fallback interface | Arisha | Farheen | T-015 | DONE |
+| T-074 | Ticket approval: backend and UI (gate 3) | Arisha | Farheen | T-072 | DONE |
 | T-075 | Report Agent eval set | Farheen | Arisha | T-071 | TODO |
 | T-076 | Redaction hardening from the attack test: YAML, CLI and mysql -p passwords, Slack and Discord webhook URLs, URL-encoded keys, zero-width and - tricks, '@' inside a URL password, card numbers (Farheen's prompt, 2026-11-22) | Farheen | Arisha | T-070 | DONE |
 

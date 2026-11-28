@@ -163,6 +163,7 @@ def auth_file():
 app.include_router(api.router)
 app.include_router(analysis_api.router)
 app.include_router(runs_api.router)
+app.include_router(runs_api.tickets_router)
 
 
 @app.get("/health", response_model=None)  # the union return type is for mypy; FastAPI must not build a model from it

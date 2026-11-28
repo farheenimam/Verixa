@@ -177,7 +177,9 @@ async def draft_ticket(
         if not errs or (draft and errs):  # a disagreement or unavailable keeps the draft
             break
         feedback = "; ".join(errs)
-    status = Status.approved if draft and not any("not supported" in e or "schema" in e for e in errs) else Status.needs_human_review
+    # approved only when the draft exists and no judgment issues remain
+    judgment_issues = ("not supported", "schema", "disagreed", "could not be checked")
+    status = Status.approved if draft and not any(any(j in e for j in judgment_issues) for e in errs) else Status.needs_human_review
     errors = errs if errs else []
     trace("ticket.decided", test_id=test_id, status=status.value, attempts=n, problems=errors)
     return TicketReport(test_id=test_id, status=status, attempts=n, errors=errors, draft=draft, model=model)

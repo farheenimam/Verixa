@@ -1,7 +1,7 @@
 """Evidence bundler (T-064): the Report Agent's input, one bundle per real bug of a saved run.
 
 Only results classified real_bug are bundled. Passing tests, deployment_pending ones, timeouts and failures nobody could
-classify never reach the Report Agent (CLAUDE.md, D-020). Each bundle is read from the database (backend/run_store.py)
+classify never reach the Report Agent (KIRO.md, D-020). Each bundle is read from the database (backend/run_store.py)
 and the evidence files on disk, trimmed to what explains the failure, and has secrets removed: it is what a model and a
 ticket will see, so the raw files never leave the run folder.
 

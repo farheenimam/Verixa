@@ -180,7 +180,7 @@ class Approval(AgentBase):
 
 class TestRun(AgentBase):
     """T-061: one Playwright or Newman run (backend/playwright_runner.py, backend/newman_runner.py). The evidence files
-    stay on disk in evidence_dir; only their paths are in the database (CLAUDE.md)."""
+    stay on disk in evidence_dir; only their paths are in the database (KIRO.md)."""
     __tablename__ = "test_runs"
     __test__ = False  # not a test class, for pytest
     __table_args__ = (Index("ix_test_runs_pr", "project_id", "pr_number", "created_at"),)
@@ -269,12 +269,19 @@ class TicketDraftRow(AgentBase):
 
 
 def init_agent_db() -> None:
-    """Creates `risk_assessments` if it is not there, and adds columns introduced later. Never drops anything."""
+    """Creates agent tables if they are not there, and adds columns introduced later. Never drops anything."""
     AgentBase.metadata.create_all(engine)
     columns = {c["name"] for c in inspect(engine).get_columns("risk_assessments")}
     if "concern" not in columns:  # added 7 November 2026, for the model's doubt about a rule label
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE risk_assessments ADD COLUMN concern TEXT"))
+    # evidence.kind was added when T-061 landed; older SQLite test databases may be missing it
+    present_tables = set(inspect(engine).get_table_names())
+    if "evidence" in present_tables:
+        ev_cols = {c["name"] for c in inspect(engine).get_columns("evidence")}
+        if "kind" not in ev_cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE evidence ADD COLUMN kind VARCHAR(20) NOT NULL DEFAULT 'screenshot'"))
 
 
 def agent_tables() -> list[str]:

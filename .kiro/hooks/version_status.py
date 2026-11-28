@@ -4,7 +4,7 @@
   --brief      one line, for SessionStart
   --announce   print a loud banner for each version newly reached on this machine, then remember it
   --selftest
-Per-machine memory of announced versions: .claude/version_seen (gitignored).
+Per-machine memory of announced versions: .kiro/version_seen (gitignored).
 """
 import os, sys, tempfile, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

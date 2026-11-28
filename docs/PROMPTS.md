@@ -1,4 +1,4 @@
-# Prompt Registry
+﻿# Prompt Registry
 
 One entry per prompt. Change a prompt = bump the version and add a one-line reason. No model names in prompts.
 
@@ -48,7 +48,7 @@ One entry per prompt. Change a prompt = bump the version and add a one-line reas
 - Changelog: v1 2026-11-22, first version (T-039)
 
 ### report/root-cause v1
-- Purpose: a root cause hypothesis for one real bug, every claim citing the evidence line it rests on (CLAUDE.md "every claim in a ticket cites a log line or artifact")
+- Purpose: a root cause hypothesis for one real bug, every claim citing the evidence line it rests on (KIRO.md "every claim in a ticket cites a log line or artifact")
 - Input schema: one evidence bundle (T-064 FailureBundle, read through agents.report.Bundle): test, why it is a real bug, attempts, each line as [ref] text, artifacts as [screenshot:1] path; redacted again and inside <failure_evidence>, which the data cannot close; retry feedback (partly model text) inside the same tag
 - Output schema: RootCause {summary <= 300, hypothesis <= 800, claims: 1-6 of {text <= 300, cites: 1-6 refs like console:2}, confidence: low|medium|high}, extra keys forbidden; every cite must exist in the bundle and each claim cite at least one log line (agents/report.py)
 - Prompt file path: agents/report.py (SYSTEM, user_prompt)

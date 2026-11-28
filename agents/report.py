@@ -3,7 +3,7 @@ bug, where every claim cites the evidence it rests on.
 
 Input is one evidence bundle (backend/evidence_bundle.py, FailureBundle.model_dump()): already trimmed and redacted,
 every line with a reference such as "console:2" or "network:5", screenshots and traces as "screenshot:1". The answer is
-checked like the Manager checks the Analysis Agent (CLAUDE.md "Manager validates every worker output"):
+checked like the Manager checks the Analysis Agent (KIRO.md "Manager validates every worker output"):
   - plain code: the strict schema below, every citation exists in the bundle, and every claim cites a log line;
   - the judgment check (T-039): two model runs on whether the claims are supported by the lines they cite.
 A rejected answer is asked again with the problems as feedback, at most MAX_ATTEMPTS times (D-005), then it goes to a

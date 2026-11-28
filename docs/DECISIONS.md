@@ -1,4 +1,4 @@
-# Decision Log
+﻿# Decision Log
 
 ## Template
 ### D-XXX Title (date)
@@ -22,27 +22,27 @@
 - Owner: Both
 
 ### D-003 Dependency gate and mandatory verification (2026-10-04)
-- Context: with two people and Claude Code, status drifts and work gets built on unfinished parts.
-- Decision: a hook blocks code edits unless the active task's dependencies are DONE and verified. DONE needs a PASS written by scripts/verify/run.py. Hooks, runner and verification files are protected from Claude edits.
-- Consequences: slower starts, fewer integration surprises. Bash-based writes are not blocked by the hook, so the rule in CLAUDE.md and code review cover that gap.
+- Context: with two people and Kiro, status drifts and work gets built on unfinished parts.
+- Decision: a hook blocks code edits unless the active task's dependencies are DONE and verified. DONE needs a PASS written by scripts/verify/run.py. Hooks, runner and verification files are protected from Kiro edits.
+- Consequences: slower starts, fewer integration surprises. Bash-based writes are not blocked by the hook, so the rule in KIRO.md and code review cover that gap.
 - Owner: Both
 
 ### D-004 Version tracking, v1.0 = FYP-1 complete (2026-10-04)
 - Context: we need an unambiguous point where FYP-1 is finished and FYP-2 may start.
-- Decision: v1.0 is reached only when every FYP-1 task (except recurring T-093) is DONE and verified. FYP-2 tasks are locked by the gate until then. Claude announces it in bold capitals: FYP-1 IS COMPLETED. NOW FYP-2.
+- Decision: v1.0 is reached only when every FYP-1 task (except recurring T-093) is DONE and verified. FYP-2 tasks are locked by the gate until then. Kiro announces it in bold capitals: FYP-1 IS COMPLETED. NOW FYP-2.
 - Consequences: FYP-2 cannot start early even if FYP-1 has leftover small tasks. Close or re-scope them before the demo.
 - Owner: Both
 
 ### D-005 Manager retry cap is 3 (2026-11-14)
-- Context: CLAUDE.md said default 2, the built Manager in mid uses MAX_ATTEMPTS = 3.
-- Decision: keep 3 attempts, then escalate to human review. CLAUDE.md updated to match.
+- Context: KIRO.md said default 2, the built Manager in mid uses MAX_ATTEMPTS = 3.
+- Decision: keep 3 attempts, then escalate to human review. KIRO.md updated to match.
 - Consequences: one extra model call in the worst case before escalation.
 - Owner: Farheen
 
 ### D-006 Backlog cleanup and work order after the mid consolidation (2026-11-14)
 - Context: T-011, T-012, T-016 and T-026 were IN PROGRESS from the mid consolidation while T-002 was also open, breaking "one active task per person". Their code is partial (see BACKLOG consolidation notes).
-- Decision: set them back to TODO; the partial code in mid is reused when each task is started in order. Farheen instructed Claude to work through FYP-1 tasks in numbering order for both people, including Arisha-led tasks (starting with T-010, importing mid without .md files). Ownership in CONTRIBUTIONS.md is unchanged; the owner reviews the work.
-- Consequences: Arisha must review the Arisha-led tasks Claude completes (superseded for now by D-007). Root cause found: `*.log` in .gitignore meant no verification log was ever kept, so every PASS was invalid; fixed with a .gitignore exception and .gitattributes `-text`.
+- Decision: set them back to TODO; the partial code in mid is reused when each task is started in order. Farheen instructed Kiro to work through FYP-1 tasks in numbering order for both people, including Arisha-led tasks (starting with T-010, importing mid without .md files). Ownership in CONTRIBUTIONS.md is unchanged; the owner reviews the work.
+- Consequences: Arisha must review the Arisha-led tasks Kiro completes (superseded for now by D-007). Root cause found: `*.log` in .gitignore meant no verification log was ever kept, so every PASS was invalid; fixed with a .gitignore exception and .gitattributes `-text`.
 - Owner: Farheen
 
 ### D-007 Farheen covers both roles; direct pushes to main for now (2026-11-14)
@@ -64,7 +64,7 @@
 - Owner: Farheen
 
 ### D-010 The LLM router stays in agents/llm.py; config at backend/llm/config.yaml (2026-11-14)
-- Context: ARCHITECTURE.md and backend/CLAUDE.md plan backend/llm/router.py. The working router came from mid as agents/llm.py (chains, fallback, ask()), and the agents package does not import the backend.
+- Context: ARCHITECTURE.md and backend/KIRO.md plan backend/llm/router.py. The working router came from mid as agents/llm.py (chains, fallback, ask()), and the agents package does not import the backend.
 - Decision: keep the router in agents/llm.py and move only the model names into backend/llm/config.yaml (T-026). model_calls rows are written by backend/model_calls.py from the agents' trace, so the agents still never touch the database.
 - Consequences: "llm/router.py" in the docs means agents/llm.py. Changing models means editing config.yaml (or <TASK>_MODELS in .env), never code.
 - Owner: Farheen
@@ -93,7 +93,7 @@
 
 ### D-014 Pull requests saved in Postgres; Risk screens cached in the browser tab (2026-11-15)
 - Context: Farheen's prompt asked for a Pull Requests section listing every pull request of the repository with its author saved in Neon, and for logs and the dependency graph to show at once on tab switches and reloads.
-- Decision: T-096 adds the pull_requests table (migration 0004, a shared schema change: Arisha must be told), filled from GitHub's list when the saved one is older than 5 minutes and from each webhook delivery. In the browser, every Risk view stays mounted, and what it read is kept in memory and in the tab's sessionStorage, cleared on sign out and on a lost session. Authors are shown as initials: the page loads no images from GitHub (frontend/CLAUDE.md, CSP img-src 'self').
+- Decision: T-096 adds the pull_requests table (migration 0004, a shared schema change: Arisha must be told), filled from GitHub's list when the saved one is older than 5 minutes and from each webhook delivery. In the browser, every Risk view stays mounted, and what it read is kept in memory and in the tab's sessionStorage, cleared on sign out and on a lost session. Authors are shown as initials: the page loads no images from GitHub (frontend/KIRO.md, CSP img-src 'self').
 - Consequences:
   - The graph is cached per analysis. A PR that had moved past its analysed commit (D-013 reads it live each time) is now kept as first read until the tab closes or the user signs out; a new analysis is a new key.
   - The browser cache is per tab, not per account: signing in as someone else in another tab leaves this tab's lists until its next 401 or reload.
@@ -136,7 +136,7 @@
 - Owner: Farheen
 
 ### D-020 A test that times out twice is a real bug (2026-11-21)
-- Context: CLAUDE.md says "Timeouts retry once. Only real bugs reach the Report Agent", but not what a second timeout is.
+- Context: KIRO.md says "Timeouts retry once. Only real bugs reach the Report Agent", but not what a second timeout is.
 - Options: leave it as timeout (never reported); real_bug; ask a model.
 - Decision: T-045. A test that runs out of time on both tries fails every time, so it is real_bug with the note "timed out on both tries" and both attempts' evidence. A pass on the retry is passed with a note that the first try timed out. A different failure on the retry is classified by the T-044 rules.
 - Consequences: a staging that is slow for minutes can turn slow tests into real_bug tickets; the tester still approves every ticket (gate 3). The retry adds one run of the affected spec files, and the other tests in those files run again too (their results are dropped): a title filter in run_playwright is needed before specs with side effects share a file with slow tests. A test the retry could not run, and one a model could not classify, stay failures without real_bug, so the Report Agent (T-071) must take only classification real_bug, not run.failures().

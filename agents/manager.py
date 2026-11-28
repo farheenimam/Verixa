@@ -20,7 +20,7 @@ MAX_ATTEMPTS = 3
 
 
 class AnalysisAnswer(BaseModel):
-    """The Analysis Agent's answer, as the Manager accepts it (CLAUDE.md: pydantic for agent I/O). The shape is
+    """The Analysis Agent's answer, as the Manager accepts it (KIRO.md: pydantic for agent I/O). The shape is
     checked here; whether the content is good (about this change, not contradicting the label...) is checked after."""
     model_config = ConfigDict(extra="ignore")
     reasoning: str

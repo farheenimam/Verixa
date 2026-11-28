@@ -25,7 +25,7 @@ os.makedirs(os.path.dirname(logabs), exist_ok=True)
 
 if a.manual:
     if not sys.stdin.isatty():
-        sys.exit("Manual verification must be run by a human in a real terminal, not by Claude.")
+        sys.exit("Manual verification must be run by a human in a real terminal, not by Kiro.")
     if not a.by or not a.note:
         sys.exit("--by and --note are required for manual verification.")
     out, rc, method, cmd = f"Manual check by {a.by}: {a.note}\n", 0, "manual", f"manual by {a.by}"

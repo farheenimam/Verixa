@@ -1,4 +1,4 @@
-/* T-096 Pull Requests section: every pull request of the connected repository, who opened it, its latest analysis.
+﻿/* T-096 Pull Requests section: every pull request of the connected repository, who opened it, its latest analysis.
  *
  * The list is the saved one (GET /api/analysis/repo-pulls), shown at once from the tab's cache and re-read from GitHub
  * in the background only when the server says it is stale. While the agents work on a pull request, the centre of
@@ -13,7 +13,7 @@ export interface LiveRun { pr: number; messages: LiveEvent[]; done: boolean; fin
 
 const STATE: Record<RepoPull['state'], string> = { open: 'Open', closed: 'Closed', merged: 'Merged' };
 
-// Initials, not GitHub's avatar image: the page loads nothing from GitHub itself (frontend/CLAUDE.md, the CSP)
+// Initials, not GitHub's avatar image: the page loads nothing from GitHub itself (frontend/Kiro.md, the CSP)
 function Avatar({ pull }: { pull: RepoPull }) {
   return <span className="rpr-avatar" style={{ background: `hsl(${hue(pull.author)} 55% 45%)` }} aria-hidden="true">{initials(pull.author)}</span>;
 }

@@ -1,7 +1,7 @@
 """Shared helpers for Verixa hooks. Do not edit during normal work."""
 import hashlib, os, re
 
-ROOT = os.environ.get("KIRO_PROJECT_DIR") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+ROOT = os.environ.get("KIRO_PROJECT_DIR") or os.getcwd()
 
 
 def p(*parts):
@@ -91,7 +91,7 @@ def warning(tid, rows, bl):
             owners.append(lead)
     for o in owners:
         lines.append(f"Message for {o}: first let me complete the previous work before this one can proceed.")
-    lines += ["Claude must STOP this task. Do not stub, mock, skip or work around the missing dependency.",
+    lines += ["Kiro must STOP this task. Do not stub, mock, skip or work around the missing dependency.",
               "Do not edit BACKLOG.md, VERIFICATION.md or the hooks to unblock. Use /next-task to pick an unblocked task."]
     return "\n".join(lines)
 

@@ -3,7 +3,7 @@
 Modes:
   --hook              PreToolUse hook (reads JSON on stdin). Exit 2 = block.
   --check T-xxx       print gate result for a task
-  --activate T-xxx    check, and if clear write .claude/active_task
+  --activate T-xxx    check, and if clear write .kiro/active_task
   --ready [Person]    list TODO tasks that are unblocked
   --clear             remove active task
   --selftest          run built-in tests
@@ -12,18 +12,16 @@ import json, os, sys, tempfile, shutil, hashlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as c
 
-EXEMPT_PREFIXES = ("docs/", ".claude/", ".kiro/")
-EXEMPT_FILES = {"CLAUDE.md", "CLAUDE.local.md", "README.md", "CHANGELOG.md", "CONTRIBUTING.md",
-                ".gitignore", ".env.example", ".mcp.json", "CLAUDE.local.md.example"}
+EXEMPT_PREFIXES = ("docs/", ".kiro/")
+EXEMPT_FILES = {"KIRO.md", "KIRO.local.md", "README.md", "CHANGELOG.md", "CONTRIBUTING.md",
+                ".gitignore", ".env.example", ".mcp.json", "KIRO.local.md.example"}
 
 
 def active_task():
-    # Check .kiro first, fall back to .claude for backward compatibility
-    for subdir in (".kiro", ".claude"):
-        f = c.p(subdir, "active_task")
-        if os.path.exists(f):
-            t = open(f).read().strip().split()
-            return t[0] if t else None
+    f = c.p(".kiro", "active_task")
+    if os.path.exists(f):
+        t = open(f).read().strip().split()
+        return t[0] if t else None
     return None
 
 
@@ -142,9 +140,8 @@ if __name__ == "__main__":
     if a[0] == "--ready":
         sys.exit(ready(a[1] if len(a) > 1 else None))
     if a[0] == "--clear":
-        for subdir in (".kiro", ".claude"):
-            f = c.p(subdir, "active_task")
-            if os.path.exists(f): os.remove(f)
+        f = c.p(".kiro", "active_task")
+        if os.path.exists(f): os.remove(f)
         sys.exit(0)
     if a[0] == "--selftest":
         sys.exit(selftest())

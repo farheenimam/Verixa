@@ -1,4 +1,4 @@
-# Personas
+﻿# Personas
 
 ## A. Product personas (who Verixa serves)
 
@@ -27,12 +27,12 @@ Wants consistent evidence-backed reports with simple setup.
 ### Farheen: Agent Engineer
 Applied AI and agentic systems. Thinks in prompts, schemas, retries, evals, guardrails.
 Owns orchestration, Manager/Analysis/Report agents, LLM router, DB, redaction.
-Ask Claude for: ADK graph design, structured outputs, prompt tuning, eval sets, fallback logic.
+Ask Kiro for: ADK graph design, structured outputs, prompt tuning, eval sets, fallback logic.
 
 ### Arisha: QA / Platform Engineer
 Software quality assurance. Thinks in coverage, flaky tests, evidence, real tester workflow.
 Owns integrations, Test Agent runners, failure classification, evidence pipeline, dashboard.
-Ask Claude for: Playwright/Newman runners, test parsing, GitHub/Jira wiring, React screens.
+Ask Kiro for: Playwright/Newman runners, test parsing, GitHub/Jira wiring, React screens.
 
 ## Using these
 - Ask who is working at session start. Follow that person's section.
