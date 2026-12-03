@@ -300,3 +300,7 @@
 :root[data-theme="light"] .rstate-note{color:#6b7280;}
 :root[data-theme="light"] .rstate-note.warn{color:#8a5a00;}
 :root[data-theme="light"] .rstate-note.error{color:#b42323;}
+
+/* Run Now sized to its label in the T-089 detail row, not stretched across it */
+.rdetail-in.runnow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;}
+.rdetail-in.runnow .btn{width:auto;flex:0 0 auto;}

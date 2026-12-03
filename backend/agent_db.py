@@ -279,7 +279,7 @@ def init_agent_db() -> None:
     present_tables = set(inspect(engine).get_table_names())
     if "evidence" in present_tables:
         ev_cols = {c["name"] for c in inspect(engine).get_columns("evidence")}
-        if "kind" not in ev_cols:
+        if "kind" not in ev_cols and "path" in ev_cols:  # Verixa's own evidence table only, never a foreign one
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE evidence ADD COLUMN kind VARCHAR(20) NOT NULL DEFAULT 'screenshot'"))
 
