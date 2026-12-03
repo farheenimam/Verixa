@@ -34,3 +34,8 @@ chains:
     - groq/openai/gpt-oss-120b
     - openrouter/deepseek/deepseek-v4
     - gemini/gemini-3.5-flash
+  # Jira ticket draft from an approved root cause (T-072). Same strong models as report: the text goes to developers.
+  ticket:
+    - groq/openai/gpt-oss-120b
+    - groq/openai/gpt-oss-20b
+    - gemini/gemini-3.5-flash

@@ -1,0 +1,26 @@
+/* Jira Sync (T-074): ticket drafts waiting at gate 3. Uses the shared card surface (.rcard) and badges (.rbadge). */
+.ticket-list{display:grid;gap:14px;grid-column:1/-1;}
+.ticket{padding:18px 20px;display:grid;gap:10px;}
+.ticket-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.ticket-head h3{margin:0;font-size:15px;font-weight:600;flex:1;min-width:220px;line-height:1.35;}
+.ticket-meta{margin:0;font-size:11.5px;}
+.ticket-hyp{margin:0;font-size:13.5px;line-height:1.5;}
+.ticket-claims{margin:0;padding-left:18px;display:grid;gap:5px;font-size:13px;line-height:1.45;}
+.cite{font-size:11px;padding:1px 6px;margin-left:4px;border-radius:6px;background:hsl(220 20% 50%/.15);white-space:nowrap;}
+.ticket-desc summary{cursor:pointer;font-size:12.5px;color:#9ca3af;}
+.ticket-desc pre{white-space:pre-wrap;font-size:12px;line-height:1.5;margin:8px 0 0;padding:12px;border-radius:10px;
+  background:hsl(220 20% 50%/.08);max-height:320px;overflow:auto;}
+.ticket-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.ticket-actions:empty{display:none;}
+.ticket-actions .rg-input{flex:1;min-width:200px;padding:7px 10px;border-radius:8px;border:1px solid hsl(220 15% 50%/.35);
+  background:transparent;color:inherit;font:inherit;font-size:13px;}
+.ticket-state{font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:20px;border:1px solid currentColor;white-space:nowrap;}
+.ticket-state.pending_approval{color:#fab219;}
+.ticket-state.needs_human_review,.ticket-state.filing_failed{color:#f07575;}
+.ticket-state.filed{color:#5FD199;}
+.ticket-state.rejected{color:#9ca3af;}
+:root[data-theme="light"] .ticket-state.pending_approval{color:#8a5a00;}
+:root[data-theme="light"] .ticket-state.needs_human_review,
+:root[data-theme="light"] .ticket-state.filing_failed{color:#b42323;}
+:root[data-theme="light"] .ticket-state.filed{color:#17794a;}
+:root[data-theme="light"] .ticket-desc summary{color:#6b7280;}

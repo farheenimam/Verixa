@@ -105,8 +105,20 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
             await asyncio.to_thread(_link, run_id, approval_id)
             await asyncio.to_thread(evidence_bundle.write_bundles, run_id)
         bugs = sum(1 for r in runs for t in r.tests if t.classification and t.classification.value == "real_bug")
-        step(approval_id, f"Results saved; {bugs} real bug{'' if bugs == 1 else 's'} sent to the Report Agent",
-             "warn" if bugs else "ok")
+        if bugs:
+            # T-072: the Report Agent writes a cited root cause per real bug, then the Ticket Agent a draft for gate 3.
+            # A failure here never fails the run: the results are saved and each bug still gets a row for a person.
+            step(approval_id, f"Results saved; the Report Agent is writing a root cause for {bugs} real "
+                              f"bug{'' if bugs == 1 else 's'}", "warn")
+            try:
+                from . import ticket_service
+                await ticket_service.draft_all(approval_id, [r.run_id for r in runs])
+                step(approval_id, "Ticket drafts ready for your approval in Jira Sync", "warn")
+            except Exception as exc:
+                log.warning("ticket drafts for approval %s failed: %s", approval_id, type(exc).__name__)
+                step(approval_id, f"Ticket drafts could not be written: {mask(str(exc))[:200]}", "error")
+        else:
+            step(approval_id, "Results saved; no real bugs, so no tickets", "ok")
         refused = [r.reason or r.status.value for r in runs if r.status.value != "completed"]
         note = "; ".join(refused)[:1000] or None
         state = "failed" if refused and len(refused) == len(runs) else "results_ready"

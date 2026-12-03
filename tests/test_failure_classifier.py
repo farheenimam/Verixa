@@ -37,6 +37,23 @@ class RulesTest(unittest.TestCase):
         self.assertIsNone(fc.by_rules(failed(failed_requests=["GET http://s/logo.png answered 404"],
                                              error="Error: unexpected state")))
 
+    def test_only_the_app_under_tests_5xx_is_a_server_error(self):
+        staging = "http://localhost:8030"
+        third_party = failed(failed_requests=["GET https://cdn.analytics.example/tag.js answered 502"],
+                             error="Error: expect(received).toBe(expected)\n\nExpected: \"13.50\"\nReceived: \"9.00\"")
+        # the CDN's 502 is not this app breaking: the assertion decides, and the note cites the assertion, not the CDN
+        self.assertEqual(fc.by_rules(third_party, staging),
+                         (Classification.real_bug, "rule assertion: Error: expect(received).toBe(expected)"))
+        only_cdn = failed(failed_requests=["GET https://cdn.analytics.example/tag.js answered 500"], error="Error: odd")
+        self.assertIsNone(fc.by_rules(only_cdn, staging))           # undecided by rules: model or a person decides
+        own = failed(failed_requests=["POST http://localhost:8030/api/checkout answered 500"])
+        self.assertEqual(fc.by_rules(own, staging)[0], Classification.real_bug)
+        other_port = failed(failed_requests=["GET http://localhost:9999/x answered 500"])
+        self.assertIsNone(fc.by_rules(other_port, staging))
+        relative = failed(failed_requests=["GET /api/cart answered 503"])  # no host: it is the app's own
+        self.assertEqual(fc.by_rules(relative, staging)[0], Classification.real_bug)
+        self.assertEqual(fc.by_rules(only_cdn)[0], Classification.real_bug)  # no base address: unchanged behaviour
+
     def test_only_failed_tests_that_are_not_pending_need_a_class(self):
         self.assertTrue(fc.needs_class(failed()))
         self.assertFalse(fc.needs_class(failed(status=TestStatus.passed)))

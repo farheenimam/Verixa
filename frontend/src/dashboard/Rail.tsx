@@ -3,7 +3,7 @@ import AccountMenu from './AccountMenu';
 import type { Account } from './api';
 import { icons } from './icons';
 
-export type View = 'connect' | 'library' | 'security' | 'risk' | 'tests' | 'profile';
+export type View = 'connect' | 'library' | 'security' | 'risk' | 'tests' | 'tickets' | 'profile';
 
 interface Props {
   view: View;
@@ -13,10 +13,6 @@ interface Props {
   onSignedOut: () => void;
 }
 
-// A page that is planned but not built yet
-function ComingSoon({ label, icon }: { label: string; icon: ReactNode }) {
-  return <button className="ri" disabled aria-label={label} data-tip={`${label}, coming soon`}>{icon}</button>;
-}
 
 // The narrow navigation bar on the left
 export default function Rail({ view, onView, account, unsavedChanges, onSignedOut }: Props) {
@@ -34,10 +30,13 @@ export default function Rail({ view, onView, account, unsavedChanges, onSignedOu
       <nav className="rail-nav" aria-label="Main">
         {item('risk', 'Risk Analysis', icons.pullRequests)}
         {item('tests', 'Test Runs', icons.testRuns)}
-        <ComingSoon label="Jira Sync" icon={icons.jiraSync} />
+        {item('tickets', 'Jira Sync', icons.jiraSync)}
         <span className="sep"></span>
         {item('library', 'Test Library', icons.library)}
-        <ComingSoon label="Agent Logs" icon={icons.agentLogs} />
+        <button className="ri" aria-label="Agent Logs" data-tip="Agent Logs"
+                onClick={() => { onView('risk'); window.dispatchEvent(new CustomEvent('verixa:risk-tab', { detail: 'live' })); }}>
+          {icons.agentLogs}
+        </button>
         {item('connect', 'Integrations', icons.integrations)}
       </nav>
       <AccountMenu account={account} unsavedChanges={unsavedChanges} onIntegrations={() => onView('connect')}

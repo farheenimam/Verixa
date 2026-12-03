@@ -5,7 +5,6 @@ and unsupported descriptions are retried with feedback (cap 3, D-005) then go to
 a split judgment or one that could not run goes to a person with the draft kept. Models faked.
 """
 import asyncio
-import json
 import unittest
 from unittest import mock
 
@@ -13,8 +12,6 @@ from agents import judgment, ticket
 from agents.ticket import (
     Severity,
     Status,
-    TicketDraft,
-    TicketReport,
     _severity_from_confidence,
     draft_ticket,
     user_prompt,
@@ -225,6 +222,14 @@ class DraftTicketFlow(unittest.TestCase):
         high_rc = {**ROOT_CAUSE, "confidence": "high"}
         _, prompts, _ = run(root_cause=high_rc, risk_label="High")
         self.assertIn("critical", prompts[0])
+
+
+class ModelChains(unittest.TestCase):
+    def test_every_task_the_report_flow_asks_has_a_chain(self):
+        # the agents' tests fake ask(), so a task missing from config.yaml would only fail in production (KeyError)
+        from agents.llm import DEFAULT_CHAINS
+        for task in ("report", "ticket", "classify"):
+            self.assertTrue(DEFAULT_CHAINS.get(task), f"no model chain for {task!r} in backend/llm/config.yaml")
 
 
 class UserPromptShape(unittest.TestCase):

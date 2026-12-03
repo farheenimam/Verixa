@@ -2,7 +2,9 @@
  * RiskCharts: risk shapes plus words, never colour alone; every bar is a button that says what it shows. */
 import { useEffect, useState, type CSSProperties } from 'react';
 import { api, ApiError, type Assessment, type Overview, type OverviewGroup, type RiskLabel } from './api';
-import { FILL, Glyph, RISKS } from './RiskCharts';
+import { Glyph, RISKS } from './RiskCharts';
+// FILL was inlined into RiskCharts in T-089; keep a local copy for this legacy component
+const FILL: Record<string, string> = { High: '#d03b3b', Medium: '#fab219', Low: '#31c47f' };
 
 type Sort = 'high' | 'total' | 'name';
 const SORTS: [Sort, string][] = [['high', 'Most High first'], ['total', 'Most pull requests'], ['name', 'Name']];

@@ -140,8 +140,8 @@ class RejectIn(BaseModel):
 
 
 @tickets_router.post("/{draft_id}/approve", status_code=200)
-def approve_ticket_draft(draft_id: int = Path(ge=1), request: Request = None,
-                          user: User = Depends(current_user), db: Session = Depends(get_db)):
+def approve_ticket_draft(request: Request, draft_id: int = Path(ge=1),
+                         user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Gate 3: file the draft to Jira. Only a signed-in tester of this project can press it."""
     _check_origin(request)
     from . import ticket_service
@@ -149,10 +149,10 @@ def approve_ticket_draft(draft_id: int = Path(ge=1), request: Request = None,
 
 
 @tickets_router.post("/{draft_id}/reject", status_code=204)
-def reject_ticket_draft(draft_id: int = Path(ge=1), body: RejectIn = None, request: Request = None,
-                         user: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Gate 3: refuse the draft; the ticket is never filed."""
+def reject_ticket_draft(body: RejectIn, request: Request, draft_id: int = Path(ge=1),
+                        user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Gate 3: refuse the draft; the ticket is never filed. A reason is required, so the audit says why."""
     _check_origin(request)
     from . import ticket_service
-    ticket_service.reject_ticket(db, user, draft_id, body.reason if body else "")
+    ticket_service.reject_ticket(db, user, draft_id, body.reason)
     return PlainTextResponse("", status_code=204)

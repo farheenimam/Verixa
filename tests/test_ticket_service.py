@@ -17,11 +17,8 @@ from backend import ticket_service
 from backend.agent_db import AgentBase, Approval, EvidenceRow, TestResultRow, TestRun, TicketDraftRow
 from backend.db import Base, Project, SessionLocal
 
-from .test_analysis_integration import AnalysisTestCase, payload
-from .test_crud import CrudTestCase, row
 from .test_evidence_bundle import BundleCase
 from .test_run_now import RunNowCase
-from .test_redaction import SECRETS
 from backend.playwright_runner import Classification, TestStatus
 
 
@@ -40,7 +37,7 @@ def _root_cause(status="approved", root_cause_dict=None):
 
 
 def _ticket_report(status="approved", draft_dict=None):
-    from agents.ticket import TicketReport, Status, TicketDraft, Severity
+    from agents.ticket import TicketReport, Status, TicketDraft
     draft = TicketDraft.model_validate(draft_dict or {
         "summary": "Cart total excludes item 2 when price cache is stale",
         "description": "## What Failed\nCart shows $20.00 [error:1].\n\n## Hypothesis\nPrice cache stale [error:1].",
@@ -55,8 +52,7 @@ class DraftAllTests(BundleCase):
 
     def setUp(self):
         # Full table reset to avoid cross-test pollution in the shared SQLite file
-        from backend.db import Base, engine
-        from backend.agent_db import AgentBase
+        from backend.db import engine
         from backend.db import init_db
         from backend.agent_db import init_agent_db
         AgentBase.metadata.drop_all(engine)
@@ -275,16 +271,14 @@ class TicketServiceHelpers(unittest.TestCase):
     """Unit tests for ticket_service helper functions."""
 
     def setUp(self):
-        from backend.db import Base, engine
-        from backend.agent_db import AgentBase
+        from backend.db import engine
         Base.metadata.drop_all(engine)
         Base.metadata.create_all(engine)
         AgentBase.metadata.drop_all(engine)
         AgentBase.metadata.create_all(engine)
 
     def tearDown(self):
-        from backend.db import Base, engine
-        from backend.agent_db import AgentBase
+        from backend.db import engine
         Base.metadata.drop_all(engine)
         AgentBase.metadata.drop_all(engine)
 

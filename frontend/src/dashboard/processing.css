@@ -1,0 +1,200 @@
+/* T-089 The live processing card: unhurried, premium motion. A progress bar over the real stages, a running clock,
+   log lines that arrive gently with the agent that wrote them, a closing "complete" moment, then a smooth fold.
+   Also: white logs in the light theme, and a little air above an opened pull request's detail. Loaded last. */
+
+/* the card enters softly, and when a finished run is done showing its result it folds away instead of vanishing */
+.proc-wrap{display:grid;grid-template-rows:1fr;opacity:1;
+           transition:grid-template-rows .8s cubic-bezier(.65,0,.35,1),opacity .6s ease,margin-bottom .8s cubic-bezier(.65,0,.35,1);}
+.proc-wrap > .proc{min-height:0;overflow:hidden;}
+.proc-wrap.leaving{grid-template-rows:0fr;opacity:0;margin-bottom:-16px;}
+.proc{position:relative;animation:proc-in 1s cubic-bezier(.22,1,.36,1) both;transition:border-color 1s ease,box-shadow 1s ease;}
+@keyframes proc-in{from{opacity:0;transform:translateY(16px) scale(.985);filter:blur(6px);}}
+
+/* progress over the real stages reached; it glides, never jumps */
+.proc-progress{position:absolute;left:0;right:0;top:0;height:3px;background:hsl(var(--foreground)/.06);overflow:hidden;}
+.proc-progress i{position:absolute;inset:0;transform-origin:0 50%;background:linear-gradient(90deg,hsl(var(--accent)),hsl(var(--accent-2)));
+                 box-shadow:0 0 12px hsl(var(--accent)/.7);transition:transform 1.4s cubic-bezier(.65,0,.35,1),background 1s ease;}
+.proc:not(.done) .proc-progress i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent) no-repeat;
+                                         background-size:30% 100%;animation:st-shine 2.4s linear infinite;}
+.proc.done .proc-progress i{background:linear-gradient(90deg,#31c47f,#5fe0a6);box-shadow:0 0 12px rgba(49,196,127,.6);}
+.proc.done.stopped .proc-progress i{background:#d03b3b;box-shadow:none;}
+.proc.done.review .proc-progress i{background:linear-gradient(90deg,#fab219,#ffd27a);box-shadow:0 0 12px rgba(250,178,25,.5);}
+.proc.done.review{border-color:rgba(250,178,25,.4);box-shadow:var(--card-edge),var(--card-depth),0 0 40px -18px rgba(250,178,25,.45);}
+.proc.done.review .proc-kicker{color:var(--warn);}
+.proc-tick.review{background:#fab219;box-shadow:0 0 0 3px rgba(250,178,25,.22);}
+.proc-tick.review::after{content:"!";left:0;right:0;top:0;width:auto;height:auto;border:0;transform:none;text-align:center;font:800 10px/14px Inter,sans-serif;color:#1d1300;}
+.proc-tick.stopped{background:#d03b3b;box-shadow:0 0 0 3px rgba(208,59,59,.2);}
+.proc-tick.stopped::after{content:none;}
+.ag-done.review .ring{stroke:#fab219;filter:drop-shadow(0 0 8px rgba(250,178,25,.55));}
+/* the library page's general .warn (padding, border, tint) must not reach the log lines */
+.proc-log li.warn{padding:0;border-top:0;background:none;font-size:inherit;color:inherit;}
+.rl-line.warn{border-top:0;}
+.proc.done{border-color:rgba(49,196,127,.38);box-shadow:var(--card-edge),var(--card-depth),0 0 40px -18px rgba(49,196,127,.5);}
+.proc.done.stopped{border-color:rgba(208,59,59,.4);box-shadow:var(--card-edge),var(--card-depth);}
+
+.proc-top{display:flex;align-items:center;gap:10px;}
+.proc-top .proc-kicker{flex:1;min-width:0;transition:color .8s ease;}
+.proc.done .proc-kicker{color:#5FD199;}
+.proc.done.stopped .proc-kicker{color:var(--bad);}
+.proc-clock{flex:none;padding:3px 10px;border-radius:999px;font:600 12px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;
+            color:hsl(var(--muted-foreground));background:var(--soft);border:1px solid var(--hair);}
+.proc-hide{flex:none;height:26px;padding:0 12px;border-radius:999px;border:1px solid var(--hair);background:var(--soft);color:hsl(var(--foreground));
+           font:600 12px Inter,system-ui,sans-serif;cursor:pointer;transition:background .25s,border-color .25s;}
+.proc-hide:hover{background:hsl(var(--foreground)/.08);}
+.proc-tick{position:relative;flex:none;width:14px;height:14px;border-radius:50%;background:#31c47f;box-shadow:0 0 0 3px rgba(49,196,127,.2);}
+.proc-tick::after{content:"";position:absolute;left:4.5px;top:2.5px;width:3px;height:6px;border:solid #fff;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);}
+.proc-tick.bad{background:#d03b3b;box-shadow:0 0 0 3px rgba(208,59,59,.2);}
+.proc-tick.bad::after{content:none;}
+.proc-result{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 2px;font-size:13px;animation:st-rise .9s cubic-bezier(.22,1,.36,1) .3s both;}
+
+/* each log line arrives gently, tagged with the agent that wrote it */
+.proc-log{scroll-behavior:smooth;}
+.proc-log li{animation:log-in .7s cubic-bezier(.22,1,.36,1) both;}
+.proc-log li > span{min-width:0;}
+@keyframes log-in{from{opacity:0;transform:translateY(8px);filter:blur(3px);}}
+.proc-who{flex:none;padding:1px 7px;border-radius:5px;border:1px solid;font:600 10px Inter,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;}
+.proc-who.manager{color:#d4ccff;border-color:hsl(var(--accent)/.5);background:hsl(var(--accent)/.14);}
+.proc-who.analysis{color:#8fe8dd;border-color:hsl(var(--accent-2)/.5);background:hsl(var(--accent-2)/.12);}
+.proc-who.test{color:#a6f0c9;border-color:hsl(var(--success)/.5);background:hsl(var(--success)/.12);}
+.proc-log-head span{transition:color .8s ease;}
+.proc-log-head span.off{color:hsl(var(--muted-foreground));}
+
+/* the closing moment: a ring closes, the check draws in, a soft burst */
+.ag-finish{--glow:rgba(49,196,127,.22);}
+.ag-finish:not(.on){transform:scale(.7);filter:blur(10px);}
+.ag-done{width:150px !important;height:150px !important;}
+.ag-done .ring{fill:none;stroke:#31c47f;stroke-width:5;stroke-linecap:round;stroke-dasharray:100;transform:rotate(-90deg);transform-origin:60px 60px;
+               filter:drop-shadow(0 0 8px rgba(49,196,127,.6));animation:done-draw 1.3s cubic-bezier(.65,0,.35,1) .2s both;}
+.ag-done .mark{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;animation:done-draw .8s cubic-bezier(.65,0,.35,1) 1.3s both;}
+.ag-done.stopped .ring{stroke:#d03b3b;filter:drop-shadow(0 0 8px rgba(208,59,59,.6));}
+.ag-burst{width:0;height:0;}
+.ag-burst i{position:absolute;left:0;top:0;width:0;height:0;}
+.ag-burst i::after{content:"";position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border-radius:50%;background:#5fe0a6;box-shadow:0 0 8px #31c47f;
+                   animation:done-burst 1.6s cubic-bezier(.22,1,.36,1) 1.5s both;}
+@keyframes done-draw{from{stroke-dashoffset:100;}to{stroke-dashoffset:0;}}
+@keyframes done-burst{0%{transform:translateY(-40px) scale(.3);opacity:0;}25%{opacity:1;}100%{transform:translateY(-96px) scale(1);opacity:0;}}
+:root[data-theme="light"] .ag-done .mark{stroke:#15803D;}
+
+/* light theme: the logs on white, like the Dependency graph */
+:root[data-theme="light"] .console{background:#fff;color:#1d1d2b;}
+:root[data-theme="light"] .console-note{color:rgba(15,15,40,.6);}
+:root[data-theme="light"] .rl-line:hover{background:rgba(15,15,40,.03);}
+:root[data-theme="light"] .rl-line time{color:#6B6D7A;}
+:root[data-theme="light"] .rl-line .rl-tag{color:#45475A;border-color:rgba(15,15,40,.18);}
+:root[data-theme="light"] .rl-line .rl-tag.rules{color:#8A5A00;border-color:rgba(250,178,25,.6);}
+:root[data-theme="light"] .rl-line .rl-tag.model{color:#4B3FC4;border-color:rgba(122,102,234,.5);}
+:root[data-theme="light"] .rl-line .rl-tag.manager,:root[data-theme="light"] .rl-line .rl-tag.saved{color:#15803D;border-color:rgba(49,196,127,.5);}
+:root[data-theme="light"] .rl-line.warn{background:rgba(250,178,25,.1);}
+:root[data-theme="light"] .rl-line.warn .rl-text{color:#7A4E00;}
+:root[data-theme="light"] .rl-line.ok .rl-text{color:#15803D;}
+:root[data-theme="light"] .rl-line.error{background:rgba(208,59,59,.07);}
+:root[data-theme="light"] .rl-line.error .rl-text{color:#8F1D1D;}
+:root[data-theme="light"] .cursor{background:var(--accent-v);}
+:root[data-theme="light"] .proc .proc-log{background:#fff;}  /* one step more specific than risk.css (loaded after) */
+:root[data-theme="light"] .proc-log li{color:#33334A;}
+:root[data-theme="light"] .proc-log li time{color:#6B6D7A;}
+:root[data-theme="light"] .proc-log li.ok span{color:#15803D;}
+:root[data-theme="light"] .proc-log li.warn span{color:#7A4E00;}
+:root[data-theme="light"] .proc-log li.error span{color:#8F1D1D;}
+:root[data-theme="light"] .proc-log li.current span{color:#0B0B14;}
+:root[data-theme="light"] .proc-who.manager{color:#3B2FB0;}
+:root[data-theme="light"] .proc-who.analysis{color:#0F5F57;}
+:root[data-theme="light"] .proc-who.test{color:#14653A;}
+
+/* Overview pie and bar charts read on hover: the part under the pointer lights up, the rest fades */
+.dseg{cursor:pointer;transform-origin:70px 70px;transform-box:view-box;
+      transition:transform .55s cubic-bezier(.34,1.3,.64,1),stroke-width .55s cubic-bezier(.22,1,.36,1),opacity .45s ease;}
+.dseg.on{stroke-width:19;}        /* lifted out of the pie (inline transform) and a touch thicker; no glow */
+.dseg.dim{opacity:.3;}
+.donut-wrap svg{overflow:visible;}
+.donut-wrap text{pointer-events:none;}  /* the centre figures never block the slices under the pointer */
+.dswap{animation:dswap .45s cubic-bezier(.22,1,.36,1) both;}
+@keyframes dswap{from{opacity:0;}}
+.clegend li{border-radius:8px;padding:3px 6px;margin:-3px -6px;cursor:default;outline:none;transition:opacity .35s ease,background .35s ease;}
+.clegend li.on,.clegend li:focus-visible{background:hsl(var(--foreground)/.07);box-shadow:inset 2px 0 0 hsl(var(--foreground)/.5);}
+.clegend li.dim{opacity:.4;}
+.pbars li{position:relative;border-radius:10px;padding:4px 8px;margin:-4px -8px;cursor:default;outline:none;transition:opacity .35s ease,background .35s ease;}
+.pbars li.on,.pbars li:focus-visible{background:hsl(var(--foreground)/.05);}
+.pbars li.dim{opacity:.4;}
+.pbars-track{position:relative;overflow:visible;}
+.pbars-track > i{transition:filter .35s ease,box-shadow .35s ease;}
+.pbars li.on .pbars-track > i{filter:brightness(1.15);box-shadow:0 0 12px -2px currentColor,inset 0 1px 0 rgba(255,255,255,.3);}
+.pbars-tip{position:absolute;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;gap:2px;white-space:nowrap;
+           padding:7px 10px;border-radius:10px;background:#16161d;color:#fff;border:1px solid rgba(255,255,255,.14);font-size:12px;
+           box-shadow:0 12px 30px -10px rgba(0,0,0,.6);pointer-events:none;animation:dswap .3s ease both;}
+.pbars-tip span{color:rgba(255,255,255,.72);}
+@media (prefers-reduced-motion:reduce){.dseg,.clegend li,.pbars li,.pbars-track > i{transition:none;}.dswap,.pbars-tip{animation:none;}}
+
+/* the account menu: a close (×) button in its top corner */
+.acct-who{position:relative;padding-right:40px;}
+.acct-x{position:absolute;top:6px;right:6px;width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:8px;
+        background:transparent;color:hsl(var(--muted-foreground));cursor:pointer;transition:background .2s,color .2s;}
+.acct-x svg{width:15px;height:15px;}
+.acct-x:hover,.acct-x:focus-visible{background:hsl(var(--foreground)/.08);color:hsl(var(--foreground));}
+
+/* no sideways scroll: the Pull Requests table on the Overview enters tilted (T-096, scroll timeline) and its near edge
+   was a few pixels wider than the window until scrolled to. clip, not hidden, so the sticky view tabs keep working. */
+.workspace.risk{overflow-x:clip;}
+
+/* an opened pull request: a little air between its row and the first heading */
+/* td.rdetail: one step more specific than risk.css, which the bundle loads after this file */
+td.rdetail .rdetail-in{padding-top:18px;}
+td.rdetail h4{margin-bottom:9px;}
+
+@media (prefers-reduced-motion:reduce){
+  .proc,.proc-log li,.proc-result,.ag-done .ring,.ag-done .mark,.ag-burst i::after,.proc-progress i::after{animation:none !important;}
+  .proc-wrap,.proc-progress i{transition:none;}
+}
+.pbars .pbars-tip b{text-align:left;font:600 12px Inter,system-ui,sans-serif;}
+/* the Overview donuts: the centre stays inside the ring, legend names stay on one line */
+.donut-u.donut-pct{font-weight:600;fill:hsl(var(--foreground));}
+.rcharts .donut-wrap{gap:16px;}
+.rcharts .donut-wrap{justify-content:center;}
+.rcharts .clegend{min-width:190px;}  /* too narrow beside the pie: the legend moves under it, full width, instead of cutting names */
+.rcharts .clegend li{grid-template-columns:auto minmax(0,1fr) auto 36px;gap:8px;}
+.rcharts .clegend li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* T-089 skeleton loading: rows in the shape of what is coming, with a slow sheen */
+.skel{display:flex;flex-direction:column;gap:2px;padding:8px 0;}
+.skel-row{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.7fr) minmax(0,.5fr);gap:20px;align-items:center;
+          padding:14px 16px;border-bottom:1px solid var(--hair);animation:skel-in .6s cubic-bezier(.22,1,.36,1) both;}
+.skel-row i{display:block;height:11px;border-radius:999px;background:linear-gradient(90deg,hsl(var(--foreground)/.06) 25%,hsl(var(--foreground)/.13) 50%,hsl(var(--foreground)/.06) 75%);
+            background-size:300% 100%;animation:skel-sheen 1.8s ease-in-out infinite;}
+.skel-row .skel-a{width:78%;} .skel-row .skel-b{width:60%;} .skel-row .skel-c{width:52px;height:20px;} .skel-row .skel-d{width:46px;justify-self:end;}
+@keyframes skel-sheen{from{background-position:100% 0;}to{background-position:0 0;}}
+@keyframes skel-in{from{opacity:0;}}
+
+/* T-089 commits GitHub has that never reached Verixa: an amber notice with a direct way out */
+.prs-missed{display:flex;align-items:center;gap:14px;margin:0 16px 12px;padding:12px 14px;border-radius:12px;font-size:13px;
+            border:1px solid rgba(250,178,25,.38);background:linear-gradient(90deg,rgba(250,178,25,.1),rgba(250,178,25,.03));animation:skel-in .5s ease both;}
+.prs-missed > div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.prs-missed b{color:var(--warn);font-weight:600;}
+.prs-missed span{color:hsl(var(--muted-foreground));line-height:1.45;}
+.prs-missed-ico{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 13px Inter,sans-serif;color:#1d1300 !important;background:#fab219;}
+.prs-missed .btn{flex:none;}
+@media (max-width:760px){.prs-missed{flex-wrap:wrap;}}
+@media (prefers-reduced-motion:reduce){.skel-row,.skel-row i,.prs-missed{animation:none;}}
+
+/* Pull Requests toolbar: branch, search and refresh share one height and centre line (risk.css loads after, hence .prs-head) */
+.prs-head .prs-tools{align-items:center;}
+.prs-head .prs-tools > *{height:36px;box-sizing:border-box;margin:0;}
+.prs-head .prs-tools > .btn{display:inline-flex;align-items:center;padding-top:0;padding-bottom:0;}
+
+/* Agents card: a status pill per agent (the old switch looked clickable but did nothing) */
+.ov-state{flex:none;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;
+          color:hsl(var(--muted-foreground));background:hsl(var(--foreground)/.06);border:1px solid var(--hair);}
+.ov-state::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.6;}
+.ov-state.on{color:#5FD199;background:hsl(var(--success)/.12);border-color:hsl(var(--success)/.3);}
+.ov-state.on::before{opacity:1;box-shadow:0 0 6px currentColor;}
+:root[data-theme="light"] .ov-state.on{color:#15803D;}
+/* Analyse a pull request, now at the top of the Pull Requests tab */
+.rpanel > section[aria-label="Analyse a pull request"]{margin-bottom:16px;}
+
+/* T-089 Overview charts in an even grid: three part charts of one size, then the two charts over time side by side */
+.rgrid .rcharts{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;}
+.rcharts > .rchart.wide{grid-column:auto;}
+.rcharts > .rchart > .ckind-body,.rcharts > .rchart > .rissues{flex:1;display:flex;flex-direction:column;justify-content:center;}
+.rcharts-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;}  /* both full width, together (T-097 keeps Analyses per day full width) */
+.rcharts-pair > .rchart{min-width:0;}
+.rcharts-pair .rday .rbars{gap:clamp(4px,1vw,14px);}
+@media (max-width:1100px){.rgrid .rcharts,.rcharts-pair{grid-template-columns:1fr;}}

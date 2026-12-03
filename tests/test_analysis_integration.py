@@ -439,7 +439,7 @@ class ScopeTests(unittest.TestCase):
         # "hello" is the ADK skeleton's smoke agent (T-016); "risk_questions" is the yes/no vote of T-034; "code_impact" and
         # "impact_review" are the Analysis Agent's code-impact evidence and impact vote (T-088); "judgment" is the Manager's judgment check (T-039); "report" is the Report Agent (T-071). None is Test Agent code
         self.assertEqual(names, {"__init__", "analysis", "code_impact", "events", "github_client", "hello", "impact_review",
-                                 "judgment", "llm", "manager", "models", "redact", "report", "risk_questions", "risk_rules", "runner", "trace"})
+                                 "judgment", "llm", "manager", "models", "redact", "report", "risk_questions", "risk_rules", "runner", "ticket", "trace"})
         for absent in ("steps", "runners", "selector", "classifier", "drafter", "store", "test_phase"):
             self.assertNotIn(absent, names, f"{absent} belongs to the Test Agent, not this scope")
 

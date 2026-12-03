@@ -3,7 +3,7 @@
 Every test that did not pass gets real_bug or timeout (deployment_pending is decided by staging's commit in
 backend/deployment_check.py and is kept as it is). The note always says what decided and cites the evidence line.
 Rules, in order (the first that matches wins):
-  1. a response answered 5xx            -> real_bug  (the server broke)
+  1. the app under test answered 5xx    -> real_bug  (the server broke; a third-party 5xx does not count)
   2. an uncaught error on the page      -> real_bug  (the page broke)
   3. the test or a wait timed out       -> timeout   (retried once in T-045)
   4. an expect(...) assertion failed    -> real_bug  (the page answered, but wrong)
@@ -14,6 +14,7 @@ model answers, the test stays unclassified with a note asking for human review: 
 import asyncio
 import re
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -48,9 +49,22 @@ def needs_class(test: TestResult) -> bool:
         and test.classification != Classification.deployment_pending
 
 
-def by_rules(test: TestResult) -> tuple[Classification, str] | None:
-    """The rule that decides this failed test, as (class, note citing the evidence), or None when none does."""
-    server = next((r for r in test.failed_requests if SERVER_ERROR.search(r)), None)
+def _same_origin(request: str, base_url: str | None) -> bool:
+    """A failed-request line ("GET <url> answered 500") is from the app under test. Without a base address, every
+    line counts, as before. A third-party script or CDN answering 5xx is not this application breaking."""
+    if not base_url:
+        return True
+    parts = request.split()
+    if len(parts) < 2:
+        return True
+    want, got = urlsplit(base_url), urlsplit(parts[1])
+    return not got.netloc or (got.hostname, got.port) == (want.hostname, want.port)
+
+
+def by_rules(test: TestResult, base_url: str | None = None) -> tuple[Classification, str] | None:
+    """The rule that decides this failed test, as (class, note citing the evidence), or None when none does.
+    With base_url (the staging address the run used), only that app's 5xx answers count as a server error."""
+    server = next((r for r in test.failed_requests if SERVER_ERROR.search(r) and _same_origin(r, base_url)), None)
     if server:
         return Classification.real_bug, f"rule server_error: {server}"
     if test.page_errors:
@@ -89,7 +103,7 @@ async def classify_run(run: PlaywrightRun) -> PlaywrightRun:
     """Classifies every failed test of the run in place (the ambiguous ones at the same time) and saves it."""
     ambiguous = []
     for t in filter(needs_class, run.tests):
-        decided = by_rules(t)
+        decided = by_rules(t, run.base_url)
         if decided:
             t.classification, t.note = decided
         else:

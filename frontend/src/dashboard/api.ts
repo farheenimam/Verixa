@@ -186,8 +186,22 @@ async function request<T>(path: string, body?: object): Promise<T> {
   return data;
 }
 
+// T-072/T-074: one bug ticket written by the Report and Ticket Agents, waiting at gate 3
+export interface TicketClaim { text: string; cites: string[] }
+export interface TicketDraft {
+  id: number; approval_id: number; test_id: string; run_id: string;
+  summary: string; description: string; severity: 'critical' | 'high' | 'medium' | 'low'; labels: string[];
+  root_cause: { summary?: string; hypothesis?: string; claims?: TicketClaim[]; confidence?: string };
+  report_model: string | null; report_attempts: number;
+  state: 'pending_approval' | 'needs_human_review' | 'filed' | 'filing_failed' | 'rejected';
+  jira_key: string | null; jira_url: string | null; filed_at: string | null; errors: string[]; created_at: string | null;
+}
 export const api = {
   session: () => request<Session>('/api/session'),
+  // T-074 gate 3: nothing reaches Jira until a person approves the draft
+  tickets: () => request<{ items: TicketDraft[] }>('/api/tickets'),
+  approveTicket: (id: number) => request<{ jira_key: string; jira_url: string }>(`/api/tickets/${id}/approve`, {}),
+  rejectTicket: (id: number, reason: string) => request<null>(`/api/tickets/${id}/reject`, { reason }),
   targets: () => request<Targets>('/api/targets'),
   connect: (repo: string, projectKey: string) => request<ConnectResult>('/api/connect', { repo, project_key: projectKey }),
   // Saves, updates and deletes together. The server applies all of it or none of it.
