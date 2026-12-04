@@ -1,0 +1,22 @@
+$ C:\Users\hp\Desktop\hakcathon_kiro\Verixa\.venv\Scripts\python.exe C:\Users\hp\Desktop\hakcathon_kiro\Verixa\scripts\verify\T-072.py
+ok   ticket agent: schema, retry cap 3, split/unavailable -> person, model chains, closed prompt block (31 tests)
+ok   after a run each real bug gets a draft row; uncertain or failed -> a row for a person (5 tests)
+ok   secrets: a key planted in the root cause and the bundle never reaches the ticket prompt
+ok   the prompt carries the claims with their citations
+ok   negative: a timeout, deployment_pending, passing or unclassified test gets no bundle, so no ticket
+     live report: approved after 1 attempt(s), model groq/openai/gpt-oss-120b
+ok   live: the Report Agent returned a root cause to draft from
+     live ticket: approved after 1 attempt(s), model groq/openai/gpt-oss-120b - Cart total displays $9.00 instead of $13.50 when multiple items are added
+ok   live: a schema-valid ticket draft came back, approved or kept for a person
+ok   live: the description cites at least one log line
+ok   live: every reference the description cites exists in the bundle
+ok   live: the ticket is about the wrong cart total
+ok   live: the secret is not in the ticket
+ok   live: approved, or kept for a person by the judges (never silently filed)
+ok   ruff is clean
+ok   mypy is clean on the ticket files
+
+PASS: 0 failed
+
+
+exit code: 0

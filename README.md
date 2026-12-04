@@ -276,7 +276,7 @@ Playwright and Postman tests and bugs you can switch on.
 | Status | Feature |
 |---|---|
 | ✅ Live | Risk scoring, Run Now, Playwright and Postman runs, failure classification, timeout retry, evidence, root cause, ticket drafts, Jira filing |
-| 🔜 Next | Risk-based test selection (fewer tests for Low risk, the full regression suite for High) |
+| 🧪 In review | Risk-based test selection: the full regression suite for High, the matching spec files for Low and Medium, everything when nothing matches (built and unit-tested; live verification pending) |
 | 🔜 Next | Coverage gaps: draft the missing tests, approved by a person before they run |
 | 🔜 Next | Accuracy eval sets for every agent, to choose the final models from measured results |
 | 🔭 Later | QA memory (similar past failures), suggested fixes, regression comparison across pull requests |

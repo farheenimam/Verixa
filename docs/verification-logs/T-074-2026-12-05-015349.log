@@ -1,0 +1,24 @@
+$ C:\Users\hp\Desktop\hakcathon_kiro\Verixa\.venv\Scripts\python.exe C:\Users\hp\Desktop\hakcathon_kiro\Verixa\scripts\verify\T-074.py
+ok   gate 3 API: list, approve stores the Jira key, once only, Jira error kept, reject never files, owner only, signed out 401 (12 tests)
+ok   two drafts wait for a decision, each with its cited claims
+ok   nothing is filed before anyone presses a button
+ok   negative: reject without a reason is refused, the draft stays
+ok   a rejected draft leaves the waiting list
+ok   a rejected draft is never filed
+ok   approve files the ticket and shows its Jira key
+ok   exactly one ticket reached Jira, the approved one, in the connected project
+ok   the ticket sent to Jira carries its cited evidence
+ok   after a reload the Jira key is stored on the ticket
+ok   the rejected ticket is stored as rejected, with its reason
+ok   negative: approving a filed ticket again files nothing new
+ok   negative: signed out, approve is refused (401) and nothing is filed
+ok   no page error
+ok   gate 3 in a real browser: every check above passed
+ok   ruff is clean
+ok   mypy is clean on the gate 3 backend
+ok   frontend type check is clean
+
+PASS: 0 failed
+
+
+exit code: 0

@@ -4,6 +4,7 @@ Input: one RootCause (from agents/report.py) and the FailureBundle metadata.
 Output: TicketDraft with Jira-ready summary, description (Markdown), severity, and the labels.
 Called by backend/ticket_service.py after root_cause() returns Status.approved.
 """
+import re
 from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -109,6 +110,21 @@ def user_prompt(root_cause_dict: dict, bundle_dict: dict, risk_label: str | None
     return text
 
 
+_REF = re.compile(r"\b([a-z_]{1,20}:\d{1,3})\b")
+
+
+def evidence_for(description: str, root_cause_dict: dict, bundle_dict: dict) -> str:
+    """What a judge checks the ticket against: the root cause's claims, then the bundle's own lines that the claims
+    or the description cite. A ticket may state only what those lines show."""
+    claims = root_cause_dict.get("claims") or []
+    lines = {str(ln.get("ref")): str(ln.get("text", "")) for ln in bundle_dict.get("lines") or []}
+    lines.update({str(a.get("ref")): f"{a.get('kind')} {a.get('path')}" for a in bundle_dict.get("artifacts") or []})
+    cited = sorted({c for cl in claims for c in cl.get("cites", [])} | set(_REF.findall(description)), key=str)
+    claim_text = "\n".join(f"- {c['text']} [{', '.join(c['cites'])}]" for c in claims)
+    line_text = "\n".join(f"[{ref}] {lines[ref]}" for ref in cited if ref in lines)
+    return f"Root cause claims:\n{claim_text}\n\nEvidence lines:\n{line_text or '(none cited)'}"
+
+
 def validate_draft(data: object) -> tuple[TicketDraft | None, list[str]]:
     try:
         draft = TicketDraft.model_validate(data)
@@ -158,12 +174,9 @@ async def draft_ticket(
             break
         draft, errs = validate_draft(data)
         if draft:
-            # Judge the description against the evidence claims (the same pattern as report.py)
-            claims_text = "\n".join(
-                f"- {c['text']} [{', '.join(c['cites'])}]"
-                for c in (root_cause_dict.get("claims") or [])
-            )
-            verdict, why = await judge(draft.description[:600], claims_text)
+            # Judge the ticket against the evidence itself, not only the root cause's claims: the log lines the claims
+            # and the description cite, as the bundle holds them (the same pattern as report.py)
+            verdict, why = await judge(draft.description[:1200], evidence_for(draft.description, root_cause_dict, bundle_dict))
             if verdict == Verdict.unsupported:
                 draft, errs = None, [
                     f"the ticket description is not supported by the evidence ({why}). "

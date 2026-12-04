@@ -229,8 +229,39 @@ def drafts(db, ids: tuple[int, str, str]) -> None:
     ])
 
 
+FILED = Path(tempfile.gettempdir()) / "verixa-showcase-filed.jsonl"
+
+
+def fake_jira() -> None:
+    """SHOWCASE_FAKE_JIRA=1 (scripts/verify/T-074.py): a second ticket to reject, and Jira replaced by a recorder, so
+    the browser check can prove what reaches Jira and when. Every other line between the button and Jira is real."""
+    from backend import jira_client
+    with SessionLocal() as db:
+        approval = db.query(Approval).filter(Approval.pr_number == 12).first()
+        db.add(TicketDraftRow(approval_id=approval.id, test_id="navigation.spec.ts:20", run_id=f"a{approval.id}-ui",
+                              summary="Login redirect loops for a signed out visitor", severity="medium",
+                              description="## What failed\nThe cart page redirected to login twice [network:2].",
+                              labels=json.dumps(["verixa-auto"]),
+                              root_cause_json=json.dumps({"summary": "Login redirect loops", "hypothesis": "A stale cookie.",
+                                                          "claims": [{"text": "two redirects", "cites": ["network:2"]}],
+                                                          "confidence": "low"}),
+                              report_model="groq/openai/gpt-oss-120b", report_attempts=1, state="pending_approval",
+                              created_at=NOW - timedelta(minutes=30)))
+        db.commit()
+    FILED.unlink(missing_ok=True)
+    FILED.touch()
+
+    def file_ticket(db, user, project, draft):
+        with FILED.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"project": project.jira_key, **draft}) + "\n")
+        return {"key": "SHOP-43", "url": "https://verixa.atlassian.net/browse/SHOP-43"}
+    jira_client.file_ticket = file_ticket
+
+
 if __name__ == "__main__":
     seed()
+    if os.environ.get("SHOWCASE_FAKE_JIRA") == "1":
+        fake_jira()
     from backend import pull_requests
     pull_requests.list_pulls = lambda repo, token=None: []  # never call GitHub; the saved list is fresh
     print(f"showcase server on {PORT}, database {DB}", flush=True)

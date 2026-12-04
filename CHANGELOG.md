@@ -2,6 +2,11 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-05 T-040 (in progress) Test selection: High or unscored runs the full regression suite; Low and Medium run the spec files that share an area with the change; nothing matching runs everything; the choice is shown in the run steps. Unit-tested on both staging apps; live verification pending (Kiro)
+- 2026-12-05 T-074 Gate 3 verified: API tests and a real-browser check (reject needs a reason and never files; approve files exactly that ticket and stores its Jira key; signed out is refused) (Kiro)
+- 2026-12-05 T-072 Ticket draft verified, including a live ticket from the real model whose every citation exists in the evidence; the ticket judges now see the cited log lines, not only the root cause's claims (Kiro)
+- 2026-12-05 T-073 Jira client tests (request shape, priorities, labels, every refusal); one real filing on the test project is still to be done by a person (Kiro)
+- 2026-12-05 README screenshots of the real app on demo data (scripts/readme_screenshots.py); Overview lists the Test and Report agents; ticket times carry UTC (Kiro)
 - 2026-11-28 T-074 Gate 3 ticket approval and rejection: POST /api/tickets/{id}/approve files the draft to Jira (Atlassian REST API v3), POST /api/tickets/{id}/reject marks it rejected; GET /api/tickets lists and GET /api/tickets/{id} fetches one; only the project's signed-in tester can file; Jira errors mark the row filing_failed so the draft is not lost (Kiro)
 - 2026-11-28 T-073 Jira filing via Atlassian REST API v3: file_ticket converts Markdown to ADF, maps severity to Jira priority, deduplicates labels, posts to /ex/jira/{cloud_id}/rest/api/3/issue, returns key and browse URL (Kiro)
 - 2026-11-28 T-072 Ticket draft from root cause: agents/ticket.py turns a RootCause + FailureBundle into a Jira-ready TicketDraft (summary, Markdown description, severity, labels); schema checked, description judged against evidence claims, retried up to 3 times with feedback, split/unavailable judgment or bad schema goes to human review with the draft kept; ticket_service.draft_all wires it after every real_bug (Kiro)

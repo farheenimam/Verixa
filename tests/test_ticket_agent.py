@@ -224,6 +224,20 @@ class DraftTicketFlow(unittest.TestCase):
         self.assertIn("critical", prompts[0])
 
 
+class JudgedAgainstEvidence(unittest.TestCase):
+    def test_the_judge_sees_the_cited_log_lines_not_only_the_claims(self):
+        _, _, judged = run()
+        self.assertIn('[error:1] Expected: "$30.00" Received: "$20.00"', judged[0])  # the bundle's own line
+        self.assertIn("[console:1] warning: price cache stale", judged[0])
+
+    def test_lines_nobody_cites_are_left_out(self):
+        from agents.ticket import evidence_for
+        rc = {**ROOT_CAUSE, "claims": [{"text": "x", "cites": ["error:1"]}]}
+        text = evidence_for("The total was wrong [error:1].", rc, BUNDLE)
+        self.assertIn("[error:1]", text)
+        self.assertNotIn("[console:1]", text)
+
+
 class ModelChains(unittest.TestCase):
     def test_every_task_the_report_flow_asks_has_a_chain(self):
         # the agents' tests fake ask(), so a task missing from config.yaml would only fail in production (KeyError)

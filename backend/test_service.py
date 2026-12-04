@@ -22,6 +22,7 @@ from .agent_db import Approval, TestRun, _iso
 from .db import Collection, SessionLocal, SpecFile
 from .deployment_check import newman_against_staging, run_against_staging
 from .failure_classifier import classify_run
+from .test_selection import select as select_specs
 from .playwright_runner import PlaywrightRun
 from .timeout_retry import retry_timeouts
 
@@ -62,6 +63,21 @@ def library(project_id: int) -> tuple[dict[str, str], tuple[str, str] | None]:
         return specs, (col.name, col.content) if col else None
 
 
+def risk_of(project_id: int, pr_number: int, head_sha: str) -> tuple[str | None, list[str]]:
+    """The pull request's risk label at the tested commit, and what it touches (modules, title, suggested test areas).
+    A label that is not "scored" (needs a person, failed) counts as no label, so the full suite runs."""
+    from .agent_db import RiskAssessment, _load
+    with SessionLocal() as db:
+        row = db.scalar(select(RiskAssessment).where(RiskAssessment.project_id == project_id,
+                                                     RiskAssessment.pr_number == pr_number,
+                                                     RiskAssessment.head_sha == head_sha)
+                        .order_by(RiskAssessment.created_at.desc()).limit(1))
+        if row is None or row.state != "scored":
+            return None, []
+        return row.risk_label, [row.module or "", *_load(row.modules_touched, []), row.title or "",
+                                *_load(row.test_areas, [])]
+
+
 def _finish(approval_id: int, state: str, note: str | None) -> None:
     with SessionLocal() as db:
         row = db.get(Approval, approval_id)
@@ -84,6 +100,10 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
         runs: list[PlaywrightRun] = []
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
         if specs:
+            # T-040: lower-risk changes run the spec files about what they touch; High runs the full regression suite
+            label, signals = await asyncio.to_thread(risk_of, project_id, pr_number, head_sha)
+            specs, why = select_specs(specs, label, signals)
+            step(approval_id, f"Test selection: {why}")
             step(approval_id, "Checking which commit staging runs, then running the UI tests (Playwright)")
             run = await asyncio.to_thread(run_against_staging, specs, base_url, head_sha, run_id=f"a{approval_id}-ui-{stamp}")
             step(approval_id, _counted("UI tests", run), _tone(run))
