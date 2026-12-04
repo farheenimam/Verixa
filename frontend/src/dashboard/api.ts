@@ -142,6 +142,7 @@ export interface TestRunSummary {
   approval_id: number;
   pr_number: number;
   head_sha: string | null;
+  risk_label: RiskLabel | null;  // the pull request's risk at the tested commit
   state: 'running' | 'results_ready' | 'failed' | 'interrupted';
   note: string | null;
   created_at: string | null;
@@ -224,6 +225,9 @@ export const api = {
   // T-046 Run Now (gate 1): starts the Test Library on staging for one pull request; results are read with testRuns
   runNow: (prNumber: number) => request<{ approval_id: number; state: string }>('/api/runs', { pr_number: prNumber }),
   testRuns: (prNumber: number) => request<{ items: TestRunSummary[] }>(`/api/runs?pr_number=${prNumber}`),
+  // before Run Now: is staging running this pull request's commit? If not, every test would be deployment pending
+  stagingStatus: (prNumber: number) => request<{ configured: boolean; deployment: 'deployed' | 'pending' | 'unknown';
+    staging_commit: string | null; head_sha: string | null }>(`/api/runs/staging?pr_number=${prNumber}`),
   allRuns: () => request<{ items: TestRunSummary[] }>('/api/runs?limit=50'),
   evidenceText: async (runId: string, path: string) => {
     const res = await fetch(evidenceUrl(runId, path), { credentials: 'same-origin' });

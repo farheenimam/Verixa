@@ -383,7 +383,7 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
                 <tr>
                   <th>Pull request</th>
                   <th>Risk</th>
-                  <th className="rscore">Score</th>
+                  
                   <th>Status</th>
                   <th className="ract">Analysed</th>
                 </tr>
@@ -410,7 +410,6 @@ export default function RiskView({ hidden, link, hook, onGoConnect }: Props) {
                       </div>
                     </td>
                     <td><RiskBadge label={row.risk_label} /></td>
-                    <td className="rscore">{row.score ?? '—'}</td>
                     <td><StateBadge state={row.state} /></td>
                     <td className="ract"><span className="muted">{ago(row.updated_at)}</span></td>
                   </tr>

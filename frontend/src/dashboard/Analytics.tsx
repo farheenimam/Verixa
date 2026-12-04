@@ -90,7 +90,6 @@ export default function Analytics({ active, items, onOpen }: { active: boolean; 
 
   const s = data?.status;
   const maxDay = Math.max(1, ...(data?.trend ?? []).map(d => d.High + d.Medium + d.Low));
-  const maxScore = Math.max(1, ...(data?.scores ?? []).map(x => x.count));
   return (
     <section className="an" aria-label="Analytics">
       <header className="an-head">
@@ -130,30 +129,16 @@ export default function Analytics({ active, items, onOpen }: { active: boolean; 
           <Groups title="Module risk" sub="pull requests touching each module" groups={data.modules} items={items} onOpen={onOpen} />
           <Groups title="File risk" sub="from the files read for the Dependency graph" groups={data.files} items={items} onOpen={onOpen} />
 
-          <section className="rchart" aria-label="Risk score distribution">
-            <header><div><h2>Risk score distribution</h2><span>rule score of each pull request (Low ≤ 3, Medium 4-6, High ≥ 7)</span></div></header>
-            {!data.scores.length ? <p className="muted">Nothing in this period.</p> : (
-              <div className="an-trend an-scores">
-                {data.scores.map(x => (
-                  <span key={x.score} className="an-col" role="img" aria-label={`score ${x.score}: ${x.count} pull requests`}>
-                    {/* the rule bands of agents/risk_rules.py assess (Low <= 3, Medium 4-6, High >= 7), before minimum labels */}
-                    <i style={{ height: `${(x.count / maxScore) * 100}%`, '--c': FILL[x.score >= 7 ? 'High' : x.score >= 4 ? 'Medium' : 'Low'] } as CSSProperties}></i>
-                    <b>{x.score}</b>
-                  </span>
-                ))}
-              </div>
-            )}
-          </section>
 
           <section className="rchart" aria-label="High-risk leaderboard">
-            <header><div><h2>High-risk leaderboard</h2><span>highest scores first</span></div></header>
+            <header><div><h2>High-risk leaderboard</h2><span>newest first</span></div></header>
             {!data.leaderboard.length ? <p className="muted">No High risk pull request in this period.</p> : (
               <ol className="an-lead">
                 {data.leaderboard.map(x => (
                   <li key={x.id}><button className="an-row" onClick={() => onOpen(x.id)}>
                     <span className="an-name"><Glyph label="High" />#{x.pr_number} {x.title}</span>
                     <span className="muted">{x.author ?? 'unknown'} · {x.module ?? '(root)'}</span>
-                    <span className="an-num">{x.score}</span>
+                    
                   </button></li>
                 ))}
               </ol>

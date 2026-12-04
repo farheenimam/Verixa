@@ -97,7 +97,52 @@ class SensitivityTests(unittest.TestCase):
         self.assertEqual(sensitivity([f("tests/auth.spec.ts", patch=patch)])["level"], "none")
 
     def test_nothing_changed_is_not_sensitive(self):
-        self.assertEqual(sensitivity([]), {"level": "none", "reasons": []})
+        self.assertEqual(sensitivity([]), {"level": "none", "reasons": [], "cosmetic": []})
+
+
+class CosmeticChangeTests(unittest.TestCase):
+    """Precision: a comment or formatting change in a sensitive file is not a change to sensitive code. Each case is a
+    real pull request that was labelled High before. Recall: a real code change there must stay High."""
+
+    def label(self, *files):
+        return assess(list(files), 0)["risk_label"]
+
+    def test_a_comment_in_login_py_is_low(self):  # farheenimam/taskflow #4
+        pr = f("src/auth/login.py", 2, 1, "@@ -1,2 +1,3 @@\n-# check the user\n+# Check the user's email and password\n"
+                                          "+# before a session starts (test case TC-7)\n")
+        a = assess([pr], 0)
+        self.assertEqual(a["risk_label"], "Low")
+        self.assertTrue(any("only comments or formatting changed in src/auth/login.py" in x for x in a["risk_factors"]))
+
+    def test_reformatting_login_py_is_low(self):  # farheenimam/taskflow #7
+        pr = f("src/auth/login.py", 1, 1, "@@ -3 +3 @@\n-    if not email  or not password:\n+    if not email or not password:\n")
+        self.assertEqual(self.label(pr), "Low")
+
+    def test_a_comment_in_pricing_is_low_in_every_comment_style(self):  # Arisha004/taskflow #9
+        self.assertEqual(self.label(f("src/pricing/plans.py", 1, 0, "@@ -1 +1,2 @@\n+# Pro is the default plan\n")), "Low")
+        self.assertEqual(self.label(f("src/payments/charge.ts", 2, 0, "@@ -1 +1,3 @@\n+/** Charges the card.\n+ */\n")), "Low")
+        self.assertEqual(self.label(f("public/login.html", 1, 0, "@@ -1 +1,2 @@\n+<!-- login form -->\n")), "Low")
+
+    def test_a_real_change_in_sensitive_code_stays_high(self):
+        self.assertEqual(self.label(f("src/auth/login.py", 1, 1,
+                                      "@@ -3 +3 @@\n-    if not email or not password:\n+    if not email:\n")), "High")
+        self.assertEqual(self.label(f("src/pricing/plans.py", 0, 1, '@@ -2 +1,0 @@\n-    "pro": ["sso", "audit"],\n')), "High")
+
+    def test_code_behind_a_comment_still_counts(self):
+        mixed = f("src/auth/login.py", 2, 0, "@@ -1 +1,3 @@\n+# skip the check for now\n+    return True\n")
+        self.assertEqual(self.label(mixed), "High")
+
+    def test_a_change_that_cannot_be_seen_is_never_taken_as_harmless(self):
+        self.assertEqual(self.label(f("src/auth/login.py", 40, 2, None)), "High")  # no patch: binary or too large
+
+    def test_hash_is_not_a_comment_in_javascript(self):
+        # a JavaScript private field starts with #: it is code
+        self.assertEqual(self.label(f("src/auth/session.js", 1, 0, "@@ -1 +1,2 @@\n+  #token = null;\n")), "High")
+
+    def test_comment_words_do_not_make_code_sensitive(self):
+        # two security words inside a comment are not "code mentions login, password"
+        doc = f("lib/format.py", 1, 0, "@@ -1 +1,2 @@\n+# used by the login and password pages\n")
+        self.assertEqual(sensitivity([doc])["level"], "none")
 
 
 class AssessTests(unittest.TestCase):

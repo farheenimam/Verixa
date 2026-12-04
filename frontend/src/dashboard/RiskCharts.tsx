@@ -329,7 +329,7 @@ export function History({ rows }: { rows: Assessment[] }) {
         {rows.map(r => (
           <li key={r.id}>
             <code>{r.head_sha.slice(0, 7)}</code>
-            {r.risk_label ? <span className="rhist-l"><Glyph label={r.risk_label} />{r.risk_label}{r.score !== null ? ` · ${r.score}` : ''}</span>
+            {r.risk_label ? <span className="rhist-l"><Glyph label={r.risk_label} />{r.risk_label}</span>
                           : <span className="muted">not scored</span>}
             <span className="muted">{r.state.replace(/_/g, ' ')}</span>
             {r.created_at && <time dateTime={r.created_at}>{new Date(r.created_at).toLocaleString()}</time>}

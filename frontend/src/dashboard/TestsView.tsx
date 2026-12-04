@@ -8,7 +8,7 @@ import { icons } from './icons';
 import { keep, peek } from './cache';
 import { Chip, type Link } from './connection';
 import { ViewTabs } from './RiskView';
-import { ago } from './riskParts';
+import { RiskBadge, ago } from './riskParts';
 import { useToast } from './Toast';
 
 type TestTab = 'runs' | 'results' | 'steps';
@@ -98,6 +98,13 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
   const [prNumber, setPrNumber] = useState('');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // filters: the runs list by text, risk, outcome and time; the results by text and outcome
+  const [query, setQuery] = useState('');
+  const [risk, setRisk] = useState<'all' | 'High' | 'Medium' | 'Low'>('all');
+  const [has, setHas] = useState<'all' | 'real_bug' | 'failed' | 'pending' | 'clean'>('all');
+  const [order, setOrder] = useState<'new' | 'old'>('new');
+  const [resultQuery, setResultQuery] = useState('');
+  const [resultShow, setResultShow] = useState<'all' | 'fail' | 'pending' | 'pass'>('all');
 
   const load = useCallback(() => api.allRuns().then(r => { setRuns(keep('runs', r.items)); setFailed(false); })
     .catch(e => { if (!(e instanceof ApiError) || e.status !== 401) setFailed(true); }), []);
@@ -113,6 +120,23 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
   const shown = runs?.find(r => r.approval_id === pick) ?? runs?.[0] ?? null;
   const results = useMemo(() => (shown?.runs ?? []).flatMap(r => r.results.map(t => ({ runId: r.run_id, kind: r.kind, t })))
     .sort((a, b) => ORDER[tone(a.t)] - ORDER[tone(b.t)]), [shown]);
+  const shownRuns = useMemo(() => {
+    const q = query.trim().toLowerCase().replace(/^#/, '');
+    const list = (runs ?? []).filter(r =>
+      (!q || String(r.pr_number) === q || (r.head_sha ?? '').startsWith(q) || STATE[r.state].toLowerCase().includes(q))
+      && (risk === 'all' || r.risk_label === risk)
+      && (has === 'all' || (has === 'real_bug' ? r.counts.real_bug > 0 : has === 'failed' ? r.counts.failed > 0
+        : has === 'pending' ? r.counts.deployment_pending > 0
+        : r.state === 'results_ready' && r.counts.failed === 0 && r.counts.deployment_pending === 0)));
+    const at = (r: TestRunSummary) => (r.created_at ? Date.parse(r.created_at) : 0);
+    return list.sort((a, b) => (order === 'new' ? at(b) - at(a) : at(a) - at(b)));
+  }, [runs, query, risk, has, order]);
+  const shownResults = useMemo(() => {
+    const q = resultQuery.trim().toLowerCase();
+    return results.filter(({ t }) => (!q || t.title.toLowerCase().includes(q) || t.file.toLowerCase().includes(q))
+      && (resultShow === 'all' || (resultShow === 'pass' ? tone(t) === 'pass' : resultShow === 'pending'
+        ? t.classification === 'deployment_pending' : tone(t) !== 'pass' && t.classification !== 'deployment_pending')));
+  }, [results, resultQuery, resultShow]);
 
   if (!link) {
     return (
@@ -195,23 +219,43 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
         </section>
 
         <section className="rcard rtable" aria-label="Test runs">
-          <h2 className="rcard-title">Test runs</h2>
+          <div className="prs-head">
+            <h2 className="rcard-title">Test runs</h2>
+            <div className="prs-tools">
+              <input className="prs-search" type="search" value={query} onChange={e => setQuery(e.target.value)}
+                     placeholder="Search by PR number or commit" aria-label="Search test runs" />
+              <select className="rg-select" aria-label="Risk" value={risk} onChange={e => setRisk(e.target.value as typeof risk)}>
+                <option value="all">Any risk</option><option value="High">High risk</option>
+                <option value="Medium">Medium risk</option><option value="Low">Low risk</option>
+              </select>
+              <select className="rg-select" aria-label="Outcome" value={has} onChange={e => setHas(e.target.value as typeof has)}>
+                <option value="all">Any outcome</option><option value="real_bug">With real bugs</option>
+                <option value="failed">With failures</option><option value="pending">With deployment pending</option>
+                <option value="clean">All passed</option>
+              </select>
+              <select className="rg-select" aria-label="Order" value={order} onChange={e => setOrder(e.target.value as typeof order)}>
+                <option value="new">Newest first</option><option value="old">Oldest first</option>
+              </select>
+            </div>
+          </div>
           {!runs ? <div className="empty"><b>Loading</b>Reading the saved test runs.</div>
           : !runs.length ? <div className="empty"><b>No test runs yet</b>Press Run Now for an analysed pull request.</div>
+          : !shownRuns.length ? <div className="empty"><b>No run matches</b>Change the search or the filters.</div>
           : (
             <div className="tablewrap">
               <table className="grid risk-grid">
-                <thead><tr><th>Pull request</th><th>Status</th><th>Results</th><th className="ract">Pressed</th></tr></thead>
+                <thead><tr><th>Pull request</th><th>Risk</th><th>Status</th><th>Results</th><th className="ract">Pressed</th></tr></thead>
                 <tbody>
-                  {runs.map(r => (
+                  {shownRuns.map(r => (
                     <tr key={r.approval_id} className="risk-row" tabIndex={0}
                         onClick={() => { setPick(r.approval_id); go('results'); }}
                         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPick(r.approval_id); go('results'); } }}>
                       <td><div className="rpr-title"><b>#{r.pr_number}</b>{r.head_sha ? <code>{r.head_sha.slice(0, 7)}</code> : null}</div></td>
+                      <td><RiskBadge label={r.risk_label} /></td>
                       <td><span className={'rstate ' + STATE_CLS[r.state]}>{STATE[r.state]}</span>
                         {r.note && <div className={'rstate-note ' + (r.state === 'failed' ? 'error' : 'warn')} title={r.note}>{r.note}</div>}</td>
                       <td className="muted">{r.counts.passed} passed · {r.counts.failed} failed ({r.counts.real_bug} real) · {r.counts.deployment_pending} pending</td>
-                      <td className="ract"><span className="muted">{ago(r.created_at)}</span></td>
+                      <td className="ract"><span className="muted" title={r.created_at ? new Date(r.created_at).toLocaleString() : ''}>{ago(r.created_at)}</span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -224,7 +268,15 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
       <div className="rcard rpanel" role="tabpanel" aria-label="Results and evidence" hidden={tab !== 'results'}>
         <div className="prs-head">
           <h2 className="rcard-title">Results and evidence</h2>
-          <div className="prs-tools">{picker}</div>
+          <div className="prs-tools">
+            <input className="prs-search" type="search" value={resultQuery} onChange={e => setResultQuery(e.target.value)}
+                   placeholder="Search tests" aria-label="Search results" />
+            <select className="rg-select" aria-label="Show" value={resultShow} onChange={e => setResultShow(e.target.value as typeof resultShow)}>
+              <option value="all">All results</option><option value="fail">Failures</option>
+              <option value="pending">Deployment pending</option><option value="pass">Passed</option>
+            </select>
+            {picker}
+          </div>
         </div>
         {!shown ? <div className="empty"><b>No test runs yet</b>Press Run Now for an analysed pull request.</div>
         : !results.length ? <div className="empty"><b>{shown.state === 'running' ? 'Running' : 'No results'}</b>
@@ -233,7 +285,7 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
           <div className="tablewrap">
             <table className="grid risk-grid">
               <thead><tr><th>Test</th><th>Kind</th><th>Outcome</th><th className="ract">Evidence</th></tr></thead>
-              {results.map(({ runId, kind, t }) => {
+              {shownResults.map(({ runId, kind, t }) => {
                 const key = runId + t.test_id;
                 const isOpen = open === key;
                 return (

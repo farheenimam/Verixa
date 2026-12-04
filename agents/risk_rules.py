@@ -61,31 +61,73 @@ def defect_points(defects: int) -> int:
     return 0 if defects <= 0 else 3 if defects >= 10 else 2 if defects >= 4 else 1
 
 
+# Line comments per file type. A changed line that is only a comment (or blank) does not change what the code does.
+_HASH = ("#",)
+_SLASH = ("//", "/*", "*", "*/")
+COMMENT_PREFIXES = {
+    **dict.fromkeys(("py", "rb", "sh", "bash", "yml", "yaml", "toml", "ini", "cfg", "r", "pl"), _HASH),
+    **dict.fromkeys(("js", "jsx", "ts", "tsx", "mjs", "cjs", "java", "kt", "go", "c", "h", "cpp", "hpp", "cs", "swift",
+                     "scala", "rs", "dart", "css", "scss", "less"), _SLASH),
+    **dict.fromkeys(("php",), _SLASH + _HASH),
+    **dict.fromkeys(("html", "htm", "xml", "vue", "svelte"), ("<!--", "-->")),
+    **dict.fromkeys(("sql",), ("--",)),
+}
+
+
+def changed_code(f: dict) -> tuple[list[str], list[str]] | None:
+    """The added and removed lines of a file that are code: comments and blank lines dropped, whitespace collapsed.
+    None when the change cannot be seen (no patch: binary, too large, or a rename), so it is never taken as harmless."""
+    patch = f.get("patch")
+    if not patch:
+        return None
+    prefixes = COMMENT_PREFIXES.get(f["filename"].rsplit(".", 1)[-1].lower() if "." in f["filename"] else "", ())
+    added: list[str] = []
+    removed: list[str] = []
+    for line in patch.splitlines():
+        if line[:1] not in "+-" or line.startswith(("+++", "---")):
+            continue
+        code = " ".join(line[1:].split())
+        if not code or code.startswith(prefixes):
+            continue
+        (added if line[0] == "+" else removed).append(code)
+    return added, removed
+
+
+def cosmetic(f: dict) -> bool:
+    """Only comments, blank lines or formatting changed: the same code lines were removed and added back."""
+    code = changed_code(f)
+    return code is not None and sorted(code[0]) == sorted(code[1])
+
+
 def sensitivity(files: list[dict]) -> dict:
-    """Looks at changed file paths, and at the changed lines for security or payment words.
-    Test and doc files are ignored. Returns {"level": high|medium|none, "reasons": [...]}."""
+    """Looks at changed file paths, and at the changed code lines for security or payment words.
+    Test and doc files are ignored, and so is a file where only comments or formatting changed: touching login.py
+    to fix a comment is not touching login. Returns {"level": high|medium|none, "reasons": [...], "cosmetic": [...]}."""
     high_w, med_w = HIGH_WORDS | _extra("HIGH_RISK_KEYWORDS"), MEDIUM_WORDS | _extra("MEDIUM_RISK_KEYWORDS")
-    high, medium = [], []
+    high, medium, skipped = [], [], []
     for f in files:
         path = f["filename"]
         if is_test_or_doc(path):
             continue
         toks = tokens(path)
+        if cosmetic(f):
+            if toks & (high_w | med_w):
+                skipped.append(path)
+            continue
         if toks & high_w:
             high.append(f"{path} ({', '.join(sorted(toks & high_w))})")
             continue
-        changed = " ".join(l[1:] for l in (f.get("patch") or "").splitlines()
-                           if l[:1] in "+-" and not l.startswith(("+++", "---")))
-        hits = tokens(changed) & high_w
+        code = changed_code(f) or ([], [])
+        hits = tokens(" ".join(code[0] + code[1])) & high_w
         if len(hits) >= 2:                      # two different sensitive words in the changed code
             high.append(f"{path} (code mentions {', '.join(sorted(hits)[:4])})")
         elif toks & med_w:
             medium.append(f"{path} ({', '.join(sorted(toks & med_w))})")
     if high:
-        return {"level": "high", "reasons": high[:3]}
+        return {"level": "high", "reasons": high[:3], "cosmetic": skipped}
     if medium:
-        return {"level": "medium", "reasons": medium[:3]}
-    return {"level": "none", "reasons": []}
+        return {"level": "medium", "reasons": medium[:3], "cosmetic": skipped}
+    return {"level": "none", "reasons": [], "cosmetic": skipped}
 
 
 # Removed lines that protect the app. Deleting one is riskier than adding code, however small the change,
@@ -200,6 +242,9 @@ def assess(files: list[dict], defects: int, defect_note: str = "", history_known
         factors.append(f"defect history: none found{note}")
     factors.append(f"sensitive area: {sens['level']}" + (f" - {'; '.join(sens['reasons'])}" if sens["reasons"] else "")
                    + f" ({s_pts} pts)")
+    if sens.get("cosmetic"):
+        factors.append(f"only comments or formatting changed in {', '.join(sens['cosmetic'][:3])}, so it does not count "
+                       "as touching sensitive code")
     for _, why in removals:
         factors.append(f"removal: {why}")
     if secrets_added:

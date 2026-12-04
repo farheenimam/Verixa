@@ -198,7 +198,7 @@ export default function RiskGraph({ items, pick: initial, active }: { items: Ass
               <span className="m">PR #{row?.pr_number} · {row?.head_sha.slice(0, 7)}</span>
               <span className="t">{row?.title || 'Untitled pull request'}</span>
               <span className="prnode-tags">
-                {row?.risk_label && <span className="gbadge"><Glyph label={row.risk_label} />{row.risk_label}{row.score !== null ? ` · ${row.score}` : ''}</span>}
+                {row?.risk_label && <span className="gbadge"><Glyph label={row.risk_label} />{row.risk_label}</span>}
                 <span className="gbadge mono">{files.length} files</span>
               </span>
               <span className="port out"></span>

@@ -96,7 +96,7 @@ export function Processing({ run, title, result, leaving = false, onHide }:
           {done ? (
             <div className="proc-result">
               {result?.risk_label ? <RiskBadge label={result.risk_label} /> : null}
-              {result?.score !== null && result?.score !== undefined ? <span className="mono muted">{result.score} pts</span> : null}
+              
               <span className="muted">{last?.text}</span>
             </div>
           ) : <AgentStrip agent={agent} />}
@@ -138,6 +138,9 @@ function RunNow({ pr }: { pr: number }) {
   const [last, setLast] = useState<TestRunSummary | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [staging, setStaging] = useState<Awaited<ReturnType<typeof api.stagingStatus>> | null>(null);
+  const checkStaging = () => api.stagingStatus(pr).then(setStaging).catch(() => setStaging(null));
+  useEffect(() => { checkStaging(); }, [pr]);  // eslint-disable-line react-hooks/exhaustive-deps
   const load = () => api.testRuns(pr).then(r => setLast(r.items[0] ?? null))
     .catch(e => setError(e instanceof ApiError ? e.message : 'Could not read the test runs'));
   useEffect(() => { load(); }, [pr]);  // eslint-disable-line react-hooks/exhaustive-deps
@@ -149,6 +152,7 @@ function RunNow({ pr }: { pr: number }) {
   }, [last?.state, pr]);  // eslint-disable-line react-hooks/exhaustive-deps
   async function start() {
     setBusy(true); setError('');
+    checkStaging();
     try { await api.runNow(pr); await load(); }
     catch (e) { setError(e instanceof ApiError ? e.message : 'Could not start the tests'); }
     finally { setBusy(false); }
@@ -166,6 +170,13 @@ function RunNow({ pr }: { pr: number }) {
           : last.state === 'failed' ? `The tests could not run: ${last.note ?? 'unknown reason'}`
           : `Last run ${last.finished_at ? ago(last.finished_at) : ''}: ${c!.passed} passed, ${c!.failed} failed (${c!.real_bug} real bug${c!.real_bug === 1 ? '' : 's'}), ${c!.deployment_pending} deployment pending, ${c!.skipped} skipped`}
       </span>
+      {staging?.deployment === 'pending' && (
+        <span className="warnbox" role="note">
+          Staging runs commit <code>{staging.staging_commit?.slice(0, 7)}</code>, not this pull request's <code>{staging.head_sha?.slice(0, 7)}</code>, so every test would be deployment pending. Check out the pull request's branch, restart staging, then press Run Now.{' '}
+          <button className="btn sm ghost" onClick={checkStaging}>Check again</button>
+        </span>
+      )}
+      {staging?.deployment === 'deployed' && <span className="muted">Staging runs this pull request's commit <code>{staging.staging_commit?.slice(0, 7)}</code>.</span>}
       {last?.state === 'results_ready' && last.note && <span className="warnbox">Part of the run did not start: {last.note}</span>}
       {error && <span className="warnbox" role="alert">{error}</span>}
     </div></td></tr>

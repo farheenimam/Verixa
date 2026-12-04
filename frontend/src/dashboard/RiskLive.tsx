@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { keep, peek } from './cache';
 import { ApiError, api, type Assessment, type LiveEvent, type PastRun, type Stage } from './api';
 import { Glyph, latestPerPr } from './RiskCharts';
+import { plainFactor } from './riskParts';
 import './premium.css';  // T-089, after risk-views.css (RiskGraph is imported first) so its rules refine those
 import './overview.css';  // T-089, the Overview's reference layout, after premium.css
 import './processing.css';  // T-089, the live processing card, white logs in the light theme; loaded last
@@ -203,9 +204,9 @@ export default function RiskLive({ items, live, pick, active }: { items: Assessm
         </section>
 
         <section className="rchart flush">
-            <header><h2>Rules and checks</h2>{rules && row?.score !== null && <span className="mono">{row?.score} pts → {row?.base_label ?? row?.risk_label}</span>}</header>
+            <header><h2>Rules and checks</h2>{rules && row?.risk_label && <span className="mono">{row.risk_label}</span>}</header>
             {rules && row?.risk_factors.length ? (
-              <ul className="checks">{row.risk_factors.map((f, i) => <li key={i}><i className="cdot" aria-hidden="true"></i><span>{f}</span></li>)}</ul>
+              <ul className="checks">{row.risk_factors.map((f, i) => <li key={i}><i className="cdot" aria-hidden="true"></i><span>{plainFactor(f)}</span></li>)}</ul>
             ) : <div className="pending">Waiting for the rules stage. Nothing shows until it reports.</div>}
           </section>
       </div>
@@ -220,7 +221,7 @@ export default function RiskLive({ items, live, pick, active }: { items: Assessm
               <div className={'decision ' + row.risk_label.toLowerCase()}>
                 <span className="muted">Decision</span>
                 <b><Glyph label={row.risk_label} /> {row.risk_label === 'Low' ? 'Routine change' : 'Test before merging'}</b>
-                <span>{row.risk_label} risk{row.score !== null ? `, ${row.score} pts` : ''}. The Manager agent approved the analysis on attempt {row.attempts} of 3.
+                <span>{row.risk_label} risk. The Manager agent approved the analysis on attempt {row.attempts} of 3.
                   {row.test_areas.length ? ` Run the ${row.test_areas.length} suggested test area${row.test_areas.length === 1 ? '' : 's'} first.` : ''}</span>
               </div>
             ) : row?.state === 'needs_human_review' ? (

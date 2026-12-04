@@ -20,9 +20,8 @@ from agents.trace import mask, trace
 from . import evidence_bundle, run_store
 from .agent_db import Approval, TestRun, _iso
 from .db import Collection, SessionLocal, SpecFile
-from .deployment_check import run_against_staging
+from .deployment_check import newman_against_staging, run_against_staging
 from .failure_classifier import classify_run
-from .newman_runner import run_newman
 from .playwright_runner import PlaywrightRun
 from .timeout_retry import retry_timeouts
 
@@ -95,7 +94,8 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
             runs.append(await retry_timeouts(run, specs))
         if collection:
             step(approval_id, f"Running the API tests (Newman, {collection[0]})")
-            run = await asyncio.to_thread(run_newman, collection[0], collection[1], base_url, run_id=f"a{approval_id}-api-{stamp}")
+            run = await asyncio.to_thread(newman_against_staging, collection[0], collection[1], base_url, head_sha,
+                                          run_id=f"a{approval_id}-api-{stamp}")
             step(approval_id, _counted("API requests", run), _tone(run))
             runs.append(await classify_run(run))
         for run in runs:
@@ -179,11 +179,16 @@ def summary(db, approval: Approval) -> dict:
                 counts[t["status"] if t["status"] in ("passed", "skipped") else "failed"] += 1
             if t["classification"] == "real_bug":
                 counts["real_bug"] += 1
+    # the pull request's risk at the commit that was tested (else its latest), so runs can be filtered by risk
+    from .agent_db import RiskAssessment
+    risk = db.scalar(select(RiskAssessment.risk_label).where(
+        RiskAssessment.project_id == approval.project_id, RiskAssessment.pr_number == approval.pr_number)
+        .order_by((RiskAssessment.head_sha == approval.head_sha).desc(), RiskAssessment.created_at.desc()).limit(1))
     state = approval.state
     if state == "running" and (approval.project_id, approval.pr_number) not in RUNNING:
         state = "interrupted"  # the server stopped mid-run; Run Now again starts a new one
     return {
-        "approval_id": approval.id, "pr_number": approval.pr_number, "head_sha": approval.head_sha,
+        "approval_id": approval.id, "pr_number": approval.pr_number, "head_sha": approval.head_sha, "risk_label": risk,
         "state": state, "note": approval.note, "approved_by": approval.approved_by,
         "created_at": _iso(approval.created_at),
         "finished_at": _iso(approval.finished_at),

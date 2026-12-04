@@ -78,6 +78,24 @@ def runs(pr_number: int | None = Query(None, ge=1, le=10_000_000), limit: int = 
     return {"items": [test_service.summary(db, r) for r in rows]}
 
 
+@router.get("/staging")
+def staging_status(pr_number: int = Query(ge=1, le=10_000_000), user: User = Depends(current_user),
+                   db: Session = Depends(get_db)):
+    """Before Run Now: which commit staging runs and whether it is this pull request's analysed head. Tests sent to
+    another commit can only come back deployment_pending, so the button says so before anything runs."""
+    from .deployment_check import deployment_of, staging_commit
+    project = project_of(db, user)
+    base = settings.staging_base_url.strip().rstrip("/")
+    if not project or not base or target_problem(base):
+        return {"configured": False, "deployment": "unknown", "staging_commit": None, "head_sha": None}
+    head = db.scalar(select(RiskAssessment.head_sha).where(
+        RiskAssessment.project_id == project.id, RiskAssessment.pr_number == pr_number)
+        .order_by(RiskAssessment.created_at.desc(), RiskAssessment.id.desc()).limit(1))
+    commit = staging_commit(base, timeout=3)  # short: this only informs the button
+    return {"configured": True, "deployment": deployment_of(commit, head or "").value,
+            "staging_commit": commit, "head_sha": head}
+
+
 TEXT_KINDS = ("console", "network")
 IMAGES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 MAX_LOG = 1_000_000  # characters of a log shown; the whole file stays on disk

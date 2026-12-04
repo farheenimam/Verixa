@@ -37,6 +37,15 @@ export function ago(iso: string | null): string {
   return `${Math.round(hours / 24)}d ago`;
 }
 
+/** A rule reason as a person reads it: the points the rules count with are left out (the label is what counts). */
+export function plainFactor(f: string): string {
+  const raised = /^score \d+ gives (\w+), raised to (\w+): (.*)$/.exec(f);
+  if (raised) return `${raised[2]} because ${raised[3]}`;
+  const plain = /^score \d+ gives (\w+)$/.exec(f);
+  if (plain) return `${plain[1]}: nothing raised it`;
+  return f.replace(/ \(\d+ pts?\)/g, '');
+}
+
 export function RiskBadge({ label }: { label: RiskLabel | null }) {
   if (!label) return <span className="rbadge none"><i></i>Not scored</span>;
   return <span className={'rbadge ' + BADGE[label]}><i></i>{label}</span>;
@@ -71,7 +80,7 @@ export function Detail({ row, history, onGo }: { row: Assessment; history: Asses
             <div>
               <h4>Why this label</h4>
               <ul className="rfactors">
-                {row.risk_factors.map((factor, i) => <li key={i}>{factor}</li>)}
+                {row.risk_factors.map((factor, i) => <li key={i}>{plainFactor(factor)}</li>)}
               </ul>
             </div>
           )}
