@@ -42,8 +42,8 @@ Every pull request is a question QA has to answer before it merges: *what could 
 
 ## The solution
 
-Verixa is a team of AI agents with a manager that checks their work, and three human gates where nothing moves
-until a person says so.
+Verixa is a team of AI agents with a manager that checks their work, and human gates where nothing moves until a
+person says so.
 
 | | What Verixa does | Why you can trust it |
 |---|---|---|
