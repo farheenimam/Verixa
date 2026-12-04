@@ -312,6 +312,8 @@ class TicketServiceHelpers(unittest.TestCase):
             for key in ("id", "summary", "description", "severity", "labels",
                         "state", "jira_key", "jira_url", "created_at"):
                 self.assertIn(key, item)
+            # SQLite drops the timezone; without it a browser reads UTC as local time ("6h ago" for a new ticket)
+            self.assertTrue(item["created_at"].endswith("+00:00"), item["created_at"])
             single = ticket_service.get_draft(db, p.id, draft_id)
             self.assertEqual(single["id"], draft_id)
             # a different project cannot see it

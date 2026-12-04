@@ -30,6 +30,35 @@ explains each real bug with cited evidence, and drafts a Jira ticket that a pers
 
 ---
 
+## 📸 Verixa in action
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/pull-requests.png" alt="A pull request scored High, with the reasons, the agent's reasoning and its last test run" /></td>
+<td width="50%"><img src="docs/media/jira-sync.png" alt="Ticket drafts with every claim citing its evidence, one filed in Jira and one waiting for approval" /></td>
+</tr>
+<tr>
+<td><b>Risk, with its reasons.</b> Every pull request is scored High, Medium or Low by rules in code, and the reasons are
+listed. The agent explains the risk and suggests what to test; Run Now shows the last run.</td>
+<td><b>Tickets that cite their evidence.</b> Each real bug gets a likely cause where every claim points at a log line
+(<code>error:1</code>, <code>network:8</code>). Nothing reaches Jira until a person approves it.</td>
+</tr>
+<tr>
+<td><img src="docs/media/test-runs.png" alt="Test results: two real bugs, the rest passed, with evidence files per test" /></td>
+<td><img src="docs/media/risk-overview.png" alt="The Overview: analyses per day, the four agents, and the share of High, Medium and Low pull requests" /></td>
+</tr>
+<tr>
+<td><b>Real bugs, not noise.</b> UI and API tests run together on staging. Failures are classified; a timeout runs once
+more, and each test keeps its screenshots, trace and logs.</td>
+<td><b>The whole picture.</b> Analyses per day, the four agents, and how risk is spread across the repository's pull
+requests.</td>
+</tr>
+</table>
+
+<sub>Screenshots of the real app on demo data, regenerated with <code>python scripts/readme_screenshots.py</code>.</sub>
+
+---
+
 ## The problem
 
 Every pull request is a question QA has to answer before it merges: *what could this break, and does it?*

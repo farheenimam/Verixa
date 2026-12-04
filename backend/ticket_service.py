@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .agent_db import Approval, TestRun, TicketDraftRow
+from .agent_db import Approval, TestRun, TicketDraftRow, _iso
 from .db import SessionLocal, User
 from . import jira_client
 
@@ -279,9 +279,9 @@ def _draft_to_dict(row: TicketDraftRow) -> dict:
         "state": row.state,
         "jira_key": row.jira_key,
         "jira_url": row.jira_url,
-        "filed_at": row.filed_at.isoformat() if row.filed_at else None,
+        "filed_at": _iso(row.filed_at),
         "errors": json.loads(row.errors or "[]"),
-        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "created_at": _iso(row.created_at),
     }
 
 
