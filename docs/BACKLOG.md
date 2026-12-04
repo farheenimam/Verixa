@@ -166,9 +166,9 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | ID | Task | Lead | Support | Dep | Status |
 |---|---|---|---|---|---|
 | T-071 | Report Agent: root cause with log citations | Farheen | | T-070, T-026 | DONE |
-| T-072 | Ticket schema and draft | Farheen | Arisha | T-071 | DONE |
-| T-073 | Jira filing via integration + fallback interface | Arisha | Farheen | T-015 | DONE |
-| T-074 | Ticket approval: backend and UI (gate 3) | Arisha | Farheen | T-072 | DONE |
+| T-072 | Ticket schema and draft | Farheen | Arisha | T-071 | IN REVIEW |
+| T-073 | Jira filing via integration + fallback interface | Arisha | Farheen | T-015 | IN REVIEW |
+| T-074 | Ticket approval: backend and UI (gate 3) | Arisha | Farheen | T-072 | IN REVIEW |
 | T-075 | Report Agent eval set | Farheen | Arisha | T-071 | TODO |
 | T-076 | Redaction hardening from the attack test: YAML, CLI and mysql -p passwords, Slack and Discord webhook URLs, URL-encoded keys, zero-width and - tricks, '@' inside a URL password, card numbers (Farheen's prompt, 2026-11-22) | Farheen | Arisha | T-070 | DONE |
 
