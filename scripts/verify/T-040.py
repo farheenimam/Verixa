@@ -35,6 +35,13 @@ def unit(*mods: str) -> tuple[bool, str, int]:
     return r.returncode == 0, r.stderr[-800:], int(ran.group(1)) if ran else 0
 
 
+# the database rows below go to a throwaway SQLite file, never the database in .env (set before backend is imported)
+import tempfile  # noqa: E402
+_DB = os.path.join(tempfile.gettempdir(), "verixa-verify-t040.db")
+if os.path.exists(_DB):
+    os.remove(_DB)
+os.environ["DATABASE_URL"] = "sqlite:///" + _DB.replace("\\", "/")
+
 ok, out, n = unit("tests.test_test_selection")
 check(f"selection on both staging apps' real specs: High full, Low/Medium by area, unknown full, never empty ({n} tests)",
       ok and n >= 9, out)

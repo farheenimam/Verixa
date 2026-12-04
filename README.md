@@ -77,7 +77,7 @@ person says so.
 | | What Verixa does | Why you can trust it |
 |---|---|---|
 | **Risk** | Scores every pull request **High, Medium or Low** the moment GitHub delivers it | The label comes from **rules in code**, never from a model. Models can only *raise* it, never lower it |
-| **Test** | Runs your Playwright UI tests and Postman API tests on staging when you press **Run Now** | Nothing runs without the press. Staging on another commit gives **deployment pending**, never a false failure |
+| **Test** | Runs your Playwright UI tests and Postman API tests on staging when you press **Run Now**, choosing them by risk | High risk runs the **full regression suite**; Low and Medium run the tests about what changed, and **everything** when nothing matches. Staging on another commit gives **deployment pending**, never a false failure |
 | **Classify** | Sorts every failure into **real bug** or **timeout** | Rules first, each citing its evidence line. A timeout runs **once more**: passing again is a glitch, not a bug |
 | **Explain** | Writes the likely root cause of each real bug | **Every claim cites a log line** that exists. A second model checks the claims; disagreement goes to a person |
 | **Report** | Drafts a Jira ticket for each real bug | Secrets and personal data are removed first. **Nothing is filed until you approve it** |
@@ -276,7 +276,7 @@ Playwright and Postman tests and bugs you can switch on.
 | Status | Feature |
 |---|---|
 | ✅ Live | Risk scoring, Run Now, Playwright and Postman runs, failure classification, timeout retry, evidence, root cause, ticket drafts, Jira filing |
-| 🧪 In review | Risk-based test selection: the full regression suite for High, the matching spec files for Low and Medium, everything when nothing matches (built and unit-tested; live verification pending) |
+| ✅ Live | Risk-based test selection: the full regression suite for High, only the matching spec files for Low and Medium, everything when nothing matches |
 | 🔜 Next | Coverage gaps: draft the missing tests, approved by a person before they run |
 | 🔜 Next | Accuracy eval sets for every agent, to choose the final models from measured results |
 | 🔭 Later | QA memory (similar past failures), suggested fixes, regression comparison across pull requests |

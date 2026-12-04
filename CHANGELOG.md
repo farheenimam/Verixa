@@ -2,7 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
-- 2026-12-05 T-040 (in progress) Test selection: High or unscored runs the full regression suite; Low and Medium run the spec files that share an area with the change; nothing matching runs everything; the choice is shown in the run steps. Unit-tested on both staging apps; live verification pending (Kiro)
+- 2026-12-05 T-040 Test selection verified: High or unscored runs the full regression suite; Low and Medium run the spec files that share an area with the change; nothing matching runs everything; the choice is shown in the run steps. Real runs on the Demo Shop: a Low menu change ran 3 navigation tests, the same change at High ran all 7 (Kiro)
 - 2026-12-05 T-074 Gate 3 verified: API tests and a real-browser check (reject needs a reason and never files; approve files exactly that ticket and stores its Jira key; signed out is refused) (Kiro)
 - 2026-12-05 T-072 Ticket draft verified, including a live ticket from the real model whose every citation exists in the evidence; the ticket judges now see the cited log lines, not only the root cause's claims (Kiro)
 - 2026-12-05 T-073 Jira client tests (request shape, priorities, labels, every refusal); one real filing on the test project is still to be done by a person (Kiro)

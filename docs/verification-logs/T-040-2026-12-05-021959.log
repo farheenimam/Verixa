@@ -1,0 +1,16 @@
+$ C:\Users\hp\Desktop\hakcathon_kiro\Verixa\.venv\Scripts\python.exe C:\Users\hp\Desktop\hakcathon_kiro\Verixa\scripts\verify\T-040.py
+ok   selection on both staging apps' real specs: High full, Low/Medium by area, unknown full, never empty (9 tests)
+ok   the Run Now flow still passes (8 tests)
+ok   a run reads the scored risk of the tested commit, with its modules, title and test areas
+ok   negative: a pull request waiting for a person, or another commit, counts as no label (full suite)
+     Low: Low risk: 1 of 2 spec files match the change: navigation.spec.ts (navigation) -> ran 3 test(s) in ['navigation.spec.ts'], 3 passed
+ok   real run, Low: ran ['navigation.spec.ts'] (3 tests), all passing on the clean shop
+     High: High risk: the full regression suite (2 spec files) -> ran 7 test(s) in ['checkout.spec.ts', 'navigation.spec.ts'], 7 passed
+ok   real run, High: ran ['checkout.spec.ts', 'navigation.spec.ts'] (7 tests), all passing on the clean shop
+ok   ruff is clean
+ok   mypy is clean
+
+PASS: 0 failed
+
+
+exit code: 0
