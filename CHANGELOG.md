@@ -1,7 +1,8 @@
-﻿# Changelog
+# Changelog
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-05 Rate limits: a model the provider rate-limits is asked again after the wait it names (h/m/s/ms, up to 20 s, twice) instead of failing; the Report chain's dead fallback (OpenRouter deepseek-v4, 'not a valid model ID') replaced by groq gpt-oss-20b. Found in a real Run Now on Demo Shop PR #2: 4 real bugs found and 2 filed to Jira (DEV-5, DEV-7), the other 2 sent to review by a Groq rate limit (Kiro)
 - 2026-12-05 T-040 Test selection verified: High or unscored runs the full regression suite; Low and Medium run the spec files that share an area with the change; nothing matching runs everything; the choice is shown in the run steps. Real runs on the Demo Shop: a Low menu change ran 3 navigation tests, the same change at High ran all 7 (Kiro)
 - 2026-12-05 T-074 Gate 3 verified: API tests and a real-browser check (reject needs a reason and never files; approve files exactly that ticket and stores its Jira key; signed out is refused) (Kiro)
 - 2026-12-05 T-072 Ticket draft verified, including a live ticket from the real model whose every citation exists in the evidence; the ticket judges now see the cited log lines, not only the root cause's claims (Kiro)

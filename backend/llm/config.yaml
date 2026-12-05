@@ -30,9 +30,11 @@ chains:
     - openrouter/deepseek/deepseek-v4
     - gemini/gemini-3.5-flash
   # root cause and ticket (T-071; MODELS.md Report row). GLM 5.2 left out until its OpenRouter name is checked.
+  # deepseek-v4 was dropped here on 2026-12-05: OpenRouter answers "not a valid model ID", so the chain had no working
+  # fallback and a Groq rate limit sent real bugs to human review. gpt-oss-20b has its own Groq rate limit.
   report:
     - groq/openai/gpt-oss-120b
-    - openrouter/deepseek/deepseek-v4
+    - groq/openai/gpt-oss-20b
     - gemini/gemini-3.5-flash
   # Jira ticket draft from an approved root cause (T-072). Same strong models as report: the text goes to developers.
   ticket:
