@@ -1,0 +1,12 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-086.py
+ok   tests.test_workflow: 8 tests pass
+ok   frontend type-checks and builds (tsc && vite build)
+     2 passed (48.1s)
+ok   browser: Agent Workflow from recorded stages, reload, reduced motion (agents.spec.ts)
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+PASS: 0 failed
+
+
+exit code: 0

@@ -3,7 +3,7 @@ import Reveal from './Reveal';
 const FEATURES = [
   {
     title: 'Automated PR testing',
-    text: 'Every pull request triggers a full test pass automatically. No pipelines to babysit, no waiting on CI.',
+    text: 'Every pull request gets a risk score, and the tests that matter are picked for it. Press Run Now and they run on staging.',
     icon: <><path d="M9 3v5.586a1 1 0 01-.293.707l-4.414 4.414A2 2 0 003 15.121V19a2 2 0 002 2h14a2 2 0 002-2v-3.879a2 2 0 00-1.293-1.414L15.293 9.293A1 1 0 0115 8.586V3" /><path d="M8 3h8M6 15h12" /></>,
   },
   {
@@ -13,7 +13,7 @@ const FEATURES = [
   },
   {
     title: 'Auto-drafted tickets',
-    text: 'Bugs get filed in Jira with repro steps and context attached, ready for triage instead of another thing on your plate.',
+    text: 'Each real bug gets a Jira ticket draft that cites its evidence. Approve it and it is filed, ready for triage.',
     icon: <><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" /></>,
   },
   {
@@ -36,7 +36,7 @@ const FEATURES = [
 const STEPS = [
   { title: 'Connect', text: 'Sign in with GitHub, approve Jira, and pick the repository Verixa should watch.' },
   { title: 'Add your tests', text: 'Drop in Playwright specs and a Postman collection. Every file is checked first.' },
-  { title: 'Get a verdict', text: 'Each pull request is tested and investigated, with bugs filed before anyone merges.' },
+  { title: 'Get a verdict', text: 'Start the run, see what broke and why, and approve the bug tickets before anyone merges.' },
 ];
 
 function Heading({ eyebrow, title, text }: { eyebrow: string; title: string; text: string }) {
@@ -73,7 +73,7 @@ export default function Features() {
                  text="Most teams are set up in a few minutes. There is nothing to install in your pipeline." />
         <ol className="steps">
           {STEPS.map((s, i) => (
-            <Reveal key={s.title} delay={i as 0 | 1 | 2} className="step">
+            <Reveal as="li" key={s.title} delay={i as 0 | 1 | 2} className="step">
               <span className="step-num">0{i + 1}</span>
               <h3>{s.title}</h3>
               <p>{s.text}</p>

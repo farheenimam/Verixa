@@ -15,6 +15,10 @@ SECRET_WARNING = "Possible API key or token found. Move secrets to environment v
 # Run code from text, so an uploaded test could do anything on the machine running it. A check on the text cannot catch
 # every disguise, so the test runner still has to run uploads in a sandbox.
 FORBIDDEN_RE = re.compile(r"child_process|worker_threads|process\.(?:binding|dlopen)|(?<![\w$.])eval\s*\(|\bnew\s+Function\s*\(")
+# T-054: each spec runs on its own, so a file or package it imports is not there and none of its tests could start.
+# Types are removed before running, so "import type" is fine. The same rule lives in frontend/src/dashboard/validation.ts.
+NEEDS_RE = re.compile(r"""^[ \t]*(?:import|export)\b(?!\s+type\b)(?:[^;'"]*?\bfrom)?\s*['"]([^'"\n]+)['"]|\brequire\s*\(\s*['"]([^'"\n]+)['"]""", re.M)
+AVAILABLE_RE = re.compile(r"@playwright/test|node:.+|assert|buffer|crypto|events|fs|fs/promises|http|https|net|os|path|querystring|stream|timers|timers/promises|url|util|zlib")
 # These read local files or run code instead of calling an API.
 BAD_URL_RE = re.compile(r"^\s*(javascript|vbscript|data|file|ftp)\s*:", re.I)
 
@@ -139,6 +143,9 @@ def analyse_spec(text: str) -> dict:
         errors.append("Missing import from '@playwright/test'")
     if forbidden := FORBIDDEN_RE.search(clean):
         errors.append(f"Uses {forbidden.group().rstrip(' (')}, which is not allowed in uploaded tests")
+    needs = [name for m in NEEDS_RE.finditer(clean) if not AVAILABLE_RE.fullmatch(name := m.group(1) or m.group(2))]
+    if needs:
+        errors.append(f'Imports "{needs[0]}", which is not uploaded with it. Each spec runs on its own: put that code in this file')
     if not balanced:
         errors.append("File looks incomplete. A bracket or quote is not closed")
     tests, line, counted_to = [], 1, 0

@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime, timezone
+from pathlib import Path
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text, UniqueConstraint, create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
@@ -7,6 +8,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 from .settings import settings
 
 engine = create_engine(settings.database_url, pool_pre_ping=True)
+if engine.dialect.name == "sqlite" and engine.url.database not in (None, "", ":memory:"):
+    Path(engine.url.database or "").parent.mkdir(parents=True, exist_ok=True)  # SQLite does not make the folder itself
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 
@@ -50,6 +53,14 @@ class RecoveryCode(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     code_hash: Mapped[str] = mapped_column(String(200))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class GuideSeen(Base):
+    """A page whose guide this account has already seen, so it is not shown there again on its own (T-077)."""
+    __tablename__ = "guides_seen"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    page: Mapped[str] = mapped_column(String(20), primary_key=True)
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class PasswordReset(Base):

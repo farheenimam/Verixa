@@ -22,7 +22,8 @@ def _moved(r: TestResult, prefix: str) -> TestResult:
     """The retry's result with its evidence paths made relative to the first run's folder."""
     return r.model_copy(update={"screenshots": [f"{prefix}/{s}" for s in r.screenshots],
                                 "trace": f"{prefix}/{r.trace}" if r.trace else None,
-                                "log": f"{prefix}/{r.log}" if r.log else None})
+                                "log": f"{prefix}/{r.log}" if r.log else None,
+                                "network": f"{prefix}/{r.network}" if r.network else None})
 
 
 async def retry_timeouts(run: PlaywrightRun, specs: dict[str, str], **kwargs: Any) -> PlaywrightRun:

@@ -1,0 +1,597 @@
+{
+ "info": {
+  "name": "Fernway API",
+  "description": "Staging API checks for Fernway, the startup demo store (T-087). Set baseUrl to the staging address. Every run signs up a new shopper, so runs never share a cart. SHOP_BUGS on the server switches on known bugs.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "variable": [
+  {
+   "key": "baseUrl",
+   "value": "http://localhost:8040"
+  },
+  {
+   "key": "demoEmail",
+   "value": "demo@fernway.test"
+  },
+  {
+   "key": "token",
+   "value": ""
+  }
+ ],
+ "item": [
+  {
+   "name": "Health",
+   "item": [
+    {
+     "name": "Health check",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/health"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('reports ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Deployed version",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/version"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('is Fernway on staging', () => { const v = pm.response.json(); pm.expect(v.app).to.eql('fernway'); pm.expect(v.environment).to.eql('staging'); });",
+         "pm.test('names the commit', () => pm.expect(pm.response.json().commit).to.be.a('string'));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Catalog",
+   "item": [
+    {
+     "name": "Categories",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/categories"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('four categories', () => pm.expect(pm.response.json()).to.have.lengthOf(4));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "First page of products",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/products?per_page=6"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('twelve products on two pages of six', () => { const p = pm.response.json(); pm.expect(p.total).to.eql(12); pm.expect(p.pages).to.eql(2); pm.expect(p.items).to.have.lengthOf(6); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Search ignores case",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/products?q=HALO"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('finds the Halo Desk Lamp', () => pm.expect(pm.response.json().items.map(i => i.slug)).to.include('halo-desk-lamp'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Sort by price, low to high",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/products?sort=price_asc&per_page=50"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('cheapest first', () => { const prices = pm.response.json().items.map(i => i.price); pm.expect(prices).to.eql([...prices].sort((a, b) => a - b)); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "An unknown sort is refused",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/products?sort=cheapest"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 422', () => pm.response.to.have.status(422));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Product with reviews",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/products/studio-headphones"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('has its reviews', () => pm.expect(pm.response.json().reviews.length).to.be.at.least(2));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "A product that does not exist",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/products/no-such-thing"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', () => pm.response.to.have.status(404));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Account",
+   "item": [
+    {
+     "name": "Sign up a new shopper",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/auth/signup",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"name\": \"API Shopper\", \"email\": \"shopper{{$timestamp}}{{$randomInt}}@example.com\", \"password\": \"shopper2026\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));",
+         "pm.test('returns a token', () => pm.expect(pm.response.json().token).to.be.a('string'));",
+         "pm.collectionVariables.set('token', pm.response.json().token);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "A password without a number is refused",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/auth/signup",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"name\": \"Weak\", \"email\": \"weak{{$timestamp}}{{$randomInt}}@example.com\", \"password\": \"nonumbers\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 422', () => pm.response.to.have.status(422));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Log in with a wrong password",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/auth/login",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"{{demoEmail}}\", \"password\": \"wrong\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 401', () => pm.response.to.have.status(401));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Who am I",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/me",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ]
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('a new shopper on the free plan', () => { const me = pm.response.json(); pm.expect(me.plan).to.eql('free'); pm.expect(me.orders).to.eql(0); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "The cart without signing in",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/cart"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 401', () => pm.response.to.have.status(401));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Cart and checkout",
+   "item": [
+    {
+     "name": "Add two desk mats",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"slug\": \"felt-desk-mat\", \"quantity\": 2}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('the total counts the quantity', () => pm.expect(pm.response.json().total).to.eql(58));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Add more than is in stock",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"slug\": \"usb-desk-microphone\", \"quantity\": 10}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 409', () => pm.response.to.have.status(409));",
+         "pm.test('says how many are left', () => pm.expect(pm.response.json().error).to.eql('Only 3 left in stock'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "A body that is not a JSON object",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "[1]"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 400', () => pm.response.to.have.status(400));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Apply WELCOME10",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/coupon",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"code\": \"welcome10\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('10% off once', () => { const c = pm.response.json(); pm.expect(c.discount).to.eql(5.8); pm.expect(c.total).to.eql(52.2); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Check out with a bad postal code",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/checkout",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"address\": {\"full_name\": \"Sana Tester\", \"line1\": \"7 Garden Street\", \"city\": \"Karachi\", \"postal_code\": \"!!\", \"country\": \"PK\"}, \"shipping\": \"standard\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 422', () => pm.response.to.have.status(422));",
+         "pm.test('names the field', () => pm.expect(pm.response.json().error).to.eql('Enter a valid postal code'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Check out",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/checkout",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"address\": {\"full_name\": \"Sana Tester\", \"line1\": \"7 Garden Street\", \"city\": \"Karachi\", \"postal_code\": \"54000\", \"country\": \"PK\"}, \"shipping\": \"standard\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));",
+         "pm.test('an order with shipping and 8% tax', () => { const o = pm.response.json(); pm.expect(o.id).to.match(/^FW-\\d+$/); pm.expect(o.shipping).to.eql(5.99); pm.expect(o.tax).to.eql(4.18); pm.expect(o.total).to.eql(62.37); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Orders list the new order",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/orders",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ]
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('one order', () => pm.expect(pm.response.json()).to.have.lengthOf(1));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Choose the Pro plan",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/subscribe",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"plan\": \"pro\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('plan is pro', () => pm.expect(pm.response.json().plan).to.eql('pro'));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

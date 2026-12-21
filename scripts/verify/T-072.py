@@ -1,110 +1,78 @@
-"""T-072 Ticket schema and draft (KIRO.md "Every claim in a ticket cites a log line or artifact"; TESTING.md D5).
+"""T-072 Ticket schema and draft (agents/ticket.py, backend/ticket_service.py, /api/tickets, migration 0009 tickets).
 
-Asserts (offline, models faked):
-  1. tests/test_ticket_agent.py: the strict schema (summary, description, severity, labels), retry with feedback (cap
-     3, D-005), a split or unavailable judgment goes to a person with the draft kept, no model answering goes to a
-     person, every task the report flow asks has a model chain; the data cannot close its prompt block.
-  2. tests/test_ticket_service.py DraftAllTests: after a run, each real_bug gets a ticket draft row, an uncertain root
-     cause or a failure still gets a row for a person, a run with no real bug gets none.
-  3. Secrets: a key planted in the root cause and the bundle never reaches the ticket prompt.
-  4. Negative: only real bugs get a draft; a timeout, a deployment_pending and a passing test get none.
-Asserts (live, the report and ticket chains + their judgment calls, free tier):
-  5. For a cart-total bug bundle, the Report Agent's root cause becomes a schema-valid ticket whose description cites
-     only references that exist in the bundle and names the wrong total.
-  6. ruff and mypy are clean. Nothing here writes to Neon.
+Asserts:
+  1. tests/test_tickets.py: evidence-only claims each cite their own line and invent no root cause; an approved root
+     cause is used, an unconfirmed one is used and flagged for the reviewer; severity from 5xx, page crashes and the
+     risk label; failed requests, page errors and assertions become cited claims; the raw trace is linked, never
+     attached; API bugs get request steps; one draft per real bug, redrafts replace drafts and keep decided tickets;
+     the API is per account. Negatives: a claim citing a line the evidence lacks is refused; secrets are hidden in
+     every field; non-bugs get no ticket; a bundle with no lines makes no ticket; another account gets 404.
+  2. Live, real runner: the Demo Shop with its cart_total bug on a free port, its own checkout spec run by Verixa's
+     Playwright runner, saved, bundled, and drafted (no provider key here, so evidence only): one ticket for the cart
+     total bug, every claim cites a line that exists, the expected and actual totals are stated, nothing secret leaks.
+     Uses a throwaway SQLite file, never the database in .env.
+  3. Run Now, bundle and Report Agent tests still pass; migration 0009 follows 0008; ruff and mypy are clean.
 """
-import asyncio, os, re, subprocess, sys
+import asyncio
+import os
+import subprocess
+import tempfile
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-for _p in (".venv/Scripts/python.exe", ".venv/bin/python"):  # run.py uses the system python; the app needs .venv
-    _venv = os.path.join(ROOT, _p)
-    if os.path.exists(_venv) and os.path.normcase(os.path.abspath(sys.executable)) != os.path.normcase(_venv):
-        sys.exit(subprocess.run([_venv, os.path.abspath(__file__)]).returncode)
-sys.path.insert(0, ROOT)
-os.chdir(ROOT)
-os.environ.update({"AGENT_TRACE_CONSOLE": "0"})
-fails: list[str] = []
+import _verify_common as v
 
+v.unit("tests.test_tickets", at_least=17)
+v.unit("tests.test_run_now", "tests.test_evidence_bundle", "tests.test_report_agent", at_least=20,
+       label="Run Now, bundle and Report Agent tests still pass")
 
-def check(name: str, ok: bool, detail: str = "") -> None:
-    print(("ok   " if ok else "FAIL ") + name + (f" - {detail}" if detail and not ok else ""))
-    if not ok:
-        fails.append(name)
+db = os.path.join(tempfile.mkdtemp(), "t072.db").replace("\\", "/")
+os.environ["DATABASE_URL"] = f"sqlite:///{db}"
+for k in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "REPORT_MODELS", "JUDGMENT_CHECK"):
+    os.environ[k] = ""
+import backend  # noqa: E402,F401
+from backend import evidence_bundle, run_store, ticket_service  # noqa: E402
+from backend.agent_db import init_agent_db  # noqa: E402
+from backend.db import Project, SessionLocal, User, init_db  # noqa: E402
+from backend.failure_classifier import classify_run  # noqa: E402
+from backend.playwright_runner import run_playwright  # noqa: E402
 
+init_db()
+init_agent_db()
+with SessionLocal() as s:
+    u = User(email="t072@example.com", name="T072")
+    s.add(u)
+    s.flush()
+    p = Project(user_id=u.id, repo="demo/shop", jira_key="QA", jira_name="QA")
+    s.add(p)
+    s.commit()
+    project_id = p.id
+spec = {"checkout.spec.ts": (v.ROOT / "staging/tests/playwright/checkout.spec.ts").read_text(encoding="utf-8")}
+with v.DemoShop("cart_total") as staging:
+    run = run_playwright(spec, staging, run_id=f"verify-t072-{os.getpid()}-{int(__import__('time').time())}")
+run = asyncio.run(classify_run(run))
+bugs = [t for t in run.tests if t.classification and t.classification.value == "real_bug"]
+print(f"     runner: {run.status.value}, {len(run.tests)} tests, {len(bugs)} real bug(s): {[t.title for t in bugs]}")
+run_store.save_run(run, project_id=project_id, repo="demo/shop", pr_number=1, head_sha="b" * 40)
+evidence_bundle.write_bundles(run.run_id)
+rows = asyncio.run(ticket_service.draft_run(run.run_id))
+v.check("live: one ticket per real bug, the cart total bug among them",
+        len(rows) == len(bugs) >= 1 and any("total" in r.title.lower() for r in rows), str([r.title for r in rows]))
+if rows:
+    import json
+    t = json.loads(next(r for r in rows if "total" in r.title.lower()).draft)
+    refs = {e["ref"] for e in t["evidence"]}
+    print(f"     ticket: {t['title']} | {t['severity']} | {t['basis']} | claims {len(t['claims'])}")
+    v.check("live: every claim cites a line that exists in the evidence",
+            all(c["cites"] and set(c["cites"]) <= refs for c in t["claims"]))
+    v.check("live: the expected and actual totals are stated", bool(t["expected"] and t["actual"]) and
+            t["expected"] != t["actual"], f"{t['expected']} / {t['actual']}")
+    v.check("live: drafted from the evidence only (no provider key here), with a note for the reviewer",
+            t["basis"] == "evidence_only" and t["review_notes"])
+    v.check("live: the state is draft: nothing is filed before gate 3", all(r.state == "draft" and not r.jira_key for r in rows))
 
-def unit(*mods: str) -> tuple[bool, str, int]:
-    r = subprocess.run([sys.executable, "-m", "unittest", *mods], cwd=ROOT, capture_output=True, text=True, timeout=900)
-    ran = re.search(r"Ran (\d+) tests?\b", r.stderr)
-    return r.returncode == 0, r.stderr[-800:], int(ran.group(1)) if ran else 0
-
-
-ok, out, n = unit("tests.test_ticket_agent")
-check(f"ticket agent: schema, retry cap 3, split/unavailable -> person, model chains, closed prompt block ({n} tests)",
-      ok and n >= 28, out)
-ok, out, n = unit("tests.test_ticket_service.DraftAllTests")
-check(f"after a run each real bug gets a draft row; uncertain or failed -> a row for a person ({n} tests)", ok and n >= 5, out)
-
-import backend  # noqa: E402,F401  (loads .env, as the app does)
-from agents.report import root_cause  # noqa: E402
-from agents.ticket import Status, TicketDraft, draft_ticket, user_prompt  # noqa: E402
-
-KEY = "gsk_" + "Vf9QeR2mXk7LpT4sWz8NcB1yHd6JuA3oGi5Ke0Mn"
-BUNDLE = {
-    "run_id": "verify-t072", "kind": "playwright", "repo": "demo/shop", "pr_number": None, "test_id": "checkout.spec.ts:24",
-    "title": "the cart total counts every item and its quantity", "file": "checkout.spec.ts", "line": 24,
-    "note": "rule assertion: Error: expect(locator).toHaveText(expected) failed", "attempts": 1,
-    "lines": [
-        {"ref": "error:1", "source": "error", "text": "Error: expect(locator).toHaveText(expected) Expected: \"Total: $13.50\" "
-                                                      "Received: \"Total: $9.00\" at checkout.spec.ts:31"},
-        {"ref": "network:1", "source": "network", "text": "POST http://localhost:8030/api/cart -> 200 (fetch, 5 ms)"},
-        {"ref": "network:2", "source": "network", "text": "GET http://localhost:8030/api/cart -> 200 (fetch, 3 ms) body: "
-                                                          "{\"items\":[{\"sku\":\"notebook\",\"price\":4.5,\"qty\":2},"
-                                                          "{\"sku\":\"pens\",\"price\":4.5,\"qty\":1}],\"total\":9.0}"},
-        {"ref": "console:1", "source": "console", "text": f"debug: cart service token {KEY}"},
-    ],
-    "artifacts": [{"ref": "screenshot:1", "kind": "screenshot", "path": "t24/cart.png", "redacted": False}],
-    "secrets_hidden": 0, "trimmed": False,
-}
-
-planted = {"summary": "The cart total is wrong", "hypothesis": f"The service with token {KEY} drops quantities.",
-           "claims": [{"text": f"key {KEY} was used", "cites": ["console:1"]}], "confidence": "medium"}
-prompt = user_prompt(planted, BUNDLE, "High")
-check("secrets: a key planted in the root cause and the bundle never reaches the ticket prompt", KEY not in prompt)
-check("the prompt carries the claims with their citations", "[console:1]" in prompt)
-
-# Negative: only real bugs reach the Report and Ticket Agents (the bundler, T-064, is the gate)
-ok, out, n = unit("tests.test_evidence_bundle.Bundles.test_only_real_bugs_reach_the_report_agent")
-check("negative: a timeout, deployment_pending, passing or unclassified test gets no bundle, so no ticket", ok and n == 1, out)
-
-report = asyncio.run(root_cause(BUNDLE))
-rc = report.root_cause
-print(f"     live report: {report.status.value} after {report.attempts} attempt(s), model {report.model}")
-check("live: the Report Agent returned a root cause to draft from", rc is not None, "; ".join(report.errors))
-if rc:
-    t = asyncio.run(draft_ticket(rc.model_dump(), BUNDLE, "High"))
-    d = t.draft
-    print(f"     live ticket: {t.status.value} after {t.attempts} attempt(s), model {t.model}" +
-          (f" - {d.summary}" if d else f" - {t.errors}"))
-    check("live: a schema-valid ticket draft came back, approved or kept for a person", isinstance(d, TicketDraft),
-          "; ".join(t.errors))
-    if d:
-        refs = {"error:1", "network:1", "network:2", "console:1", "screenshot:1"}
-        cited = set(re.findall(r"\b[a-z_]{1,20}:\d{1,3}\b", d.description)) - {"spec.ts:24", "spec.ts:31"}
-        cited = {c for c in cited if c.split(":")[0] in {"error", "network", "console", "screenshot", "trace", "page_error"}}
-        check("live: the description cites at least one log line", bool(cited), d.description[:300])
-        check("live: every reference the description cites exists in the bundle", cited <= refs, str(cited - refs))
-        text = (d.summary + " " + d.description).lower()
-        check("live: the ticket is about the wrong cart total", "total" in text and ("9" in text or "13.5" in text
-                                                                                  or "quantit" in text), text[:300])
-        check("live: the secret is not in the ticket", KEY not in d.summary + d.description)
-        check("live: approved, or kept for a person by the judges (never silently filed)",
-              t.status == Status.approved or bool(t.errors), "; ".join(t.errors))
-
-r2 = subprocess.run([sys.executable, "-m", "ruff", "check", "."], cwd=ROOT, capture_output=True, text=True, timeout=300)
-check("ruff is clean", r2.returncode == 0, (r2.stdout + r2.stderr)[-400:])
-r2 = subprocess.run([sys.executable, "-m", "mypy", "agents/ticket.py", "backend/ticket_service.py"], cwd=ROOT,
-                    capture_output=True, text=True, timeout=600)
-check("mypy is clean on the ticket files", r2.returncode == 0, r2.stdout[-300:])
-
-print(f"\n{'PASS' if not fails else 'FAIL'}: {len(fails)} failed" + (f" ({', '.join(fails)})" if fails else ""))
-sys.exit(1 if fails else 0)
+heads = subprocess.run([v.PY, "-m", "alembic", "history"], cwd=v.ROOT, capture_output=True, text=True, timeout=120)
+v.check("migration 0009 follows 0008", "0008 -> 0009" in heads.stdout, heads.stdout + heads.stderr[-300:])
+v.lint(["agents/ticket.py", "backend/ticket_service.py", "backend/tickets_api.py", "backend/agent_db.py",
+        "backend/test_service.py", "backend/main.py", "tests/test_tickets.py", "scripts/verify/T-072.py",
+        "backend/migrations/versions/0009_tickets_t_072.py"],
+       ["agents/ticket.py", "backend/ticket_service.py", "backend/tickets_api.py", "backend/agent_db.py", "backend/test_service.py"])
+v.done()

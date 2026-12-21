@@ -156,7 +156,7 @@
 @media (prefers-reduced-motion:reduce){.e-imp.hi,.spin,.cursor,.step.c .b::after,.rlive .pill i.dot.busy{animation:none;}}
 
 /* T-046 Run Now (gate 1) under an analysed pull request */
-.runnow,.reanalyze{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.rdetail-in.runnow,.rdetail-in.reanalyze{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
 .runnow-status,.reanalyze-status{color:var(--muted,#667);font-size:13px;}
 
 /* T-062 Test Runs evidence: logs and screenshots inside the shared detail panel */

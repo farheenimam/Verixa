@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 export const RevealReady = createContext(false);
 
 interface Props {
-  as?: 'div' | 'h1' | 'p';
+  as?: 'div' | 'h1' | 'p' | 'li';
   delay?: 0 | 1 | 2 | 3 | 4;  // matches the .reveal[data-d] rules in landing.css
   className?: string;
   id?: string;

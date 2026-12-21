@@ -1,6 +1,8 @@
+import functools
 import json
 import logging
 import os
+import re
 import urllib.parse as up
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -8,16 +10,18 @@ from pathlib import Path
 from cryptography.fernet import InvalidToken
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from agents.trace import add_listener
 
-from . import analysis_api, analysis_service, api, auth, email_verify, live, model_calls, password_reset, profile, runs_api, twofactor
+from . import (analysis_api, analysis_service, api, auth, drafts_api, email_verify, live, model_calls, password_reset,
+               profile, runs_api, tickets_api, twofactor, workflow_api)
 from .agent_db import init_agent_db
 from .analysis_service import HANDLED_ACTIONS, analyse_pull_request, apply_check_suite
 from .db import Project, SessionLocal, get_db, init_db, now
@@ -54,11 +58,21 @@ app.add_middleware(
     https_only=HTTPS,
     max_age=60 * 60 * 24 * 14,
 )
+# Text answers (pages, scripts, styles, JSON) travel compressed; media and archives are compressed already, and a range
+# request for the intro video must get the bytes it asked for.
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6,
+                   exclude_content_types=("text/event-stream", "video/", "image/png", "image/jpeg", "image/webp",
+                                          "application/zip", "application/octet-stream"))
 MAX_BODY_BYTES = 32 * 1024 * 1024  # 50 specs at 500 KB plus a 5 MB collection, with room to spare
 
+# The browser features no page of Verixa uses are switched off for every page and anything framed in one.
+PERMISSIONS = ("camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), "
+               "magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=()")
+# Vite's content hash in a built file's name, and font files (a new version of a font gets a new name)
+HASHED = re.compile(r"(?:-[A-Za-z0-9_-]{8}\.(?:js|css)|\.woff2)$")
 # Even if a script ever got into a page, the browser refuses to run it: only script files from this site are allowed.
-CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; "
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+       "font-src 'self'; img-src 'self' data:; media-src 'self'; "
        # The live status WebSocket. Older browsers do not count ws:// and wss:// as 'self', so the address is named.
        f"connect-src 'self' {'wss' if settings.public_url.startswith('https') else 'ws'}://{up.urlsplit(settings.public_url).netloc}; "
        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
@@ -105,12 +119,21 @@ async def security_headers(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")  # nobody can frame the log in page to steal clicks
     response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("Permissions-Policy", PERMISSIONS)
+    response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+    if request.url.path not in PUBLIC_PATHS:  # the public pages hold nothing to protect, and PageSpeed's trace breaks on it
+        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
     if request.url.path != SWAGGER_PAGE:
         response.headers.setdefault("Content-Security-Policy", CSP)
     if HTTPS:
-        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     if request.url.path.startswith(("/api/", "/auth/")):
         response.headers.setdefault("Cache-Control", "no-store")  # answers about the account stay out of every cache
+    elif request.url.path.startswith("/assets/") and response.status_code in (200, 206):
+        # Vite names every built file after its content, so it can be kept for a year; the rest (logo, video, loader)
+        # keep the same name when they change, so browsers check again after a day.
+        response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable"
+                                    if HASHED.search(request.url.path) else "public, max-age=86400")
     return response
 
 
@@ -139,14 +162,82 @@ def reset_page():
     return FileResponse(FRONTEND / "auth.html", headers=NO_STORE)
 
 
+# Public pages search engines may list; the dashboard, sign in and the API are left out (robots.txt, sitemap.xml).
+PUBLIC_PAGES = [("/", "1.0", "weekly"), ("/privacy", "0.3", "yearly"), ("/terms", "0.3", "yearly")]
+PUBLIC_PATHS = {"/", "/index.html", "/privacy", "/privacy.html", "/terms", "/terms.html"}
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots():
+    base = settings.public_url.rstrip("/")
+    return PlainTextResponse("User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /webhooks/\n"
+                             f"Disallow: {auth.APP}\nDisallow: {TRACE_VIEWER_PATH}/\nDisallow: /login\nDisallow: /signup\n"
+                             "Disallow: /forgot-password\nDisallow: /reset-password\nDisallow: /verify-email\n\n"
+                             f"Sitemap: {base}/sitemap.xml\n", headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap():
+    base = settings.public_url.rstrip("/")
+    urls = "".join(f"<url><loc>{base}{path}</loc><changefreq>{freq}</changefreq><priority>{prio}</priority></url>"
+                   for path, prio, freq in PUBLIC_PAGES)
+    return Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                    f"{urls}</urlset>\n", media_type="application/xml", headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/llms.txt", include_in_schema=False)
+def llms():
+    """A plain summary of Verixa for AI assistants (llmstxt.org)."""
+    file = FRONTEND / "llms.txt"
+    if not file.exists():
+        raise HTTPException(404, "Not Found")
+    return PlainTextResponse(file.read_text(encoding="utf-8").replace("__PUBLIC_URL__", settings.public_url.rstrip("/")),
+                             headers={"Cache-Control": "public, max-age=86400"})
+
+
+PUBLIC_PAGE_HEADERS = {"Cache-Control": "no-cache"}  # always checked again, so a new build is seen at once
+# Small stylesheets every public page needs before its first paint: put in the page itself, one round trip fewer each
+INLINE_CSS = {"/assets/loader.css": "/assets/", "/assets/fonts/fonts.css": "/assets/fonts/"}
+
+
+@functools.lru_cache(maxsize=8)
+def _public_html(name: str, mtime: float) -> str:
+    html = (FRONTEND / name).read_text(encoding="utf-8").replace("__PUBLIC_URL__", settings.public_url.rstrip("/"))
+    for href, base in INLINE_CSS.items():
+        tag = f'<link rel="stylesheet" href="{href}">'
+        css_file = FRONTEND / href.lstrip("/")
+        if tag in html and css_file.exists():
+            css = re.sub(r"url\((?!['\"]?(?:/|data:|https?:))['\"]?([^)'\"]+)['\"]?\)", rf"url({base}\1)",
+                         css_file.read_text(encoding="utf-8"))
+            html = html.replace(tag, f"<style>{css.replace('</', '<\\/')}</style>")
+    return html
+
+
+def public_page(name: str) -> Response:
+    """A public page with this server's own address in its canonical link, social cards and structured data."""
+    try:
+        mtime = (FRONTEND / name).stat().st_mtime
+    except FileNotFoundError:
+        raise HTTPException(404, "Not Found") from None
+    return Response(_public_html(name, mtime), media_type="text/html", headers=PUBLIC_PAGE_HEADERS)
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/index.html", include_in_schema=False)
+def landing_page():
+    return public_page("index.html")
+
+
 @app.get("/privacy")
+@app.get("/privacy.html", include_in_schema=False)
 def privacy_page():
-    return FileResponse(FRONTEND / "privacy.html")
+    return public_page("privacy.html")
 
 
 @app.get("/terms")
+@app.get("/terms.html", include_in_schema=False)
 def terms_page():
-    return FileResponse(FRONTEND / "terms.html")
+    return public_page("terms.html")
 
 
 @app.get(auth.APP)
@@ -163,7 +254,9 @@ def auth_file():
 app.include_router(api.router)
 app.include_router(analysis_api.router)
 app.include_router(runs_api.router)
-app.include_router(runs_api.tickets_router)
+app.include_router(drafts_api.router)
+app.include_router(tickets_api.router)
+app.include_router(workflow_api.router)
 
 
 @app.get("/health", response_model=None)  # the union return type is for mypy; FastAPI must not build a model from it

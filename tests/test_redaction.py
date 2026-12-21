@@ -87,17 +87,24 @@ class KnownFormats(unittest.TestCase):
 
     def test_long_runs_do_not_slow_redaction_down(self):
         # minified code, base64 and dotted names in a 1 MB log: each pattern must stay linear (the review measured 3 s
-        # for 4 KB with the old forms). Kiro raised the wall to 4.0 s: Windows CI runs are ~2x slower than Linux.
-        import sys
-        limit = 6.0 if sys.platform == "win32" else 2.0
+        # for 4 KB with the old forms).
         for chunk in ("a.", "a-", "a.a@", "+1 ", "x=", "password.", "?key=1",
                       # T-076 patterns: config lines, URL passwords with @, mysql -p, cards, webhooks, escapes
                       "password: a1", "http://a:a@", "a@", "mysql -p ", "4 ", "4111", "--password=", "\\u002d", "%5F",
                       "hooks.slack.com/services/", "\u200b"):
-            text = (chunk * (1_000_000 // len(chunk) + 1))[:1_000_000]  # 1 MB whatever the chunk length
-            began = time.perf_counter()
-            redact(text)
-            self.assertLess(time.perf_counter() - began, limit, chunk)
+            # linear means 4x the text takes about 4x the time (noise allowed up to 12x); a backtracking pattern takes
+            # 16x or more. The ratio holds on a slow machine too, and the absolute cap still catches anything pathological
+            def timed(size: int) -> float:
+                text = (chunk * (size // len(chunk) + 1))[:size]  # the size whatever the chunk length
+                best = float("inf")
+                for _ in range(2):  # best of two, so one pause of a busy machine does not count
+                    began = time.perf_counter()
+                    redact(text)
+                    best = min(best, time.perf_counter() - began)
+                return best
+            small, large = timed(250_000), timed(1_000_000)
+            self.assertLess(large, 10.0, chunk)
+            self.assertLess(large, max(small, 0.05) * 12, chunk)
 
 
 class AttackTest(unittest.TestCase):

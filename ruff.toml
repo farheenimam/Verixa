@@ -1,6 +1,6 @@
 target-version = "py312"
 line-length = 120
-extend-exclude = ["frontend", "tests/e2e/node_modules", ".claude"]  # .claude holds the protected hooks
+extend-exclude = ["frontend", "tests/e2e/node_modules", ".kiro"]  # .kiro holds the protected hooks
 
 [lint]
 # Default rules (pyflakes + pycodestyle errors). The house style puts short statements and imports on one line and

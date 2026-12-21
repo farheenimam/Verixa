@@ -22,7 +22,7 @@ explains each real bug with cited evidence, and drafts a Jira ticket that a pers
 
 <div align="center">
 
-<video src="https://github.com/farheenimam/Verixa/raw/Kiro/docs/media/verixa-pitch.mp4" controls width="760"></video>
+<video src="https://github.com/farheenimam/Verixa/raw/main/docs/media/verixa-pitch.mp4" controls width="760"></video>
 
 **[▶ Watch the Verixa pitch video](docs/media/verixa-pitch.mp4)**
 
@@ -107,9 +107,9 @@ goes back with the problem as feedback, at most 3 times, then to a person. A cla
 model runs: both yes passes, both no retries, a split goes to a person. A check that could not run never passes
 silently.
 
-**Human gates.** Run Now (tests run only after a press) and ticket approval (nothing reaches Jira until you approve
-it) are live. Each press is recorded with who pressed it and for which commit. A third gate, approving tests the agent
-drafts for coverage gaps, is next on the [roadmap](#-roadmap).
+**Human gates.** Three are live: Run Now (tests run only after a press), approving the tests the agent drafts for
+coverage gaps (nothing joins the Test Library without it), and ticket approval (nothing reaches Jira until you approve
+it). Each decision is recorded with who made it and for which commit.
 
 ---
 
@@ -121,7 +121,9 @@ drafts for coverage gaps, is next on the [roadmap](#-roadmap).
 | **Live runs and logs** | Each agent step as it happens, the rule checks, and the Manager's decision |
 | **Dependency graph** | The changed files, their risk, and the imports between them |
 | **Test Runs** | Each Run Now press: results, screenshots, console and network logs (secrets hidden), Playwright traces |
-| **Jira Sync** | Ticket drafts with their cited claims, waiting for you to approve and file, or reject |
+| **Test Runs → Drafted tests** | Tests the agent drafted for areas no test covers, waiting for you to approve or reject |
+| **Test Runs → Tickets** | Ticket drafts with their cited claims, waiting for you to approve and file, or reject |
+| **Agent Workflow** | The pipeline of each pull request, drawn from the recorded agent events |
 | **Test Library** | Upload Playwright specs and Postman collections, checked and previewed before anything is saved |
 
 ---
@@ -255,7 +257,7 @@ Playwright and Postman tests and bugs you can switch on.
 3. Open a pull request on the Demo Shop. It appears in **Risk Analysis** with its risk and the reasons.
 4. Check out the pull request's branch, start staging with `run_staging.bat`, and press **Run Now**.
 5. Switch on the known bugs (`set SHOP_BUGS=cart_total,checkout_500`) to watch Verixa catch them: each real bug gets
-   a cited root cause and a ticket draft in **Jira Sync**.
+   a cited root cause and a ticket draft under **Test Runs → Tickets**.
 
 ---
 
@@ -277,8 +279,8 @@ Playwright and Postman tests and bugs you can switch on.
 |---|---|
 | ✅ Live | Risk scoring, Run Now, Playwright and Postman runs, failure classification, timeout retry, evidence, root cause, ticket drafts, Jira filing |
 | ✅ Live | Risk-based test selection: the full regression suite for High, only the matching spec files for Low and Medium, everything when nothing matches |
-| 🔜 Next | Coverage gaps: draft the missing tests, approved by a person before they run |
-| 🔜 Next | Accuracy eval sets for every agent, to choose the final models from measured results |
+| ✅ Live | Coverage gaps: the missing tests are drafted, compiled, and approved by a person before they join the Test Library |
+| ✅ Live | Accuracy eval sets for the Analysis, Test and Report Agents |
 | 🔭 Later | QA memory (similar past failures), suggested fixes, regression comparison across pull requests |
 
 ---

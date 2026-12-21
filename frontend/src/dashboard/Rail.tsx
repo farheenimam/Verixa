@@ -3,7 +3,7 @@ import AccountMenu from './AccountMenu';
 import type { Account } from './api';
 import { icons } from './icons';
 
-export type View = 'connect' | 'library' | 'security' | 'risk' | 'tests' | 'tickets' | 'profile';
+export type View = 'connect' | 'library' | 'security' | 'risk' | 'tests' | 'agents' | 'profile';
 
 interface Props {
   view: View;
@@ -25,18 +25,14 @@ export default function Rail({ view, onView, account, unsavedChanges, onSignedOu
   return (
     <aside className="rail">
       <a className="logo" href="/" aria-label="Back to the Verixa website" data-tip="Back to website">
-        <img src="/assets/verixa-logo.png" alt="Verixa" />
+        <img src="/assets/verixa-logo.webp" width="192" height="192" alt="Verixa" />
       </a>
       <nav className="rail-nav" aria-label="Main">
         {item('risk', 'Risk Analysis', icons.pullRequests)}
         {item('tests', 'Test Runs', icons.testRuns)}
-        {item('tickets', 'Jira Sync', icons.jiraSync)}
         <span className="sep"></span>
         {item('library', 'Test Library', icons.library)}
-        <button className="ri" aria-label="Agent Logs" data-tip="Agent Logs"
-                onClick={() => { onView('risk'); window.dispatchEvent(new CustomEvent('verixa:risk-tab', { detail: 'live' })); }}>
-          {icons.agentLogs}
-        </button>
+        {item('agents', 'Agent Workflow', icons.agentLogs)}
         {item('connect', 'Integrations', icons.integrations)}
       </nav>
       <AccountMenu account={account} unsavedChanges={unsavedChanges} onIntegrations={() => onView('connect')}

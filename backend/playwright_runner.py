@@ -22,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
@@ -34,10 +35,12 @@ from .validators import validate_spec
 
 ROOT = Path(__file__).resolve().parent.parent
 NODE_MODULES = Path(os.environ.get("PLAYWRIGHT_NODE_MODULES") or ROOT / "tests" / "e2e" / "node_modules")
-EVIDENCE_ROOT = ROOT / "data" / "evidence"
+EVIDENCE_ROOT = (ROOT / (os.environ.get("EVIDENCE_DIR") or "data/evidence")).resolve()  # relative to the app's folder
 STAGING_WORDS = ("staging", "stage", "dev", "test", "qa", "preview", "sandbox", "uat")
 SAFE_ENV = ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LOCALAPPDATA", "USERPROFILE", "HOME", "PLAYWRIGHT_BROWSERS_PATH")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
+# T-054: the test itself is at fault, not the app: never a bug, and no model is asked (failure_classifier.py)
+TEST_PROBLEM = "Test problem: "
 
 
 class TestStatus(str, Enum):
@@ -165,7 +168,9 @@ const test = real.test.extend({
     page.on('framenavigated', f => { if (f === page.mainFrame()) log.navigations.push(f.url()); });
     page.on('load', () => {
       const file = testInfo.outputPath(`page-${String(++shots).padStart(2, '0')}.png`);
-      pending.push(page.screenshot({ path: file }).then(() => log.screenshots.push(file), () => {}));
+      // T-087: a page that navigates away while it is captured (a form that redirects at once) can leave a screenshot
+      // waiting for ever, and the teardown below with it, so each evidence screenshot gets its own time limit
+      pending.push(page.screenshot({ path: file, timeout: 5000 }).then(() => log.screenshots.push(file), () => {}));
     });
     page.on('console', m => {
       if (log.console_all.length < 300) log.console_all.push(`${m.type()}: ${m.text()}`);
@@ -181,7 +186,9 @@ const test = real.test.extend({
     try {
       await use(page);
     } finally {
-      while (pending.length) await Promise.allSettled(pending.splice(0));  // also what finished while waiting
+      const until = Date.now() + 10000;  // T-087: evidence never holds a finished test past 10 s
+      while (pending.length && Date.now() < until)  // also what finished while waiting
+        await Promise.race([Promise.allSettled(pending.splice(0)), new Promise(r => setTimeout(r, Math.max(0, until - Date.now())))]);
       log.url = page.url();
       const file = testInfo.outputPath('verixa-log.json');
       fs.writeFileSync(file, JSON.stringify(log, null, 1));
@@ -196,11 +203,13 @@ module.exports = { ...real, test };
 """
 
 
-def _config(out: Path, report: Path, base_url: str, headed: bool, test_timeout_ms: int) -> str:
+def _config(out: Path, report: Path, base_url: str, headed: bool, test_timeout_ms: int,
+            run_limit_s: float) -> str:
     use = {"baseURL": base_url, "browserName": "chromium", "headless": not headed, "screenshot": "on", "trace": "on",
            "launchOptions": {"slowMo": 400} if headed else {}}
     timeout = test_timeout_ms * (3 if headed else 1)  # a shown browser is slowed on purpose and opens a window first
     cfg = {"testDir": "./specs", "outputDir": str(out), "workers": 1, "retries": 0, "timeout": timeout,
+           "globalTimeout": int(run_limit_s * 1000),  # T-054: Playwright stops itself, so finished tests keep their results
            "reporter": [["json", {"outputFile": str(report)}]], "use": use}
     return "module.exports = " + json.dumps(cfg, indent=1) + ";\n"
 
@@ -235,6 +244,14 @@ def _results(report: dict[str, Any], run_dir: Path) -> list[TestResult]:
                 res = (test.get("results") or [{}])[-1]
                 status = res.get("status") or ("skipped" if test.get("status") == "skipped" else "failed")
                 err = res.get("error") or {}
+                note, expected = None, test.get("expectedStatus")
+                if expected == "failed" and status == "failed":  # T-054: test.fail() marks a bug the team already knows
+                    status, err, note = "passed", {}, "known bug: marked test.fail() and still failing, as expected"
+                elif expected == "failed" and status == "passed":
+                    status = "failed"
+                    err = {"message": TEST_PROBLEM + "marked test.fail() but it passes now. If the bug is fixed, remove the mark"}
+                elif status == "skipped" and expected not in (None, "skipped"):
+                    note = "did not run: an earlier failure or the run's time limit stopped it"
                 files = {a["name"]: a.get("path") for a in res.get("attachments", []) if a.get("path")}
                 shots = [a["path"] for a in res.get("attachments", []) if a.get("name") == "screenshot" and a.get("path")]
                 log: dict[str, Any] = {}
@@ -251,12 +268,22 @@ def _results(report: dict[str, Any], run_dir: Path) -> list[TestResult]:
                     page_errors=log.get("page_errors", []), failed_requests=log.get("failed_requests", []),
                     screenshots=[p for p in (_rel(s, run_dir) for s in log.get("screenshots", []) + shots) if p],
                     trace=_rel(files.get("trace"), run_dir), log=_rel(files.get("verixa-log"), run_dir),
-                    network=_rel(files.get("verixa-network"), run_dir)))
+                    network=_rel(files.get("verixa-network"), run_dir), note=note))
         for child in suite.get("suites", []):
             walk(child)
 
     for suite in report.get("suites", []):
         walk(suite)
+    return out
+
+
+def _broken(report: dict[str, Any], specs: Iterable[str]) -> dict[str, str]:
+    """T-054: {spec file: error} for the files Playwright could not load. One of them keeps every other file from running."""
+    out: dict[str, str] = {}
+    for err in report.get("errors") or []:
+        name = re.split(r"[\\/]", str((err.get("location") or {}).get("file", "")))[-1]
+        if name in specs:
+            out.setdefault(name, ANSI.sub("", str(err.get("message", ""))).split("\nRequire stack:")[0])
     return out
 
 
@@ -281,7 +308,7 @@ def run_playwright(specs: dict[str, str], base_url: str, *, run_id: str | None =
         return _finish(run.model_copy(update={"status": RunStatus.refused, "reason": "; ".join(problems)}), run_dir)
 
     real = NODE_MODULES / "@playwright" / "test"
-    with tempfile.TemporaryDirectory(prefix="verixa-pw-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="verixa-pw-", ignore_cleanup_errors=True) as tmp:
         work = Path(tmp)
         (work / "specs").mkdir()
         for name, text in specs.items():
@@ -291,26 +318,48 @@ def run_playwright(specs: dict[str, str], base_url: str, *, run_id: str | None =
         (shim / "package.json").write_text('{"name": "@playwright/test", "main": "index.js"}', encoding="utf-8")
         (shim / "index.js").write_text(WRAPPER % {"real": json.dumps(str(real / "index.js"))}, encoding="utf-8")
         report_path = work / "report.json"
-        (work / "playwright.config.js").write_text(_config(run_dir, report_path, base_url, headed, test_timeout_ms), encoding="utf-8")
+        (work / "playwright.config.js").write_text(_config(run_dir, report_path, base_url, headed, test_timeout_ms, timeout_s), encoding="utf-8")
 
         env = {k: os.environ[k] for k in SAFE_ENV if k in os.environ}
         node = shutil.which("node") or "node"
-        proc = subprocess.Popen([node, str(real / "cli.js"), "test", "-c", str(work / "playwright.config.js")],
-                                cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                encoding="utf-8", errors="replace", start_new_session=sys.platform != "win32")
-        try:
-            output, _ = proc.communicate(timeout=timeout_s)
-        except subprocess.TimeoutExpired:
-            _kill_tree(proc)
-            run = run.model_copy(update={"status": RunStatus.timed_out, "reason": f"stopped after {timeout_s:g} s"})
-            output = ""
-        if report_path.exists():
+        broken: dict[str, str] = {}
+        for _ in range(2):  # T-054: a second time without the files that could not be loaded
+            proc = subprocess.Popen([node, str(real / "cli.js"), "test", "-c", str(work / "playwright.config.js")],
+                                    cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                    encoding="utf-8", errors="replace", start_new_session=sys.platform != "win32")
+            try:
+                output, _ = proc.communicate(timeout=timeout_s + 30)  # Playwright stops itself at timeout_s
+            except subprocess.TimeoutExpired:
+                _kill_tree(proc)
+                run = run.model_copy(update={"status": RunStatus.timed_out, "reason": f"stopped after {timeout_s:g} s"})
+                output = ""
             try:  # the report and logs are written by code the specs can touch: bad data ends the run, not the server
-                run.tests = _results(json.loads(report_path.read_text(encoding="utf-8")), run_dir)
+                report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else None
+                if report is None:
+                    if run.status == RunStatus.completed:
+                        run = run.model_copy(update={"status": RunStatus.error, "reason": ANSI.sub("", output)[-800:] or "no report"})
+                    break
+                run.tests = _results(report, run_dir)
+                errors = [ANSI.sub("", str(e.get("message", ""))) for e in report.get("errors") or []]
+                unloaded = {} if run.tests or broken else _broken(report, specs)
             except (ValueError, TypeError, KeyError, AttributeError, ValidationError) as exc:
                 run = run.model_copy(update={"status": RunStatus.error, "reason": f"unreadable test report: {type(exc).__name__}"})
-        elif run.status == RunStatus.completed:
-            run = run.model_copy(update={"status": RunStatus.error, "reason": ANSI.sub("", output)[-800:] or "no report"})
+                break
+            if unloaded:
+                broken = unloaded
+                if len(broken) == len(specs):
+                    break
+                for name in broken:
+                    (work / "specs" / name).unlink()
+                report_path.unlink()
+                continue
+            if any(e.startswith("Timed out waiting") and "test suite to run" in e for e in errors):
+                run = run.model_copy(update={"status": RunStatus.timed_out, "reason": f"stopped after {timeout_s:g} s"})
+            elif not run.tests:  # nothing ran: never reported as a finished run with nothing wrong
+                run = run.model_copy(update={"status": RunStatus.error, "reason": "; ".join(errors)[:800] or "no test ran"})
+            break
+        run.tests += [TestResult(test_id=f"{name}:0", title=f"{name} could not be loaded, so none of its tests ran", file=name,
+                                 line=0, status=TestStatus.failed, error=TEST_PROBLEM + why) for name, why in broken.items()]
     return _finish(run, run_dir)
 
 

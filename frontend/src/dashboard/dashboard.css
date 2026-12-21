@@ -400,3 +400,25 @@
   /* T-096: a test case or request name too long for one line wraps and the row grows, instead of being cut off */
   .cell.wrap{display:block;height:auto;min-height:38px;padding:9px 10px;line-height:1.4;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;field-sizing:content;}
   .grid td:has(> .cell.wrap){padding-top:5px;padding-bottom:5px;}
+
+  /* T-049 drafted tests (gate 2) */
+  .draft-code{display:flex;flex-direction:column;gap:6px;margin:8px 0;}
+  .draft-code textarea{width:100%;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);color:inherit;border:1px solid var(--hair);border-radius:9px;padding:10px 12px;resize:vertical;tab-size:2;}
+  .draft-code textarea:focus-visible{outline:2px solid hsl(var(--accent));outline-offset:1px;}
+  .draft-acts{flex-wrap:wrap;gap:8px;}
+  .draft-reject{display:inline-flex;gap:6px;align-items:center;}
+  .draft-reject input,.draft-pick input{background:var(--soft);border:1px solid var(--hair);border-radius:8px;color:inherit;padding:5px 9px;font-size:12.5px;width:170px;}
+  .draft-pick input{width:72px;}
+  .draft-gaps{margin:4px 0 12px;}
+
+  /* T-074 tickets (gate 3) */
+  .ticket h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#9ea0ad;margin:10px 0 6px;}
+  .ticket-basis{font-size:12.5px;padding:6px 10px;border-radius:8px;background:var(--soft);border:1px solid var(--hair);display:inline-block;}
+  .ticket-basis.agent_approved{border-color:rgba(60,180,120,.45);}
+  .ticket-basis.needs_human_review{border-color:rgba(230,170,60,.5);}
+  .ticket-edit{display:grid;gap:8px;margin:10px 0;}
+  .ticket-edit label{display:flex;flex-direction:column;gap:4px;}
+  .ticket-edit input,.ticket-edit textarea{background:var(--soft);border:1px solid var(--hair);border-radius:8px;color:inherit;padding:7px 10px;font:inherit;font-size:13px;resize:vertical;}
+  .ticket-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}
+  .ticket-cols ol,.ticket-claims{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px;}
+  .cite{margin-left:6px;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--soft);border:1px solid var(--hair);}

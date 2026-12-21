@@ -40,7 +40,7 @@ export default function Navbar({ current, onAuthLink }: Props) {
     <header className="nav-wrap">
       <nav className="nav" aria-label="Main">
         <a className="brand" href="/#top" aria-label="Verixa home">
-          <img src="/assets/verixa-logo.png" alt="" />
+          <img src="/assets/verixa-logo.webp" width="192" height="192" alt="" />
           <span>Verixa</span>
         </a>
         <div className="nav-links">

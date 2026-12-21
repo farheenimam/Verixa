@@ -21,3 +21,35 @@ Run its browser tests by hand (uses the Playwright already installed in tests/e2
 Settings: `SHOP_COMMIT` is the commit `/api/version` reports (the deployment_pending check, T-043, compares it with
 a PR's head). `SHOP_BUGS=cart_total,checkout_500` switches on known bugs, so the runners can be checked against real
 failures. Verified by `scripts/verify/T-018.py`.
+
+# Fernway (startup demo store, T-087)
+
+A second, larger staging app in the style of a real startup's store, for demos and for checking the Test Agent on
+journeys a customer actually takes. The Demo Shop above stays the runners' small fixture and is not changed.
+
+- `startup/app.py` (pages and JSON API), `startup/store.py` (catalog, accounts, carts, coupons, orders; in memory, a
+  restart starts clean), `startup/ui.py` (server-rendered HTML, no scripts: every journey works with plain links and forms).
+- Pages: landing (hero, categories, featured, testimonials, FAQ, newsletter), pricing (Free, Pro, Team), sign up, log in,
+  shop (search, category, sort, pages of six), product pages with reviews, cart with coupons (`WELCOME10` 10% off,
+  `SAVE15` $15 off from $100), a 3-step checkout (address and shipping, review with 8% tax, confirmation; standard
+  shipping free from $75), account with orders and plan.
+- API under `/api`: health, version, categories, products (q, category, sort, page, per_page), auth (signup, login),
+  me, cart items, coupon, checkout, orders, subscribe, newsletter. A token from login or signup goes in
+  `Authorization: Bearer ...`. Another account's order is never shown (404).
+- Demo account (staging only, not a secret): `demo@fernway.test` / `fernway-demo-1`.
+- Tests: `startup/tests/playwright/*.spec.ts` hold 29 TypeScript journeys; `startup/tests/postman/fernway.postman_collection.json`
+  holds 22 API requests, each with a test script. Every run signs up its own shopper, so runs never share a cart. Both
+  pass Verixa's Test Library checks and can be uploaded as they are.
+
+Run Fernway:
+
+    .venv\Scripts\python.exe -m uvicorn app:app --app-dir staging/startup --port 8040
+
+Settings: `SHOP_COMMIT` is the commit `/api/version` reports (deployment_pending check, T-043).
+`SHOP_BUGS=coupon_twice,search_case,stock_oversell,checkout_500` switches on known bugs: the coupon is taken off twice,
+search only matches the exact case, the cart accepts more than is in stock, placing an order answers 500. With all four
+on, exactly 6 of the 29 journeys and 5 of the 22 requests fail, and Verixa classifies each as a real bug by a rule.
+
+Verified by `scripts/verify/T-087.py`: the pages and API with their negative cases, the Test Library checks, the
+collection through Verixa's Newman runner, the journeys through Verixa's Playwright runner, the known bugs caught and
+classified, and the deployment_pending check reading Fernway's commit.

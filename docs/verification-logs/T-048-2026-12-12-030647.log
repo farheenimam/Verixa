@@ -1,0 +1,17 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-048.py
+ok   tests.test_test_drafts: 17 tests pass
+ok   gap and Run Now tests still pass: 22 tests pass
+     ui  verixa-wishlist.spec.ts: compiled (template)
+     api verixa-refund.postman_collection.json: compiled (template)
+ok   Fernway: a draft per gap, ui and api both
+ok   every draft compiled (tsc --strict) or parsed (collection + node --check)
+ok   the drafted spec loads in Playwright itself (test --list finds its tests)
+ok   the drafted request targets {{baseUrl}}
+ok   migration 0008 is the head and creates test_drafts
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+PASS: 0 failed
+
+
+exit code: 0

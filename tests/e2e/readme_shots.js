@@ -59,13 +59,12 @@ async function settle(page) {
     await page.goto(BASE + '/verixa_prototype.html#tests');
     await page.getByRole('heading', { name: 'Test Runs', exact: true }).waitFor({ timeout: 20000 });
     await page.getByRole('tab', { name: 'Results and evidence', exact: true }).click();
-    await page.getByRole('combobox', { name: 'Show' }).selectOption('all');
   });
 
   await shot('jira-sync.png', async () => {
-    await page.goto(BASE + '/verixa_prototype.html#tickets');
-    await page.getByRole('heading', { name: 'Jira Sync', exact: true }).waitFor({ timeout: 20000 });
-    await page.getByRole('combobox', { name: 'Which tickets' }).selectOption('all');
+    await page.goto(BASE + '/verixa_prototype.html#tests');
+    await page.getByRole('tab', { name: 'Tickets', exact: true }).click();
+    await page.locator('tr.risk-row', { hasText: 'Checkout answers 500' }).first().click();
   });
 
   await browser.close();

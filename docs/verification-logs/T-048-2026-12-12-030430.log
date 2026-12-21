@@ -1,0 +1,29 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-048.py
+ok   tests.test_test_drafts: 17 tests pass
+ok   gap and Run Now tests still pass: 22 tests pass
+     ui  verixa-wishlist.spec.ts: compiled (template)
+     api verixa-refund.postman_collection.json: compiled (template)
+ok   Fernway: a draft per gap, ui and api both
+ok   every draft compiled (tsc --strict) or parsed (collection + node --check)
+FAIL the drafted spec loads in Playwright itself (test --list finds its tests) - ts:3
+
+  1 | // Drafted by Verixa for a coverage gap: src/wishlist
+  2 | // no spec or test title mentions wishlist. A starting point: approve it as it is, or extend the steps before approving.
+> 3 | import { test, expect } from '@playwright/test';
+    | ^
+  4 |
+  5 | test.describe("src/wishlist", () => {
+  6 |   test("src/wishlist loads without errors", async ({ page }) => {
+    at Object.<anonymous> (C:\Users\hp\AppData\Local\Temp\tmpnevjkgfe\verixa-wishlist.spec.ts:3:1)
+
+Error: No tests found
+
+ok   the drafted request targets {{baseUrl}}
+ok   migration 0008 is the head and creates test_drafts
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+FAIL: 1 failed (the drafted spec loads in Playwright itself (test --list finds its tests))
+
+
+exit code: 1

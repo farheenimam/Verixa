@@ -238,33 +238,65 @@ class EvidenceRow(AgentBase):
     redacted: Mapped[bool] = mapped_column(default=False)
 
 
-class TicketDraftRow(AgentBase):
-    """T-072/T-074: one ticket draft per real_bug result, waiting for gate 3 approval."""
-    __tablename__ = "ticket_drafts"
-    __table_args__ = (Index("ix_ticket_drafts_approval", "approval_id"),)
+class TestDraft(AgentBase):
+    """T-048: a test the Test Agent drafted for a coverage gap (T-047) of one analysed commit, checked before anyone
+    sees it (backend/test_drafts.py: TypeScript compiled, or the Postman request validated). It joins the Test Library
+    only when a person approves it at gate 2 (T-049), which records the approval and the version they approved."""
+    __tablename__ = "test_drafts"
+    __test__ = False
+    __table_args__ = (Index("ix_test_drafts_pr", "project_id", "pr_number", "created_at"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    approval_id: Mapped[int] = mapped_column(ForeignKey(Approval.__table__.c.id, ondelete="CASCADE"), index=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey(PROJECT_ID, ondelete="CASCADE"))
+    repo: Mapped[str] = mapped_column(String(200))
+    pr_number: Mapped[int]
+    head_sha: Mapped[str | None] = mapped_column(String(64))
+    area: Mapped[str] = mapped_column(String(200))            # the gap, as the analysis named it
+    kind: Mapped[str] = mapped_column(String(10))             # ui (Playwright spec) or api (Postman request)
+    priority: Mapped[str] = mapped_column(String(10))         # high, medium, low (from the risk label)
+    name: Mapped[str] = mapped_column(String(255))            # the file name it would have in the Test Library
+    content: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(10))           # model or template
+    model: Mapped[str | None] = mapped_column(String(120))
+    compiled: Mapped[bool]
+    errors: Mapped[str | None] = mapped_column(Text)          # JSON list, the checks that failed
+    reason: Mapped[str | None] = mapped_column(Text)          # why it is a gap
+    state: Mapped[str] = mapped_column(String(12), default="pending")  # pending, approved, rejected
+    approval_id: Mapped[int | None] = mapped_column(ForeignKey(Approval.__table__.c.id, ondelete="SET NULL"))  # gate 2
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey(User.__table__.c.id, ondelete="SET NULL"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str | None] = mapped_column(Text)            # the reviewer's reason for a rejection
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Ticket(AgentBase):
+    """T-072: the Jira ticket draft for one real bug of a saved run (agents/ticket.py), with the Report Agent's root
+    cause when it had one. Filed only after a person approves it at gate 3 (T-074); jira_key is stored then (T-073)."""
+    __tablename__ = "tickets"
+    __table_args__ = (UniqueConstraint("run_id", "test_id", name="uq_tickets_run_test"),
+                      Index("ix_tickets_pr", "project_id", "pr_number", "created_at"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey(PROJECT_ID, ondelete="CASCADE"))
+    repo: Mapped[str] = mapped_column(String(200))
+    pr_number: Mapped[int | None]
+    head_sha: Mapped[str | None] = mapped_column(String(64))
+    run_id: Mapped[int] = mapped_column(ForeignKey(TestRun.__table__.c.id, ondelete="CASCADE"), index=True)
     test_id: Mapped[str] = mapped_column(String(300))
-    run_id: Mapped[str] = mapped_column(String(64))
-    # JSON-serialised TicketDraft fields
-    summary: Mapped[str] = mapped_column(String(255))
-    description: Mapped[str] = mapped_column(Text)
-    severity: Mapped[str] = mapped_column(String(20))
-    labels: Mapped[str] = mapped_column(Text)        # JSON list
-    # Report Agent output
-    root_cause_json: Mapped[str] = mapped_column(Text)  # JSON of RootCause
-    report_model: Mapped[str | None] = mapped_column(String(120))
-    report_attempts: Mapped[int] = mapped_column(default=1)
-    # State: pending_approval | approved | rejected | filed | filing_failed | needs_human_review
-    state: Mapped[str] = mapped_column(String(24), default="pending_approval")
-    # After filing
-    jira_key: Mapped[str | None] = mapped_column(String(50))
+    title: Mapped[str] = mapped_column(String(255))
+    severity: Mapped[str] = mapped_column(String(10))
+    basis: Mapped[str] = mapped_column(String(24))           # agent_approved, needs_human_review, evidence_only
+    draft: Mapped[str] = mapped_column(Text)                  # the TicketDraft as JSON
+    model: Mapped[str | None] = mapped_column(String(120))
+    state: Mapped[str] = mapped_column(String(12), default="draft")  # draft, rejected, approved, filed
+    approval_id: Mapped[int | None] = mapped_column(ForeignKey(Approval.__table__.c.id, ondelete="SET NULL"))  # gate 3
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey(User.__table__.c.id, ondelete="SET NULL"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str | None] = mapped_column(Text)            # a rejection's reason, or the last filing error
+    jira_key: Mapped[str | None] = mapped_column(String(40))
     jira_url: Mapped[str | None] = mapped_column(String(500))
+    filed_by: Mapped[str | None] = mapped_column(String(20))  # atlassian or api_token
     filed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    filed_by: Mapped[int | None] = mapped_column(ForeignKey(User.__table__.c.id, ondelete="SET NULL"))
-    # Report Agent errors (needs_human_review cases)
-    errors: Mapped[str | None] = mapped_column(Text)  # JSON list
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -287,7 +319,7 @@ def init_agent_db() -> None:
 def agent_tables() -> list[str]:
     """The agent-owned tables that exist right now. scripts/check_database.py uses this."""
     present = set(inspect(engine).get_table_names())
-    return [t for t in ("risk_assessments", "test_runs", "test_results", "evidence", "test_drafts") if t in present]
+    return [t for t in ("risk_assessments", "test_runs", "test_results", "evidence", "test_drafts", "tickets") if t in present]
 
 
 def _load(raw: str | None, fallback):

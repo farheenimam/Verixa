@@ -1,0 +1,14 @@
+$ C:\Users\hp\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-050.py
+ok   20 to 30 labelled cases (classification and selection)
+     classification 14, selection 12
+ok   the eval's unit tests pass (accuracy target, only the known misses)
+     accuracy 25/26 = 96.2% (target 80%)
+     miss: team plan price: ran catalog.spec.ts
+ok   accuracy meets the target
+ok   TESTING.md Eval log records this set: same case count and accuracy
+ok   negative: flipping 'checkout answers 500' to timeout is caught
+
+PASS: 0 failed
+
+
+exit code: 0

@@ -78,7 +78,7 @@ export default function Hero() {
         </Reveal>
 
         <Reveal as="p" delay={2} className="hero-sub">
-          Verixa tests, investigates, and files tickets for every pull request, automatically.
+          Verixa scores, tests and investigates every pull request, and drafts the tickets. You approve what runs and what gets filed.
         </Reveal>
 
         <Reveal delay={3} className="hero-ctas">

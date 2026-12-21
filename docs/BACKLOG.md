@@ -6,7 +6,7 @@ Dep = task that must be DONE **and verified** first. Kiro blocks work on a task 
 Never set DONE by hand: use /finish-task after a PASS in docs/VERIFICATION.md.
 **Version 1.0 = FYP-1 COMPLETE** = every FYP-1 task (T-001 to T-092) DONE and verified. T-093 is RECURRING and does not count. FYP-2 tasks (T-100+) stay locked until v1.0. Progress: `python3 .kiro/hooks/version_status.py` or /version.
 
-Last updated: 2026-11-14
+Last updated: 2026-12-14
 Weights used for the fairness check are in CONTRIBUTIONS.md.
 
 **2026-11-02 consolidation.** D1 (official_ui-main) and the completed part of D2 (multi-agents)
@@ -39,7 +39,7 @@ unchanged. See "Consolidation status" below for exactly what was verified and wh
 | ID | Task | Lead | Support | Dep | Status |
 |---|---|---|---|---|---|
 | T-020 | GitHub + Jira login flow (one login) | Arisha | Farheen | T-014, T-015 | DONE |
-| T-021 | Automatic webhook provisioning | Arisha | | T-020 | IN REVIEW |
+| T-021 | Automatic webhook provisioning | Arisha | | T-020 | DONE |
 | T-022 | Webhook receiver with signature verification | Arisha | Farheen | T-013 | DONE |
 | T-023 | Parser for TS Playwright specs and Postman collection | Arisha | | T-013 | DONE |
 | T-024 | Upload widget with live preview | Farheen | Arisha | T-023 | DONE |
@@ -56,7 +56,7 @@ unchanged. See "Consolidation status" below for exactly what was verified and wh
 | T-033 | New-module size-based scoring | Farheen | | T-031 | DONE |
 | T-034 | Yes/no risk questions + majority vote of 3 | Farheen | | T-031 | DONE |
 | T-036 | PR and risk dashboard screen | Arisha | Farheen | T-031 | DONE |
-| T-037 | Analysis eval set (20-30 cases) | Arisha | Farheen | T-031 | TODO |
+| T-037 | Analysis eval set (20-30 cases) | Arisha | Farheen | T-031 | DONE |
 | T-038 | PR file graph + per-file risk + past-log endpoints, live stage view (prompt §8, P-D8) | Arisha | Farheen | T-036 | DONE |
 | T-039 | Manager judgment check: model asked twice if a claim is supported by evidence, disagreement -> human review (D-012) | Farheen | Arisha | T-035 | DONE |
 
@@ -146,11 +146,14 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-044 | Failure classification (rules first, model for ambiguous) | Arisha | Farheen | T-041, T-026 | DONE |
 | T-045 | Timeout retry once | Arisha | | T-044 | DONE |
 | T-046 | Run Now endpoint, button, ADK pause/resume (gate 1) | Arisha | Farheen | T-041, T-042 | DONE |
-| T-047 | Coverage gap detection | Farheen | Arisha | T-040 | TODO |
-| T-048 | Draft Playwright/Postman tests + TS compile check | Farheen | Arisha | T-047 | TODO |
-| T-049 | Approve drafted tests: backend and UI (gate 2) | Farheen | Arisha | T-048 | TODO |
-| T-050 | Test Agent eval set: selection + classification | Arisha | Farheen | T-044 | TODO |
-| T-051 | Test Agent eval set: drafting | Farheen | Arisha | T-048 | TODO |
+| T-047 | Coverage gap detection | Farheen | Arisha | T-040 | DONE |
+| T-048 | Draft Playwright/Postman tests + TS compile check | Farheen | Arisha | T-047 | DONE |
+| T-049 | Approve drafted tests: backend and UI (gate 2) | Farheen | Arisha | T-048 | DONE |
+| T-050 | Test Agent eval set: selection + classification | Arisha | Farheen | T-044 | DONE |
+| T-051 | Test Agent eval set: drafting | Farheen | Arisha | T-048 | DONE |
+| T-052 | Risk rules: password hashing and cross-site settings score High, container files Medium, plural keywords match (gaps found in the T-037 label review) | Farheen | Arisha | T-037 | DONE |
+| T-054 | Customer acceptance: a fresh install by the written steps works, and Run Now is measured against known answers on a real app (no bugs, each bug alone, staging down, not deployed yet), as a company that bought Verixa would check it; defects found are fixed | Arisha | Farheen | T-046, T-074 | DONE |
+| T-053 | Overview hero shows daily bars whenever every analysis is from the last 7 days: on a Monday or Tuesday a new team's chart switched to almost empty weekly bars (found by the browser tests on Monday 2026-12-14) | Arisha | Farheen | T-089 | DONE |
 
 ## Phase 5: D4 Evidence, plus redaction (wk 12-13)
 | ID | Task | Lead | Support | Dep | Status |
@@ -169,22 +172,20 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-072 | Ticket schema and draft | Farheen | Arisha | T-071 | DONE |
 | T-073 | Jira filing via integration + fallback interface | Arisha | Farheen | T-015 | IN REVIEW |
 | T-074 | Ticket approval: backend and UI (gate 3) | Arisha | Farheen | T-072 | DONE |
-| T-075 | Report Agent eval set | Farheen | Arisha | T-071 | TODO |
+| T-075 | Report Agent eval set | Farheen | Arisha | T-071 | DONE |
 | T-076 | Redaction hardening from the attack test: YAML, CLI and mysql -p passwords, Slack and Discord webhook URLs, URL-encoded keys, zero-width and - tricks, '@' inside a URL password, card numbers (Farheen's prompt, 2026-11-22) | Farheen | Arisha | T-070 | DONE |
 
 ## Phase 7: Integration + demo (wk 16)
 | ID | Task | Lead | Support | Dep | Status |
 |---|---|---|---|---|---|
 | T-080 | End-to-end test of full loop | Both | | all above | TODO |
-| T-081 | Documentation and thesis draft | Both | | T-080 | TODO |
-| T-082 | Demo script and rehearsal | Both | | T-080 | TODO |
+| T-081 | Product documentation: user guide, deployment and operations (was: thesis draft, D-026) | Both | | T-080 | TODO |
+| T-082 | Product demo script and rehearsal | Both | | T-080 | TODO |
 
 ## Cross-cutting
 | ID | Task | Lead | Support | Dep | Status |
 |---|---|---|---|---|---|
 | T-090 | Final model choice per agent from eval results | Farheen | Arisha | T-037, T-050, T-051, T-075 | TODO |
-| T-091 | Align proposal 5.2 with chosen models | Farheen | | T-090 | TODO |
-| T-092 | Confirm three gates with supervisor | Both | | | TODO |
 | T-094 | Persist analysis artifacts: PR file snapshots and agent run steps in Postgres, feed index, bounded agent cache (D-013) | Farheen | Arisha | T-038 | DONE |
 | T-095 | Risk Analysis dashboard layout: view tabs at the top of the page, card grid (KPIs, charts, live log, PR table) like the reference dashboard, Verixa palette and header unchanged, saved backend data only (Farheen's layout prompt, 2026-11-15) | Farheen | Arisha | T-094 | DONE |
 | T-096 | Pull Requests section first (every repo PR, author from GitHub saved in Neon via pull_requests table, search, expand), central live processing view from real agent events, tab data kept and cached (no refetch on tab switch or reload), multi-line test cells and Tests chips fixed, card transitions (Farheen's prompt, 2026-11-15) | Farheen | Arisha | T-095 | DONE |
@@ -193,11 +194,19 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-099 | Defect history shown as "No defect history" (not "Waiting") when a module has none, kept apart from the agent's run status; source and target branch of every pull request saved in Neon (pull_requests), Pull Requests filtered by branch in the API and the UI (Farheen's prompt, 2026-11-16) | Farheen | Arisha | T-098 | DONE |
 | T-083 | Analysis speed and Overview clarity: agents loaded in the background (no event-loop freeze on the first run), pooled connections for the ADK session store on Neon, agent activity log only on the Pull Requests page, Overview shows what is happening and a clear error while a pull request is analysed (Farheen's prompt, 2026-11-16) | Farheen | Arisha | T-099 | DONE |
 | T-084 | Overview analytics from saved data only: risk by developer (stacked bars, sort, filter, click through), risk trends over 7/30/90 days, module and file risk, risk score distribution, analysis status with success rate and duration, high-risk leaderboard; one backend aggregation endpoint; no test execution analytics until the Test Agent exists (Farheen's prompt, 2026-11-17) | Farheen | Arisha | T-083 | DONE |
-| T-085 | Analyse box removed from the Overview; Re-Analyze on each pull request of the Pull Requests board, reusing the analyse API, one request at a time per pull request, status and results refreshed, errors shown (Farheen's prompt, 2026-11-17) | Farheen | Arisha | T-084 | IN PROGRESS |
-| T-086 | Agent workflow visualization driven by real agent events: Analysis Agent, Manager Agent reviewing, agents exchanging results and risk scoring, final report, success and failure with the failed stage and a retry; CSS 3D, no new libraries, reduced motion respected (Farheen's prompt, 2026-11-17) | Farheen | Arisha | T-085 | TODO |
-| T-087 | Startup demo app on staging (Fernway, staging/startup, port 8040): landing with pricing and FAQ, sign up and log in, catalog with search, categories, sorting and pages, product pages with reviews, cart with coupons, multi-step checkout with shipping and tax, account with orders and plan; JSON API and Postman collection; Playwright journeys run through Verixa's own runner and failure classification, with switchable known bugs; the T-018 Demo Shop stays as it is (Farheen's prompt, 2026-11-20) | Arisha | Farheen | T-044 | TODO |
+| T-085 | Analyse box removed from the Overview; Re-Analyze on each pull request of the Pull Requests board, reusing the analyse API, one request at a time per pull request, status and results refreshed, errors shown (Farheen's prompt, 2026-11-17) | Farheen | Arisha | T-084 | DONE |
+| T-086 | Agent workflow visualization driven by real agent events: Analysis Agent, Manager Agent reviewing, agents exchanging results and risk scoring, final report, success and failure with the failed stage and a retry; CSS 3D, no new libraries, reduced motion respected (Farheen's prompt, 2026-11-17) | Farheen | Arisha | T-085 | DONE |
+| T-087 | Startup demo app on staging (Fernway, staging/startup, port 8040): landing with pricing and FAQ, sign up and log in, catalog with search, categories, sorting and pages, product pages with reviews, cart with coupons, multi-step checkout with shipping and tax, account with orders and plan; JSON API and Postman collection; Playwright journeys run through Verixa's own runner and failure classification, with switchable known bugs; the T-018 Demo Shop stays as it is (Farheen's prompt, 2026-11-20) | Arisha | Farheen | T-044 | DONE |
 | T-088 | Analysis Agent code-impact evidence: compares each changed file at base and head (a file that parsed and no longer does; names removed from a file that other files still use; deleted files still referenced), a breakage question in the vote, and an "impact check incomplete" note when files could not be read. Found when FoodLife #9 (HTML that app.js needs deleted, page crashes) scored Low | Farheen | Arisha | T-031, T-034 | DONE |
+| T-089 | Premium Risk screens: smooth two-series area chart on Overview like the reference (hover to compare), share rings on the risk tiles; pull request detail on the page background and Dependency graph on white in the light theme; each agent (Manager, Analysis, Test) gets its own animation in the live processing view with smooth transitions between them; Analysis stages follow the live socket, turn green one after another with an animated track, Defect history and CI grey when not covered (2026-11-21 prompt); then: Analyse now inside a pull request that was not analysed, a warning when GitHub has commits Verixa never received (webhook pointing elsewhere) and the last run time on the webhook chip, a toast when a run finishes, skeleton loading, per-day bars in the hero while there is under two weeks of data (2026-11-21 follow-up) | Arisha | Farheen | T-099 | DONE |
+| T-077 | Guide for new users: a character made of the Verixa logo walks a first visit through every page (Next, Back, Skip, the part it talks about highlighted); kept per account on the server, so it never starts again on a page, also after logging out; the character waits in the corner to play it again and gives way to controls; phone and desktop (Arisha's prompt, 2026-12-12) | Arisha | Farheen | T-086 | DONE |
+| T-078 | Test Runs tables: outcome bar and duration per run, pass rate and outcome filter on the results, expected against received for a failed test, one table look for runs, results, drafts and tickets on desktop, phone and light theme; Pull Requests unchanged (Arisha's prompt, 2026-12-12) | Arisha | Farheen | T-074 | DONE |
+| T-079 | Focus stays where the person is typing: the sign-up and login page's delayed focus moved the cursor from Full name to Work email while typing, and the new-user guide took it from the Profile name (found by the browser tests, 2026-12-13) | Arisha | Farheen | T-077 | DONE |
 | T-093 | Weekly Friday review of STATUS and RISKS | Both | | | RECURRING |
+
+## Dropped (D-026, 2026-12-13)
+Verixa is a startup product, not a university project, so these no longer apply: T-091 (align the proposal's section 5.2 with
+the chosen models) and T-092 (confirm the three gates with the supervisor; the three gates stay, as decided in D-002).
 
 ## FYP-II (LOCKED until FYP-1 IS COMPLETED, version 1.0)
 | ID | Task | Lead | Support | Wk | Status |

@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -118,6 +119,15 @@ def _results(report: dict, collection_name: str, titles: dict[str, str], run_dir
         code, err = res.get("code"), ex.get("requestError") or {}
         failed = [f"{a.get('assertion')}: AssertionError: {(a.get('error') or {}).get('message', '')}"
                   for a in ex.get("assertions") or [] if a.get("error")]
+        # T-054: a script that stops halfway never reaches its checks, so the request did not pass
+        failed += [f"{kind} script error: {e.get('name', 'Error')}: {e.get('message', '')}"
+                   for kind, key in (("pre-request", "prerequestScript"), ("test", "testScript"))
+                   for s in ex.get(key) or [] if (e := s.get("error"))]
+        note = None
+        if not failed and not ex.get("assertions") and isinstance(code, int) and code >= 400:
+            note = f"answered {code}, and no test script checks this request"
+            if code >= 500:  # nobody expects a broken server: a test that wants a 5xx says so
+                failed = [note]
         status = TestStatus.passed
         error = None
         if err:
@@ -140,7 +150,7 @@ def _results(report: dict, collection_name: str, titles: dict[str, str], run_dir
             file=collection_name, line=n, status=status, duration_ms=int(res.get("responseTime") or 0),
             error=hide_secrets(error)[0] if error else None, url=hide_secrets(url)[0], navigations=[hide_secrets(url)[0]],
             failed_requests=[hide_secrets(f"{method} {url} answered {code}")[0]] if isinstance(code, int) and code >= 400 else [],
-            log=rel, network=rel))  # the request and its response are the network evidence (T-060)
+            note=note, log=rel, network=rel))  # the request and its response are the network evidence (T-060)
     return out
 
 
@@ -167,7 +177,7 @@ def run_newman(collection_name: str, collection_text: str, base_url: str, *, run
     if problems:
         return _finish(run.model_copy(update={"status": RunStatus.refused, "reason": "; ".join(problems)}), run_dir)
 
-    with tempfile.TemporaryDirectory(prefix="verixa-newman-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="verixa-newman-", ignore_cleanup_errors=True) as tmp:
         work = Path(tmp)
         (work / "collection.json").write_text(json.dumps(collection), encoding="utf-8")  # with the ids prepare() added
         report_path = work / "report.json"
@@ -181,12 +191,15 @@ def run_newman(collection_name: str, collection_text: str, base_url: str, *, run
                "--working-dir", str(work), "--no-insecure-file-read"]
         proc = subprocess.Popen(cmd, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                 encoding="utf-8", errors="replace", start_new_session=sys.platform != "win32")
+        started = time.monotonic()
         try:
             output, _ = proc.communicate(timeout=timeout_s + 30)
         except subprocess.TimeoutExpired:
             _kill_tree(proc)
             run = run.model_copy(update={"status": RunStatus.timed_out, "reason": f"stopped after {timeout_s:g} s"})
             output = ""
+        if time.monotonic() - started >= timeout_s:  # T-054: Newman stops itself at the limit and still writes its report
+            run = run.model_copy(update={"status": RunStatus.timed_out, "reason": f"stopped after {timeout_s:g} s"})
         if report_path.exists():
             try:  # the report holds what staging answered: bad data ends the run, not the server
                 report = json.loads(report_path.read_text(encoding="utf-8"))

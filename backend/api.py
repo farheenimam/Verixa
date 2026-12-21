@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from .accounts import Throttle
 from .agent_db import PullRequest, RiskAssessment
 from .auth import _check_origin, account_json, signed_in_user
-from .db import Collection, Project, SpecFile, User, get_db
+from .db import Collection, GuideSeen, Project, SpecFile, User, get_db
 from .integrations import (
     delete_webhook, ensure_webhook, github_access_token, list_jira_projects, list_repos, ping_webhook, webhook_url,
 )
@@ -60,7 +60,8 @@ def remove_project(db: Session, user: User) -> None:
 def session(request: Request, db: Session = Depends(get_db)):
     """Everything the dashboard needs on load, so a refresh never loses state."""
     user = signed_in_user(request, db)
-    empty: dict[str, Any] = {"account": None, "github": None, "atlassian": None, "project": None, "specs": [], "collection": None}
+    empty: dict[str, Any] = {"account": None, "github": None, "atlassian": None, "project": None, "specs": [], "collection": None,
+                             "guides_seen": []}
     if not user:
         return empty
     project = project_of(db, user)
@@ -69,6 +70,7 @@ def session(request: Request, db: Session = Depends(get_db)):
         "account": account_json(user),
         "github": {"login": user.github_login, "name": user.github_name or user.github_login} if user.github_token else None,
         "atlassian": {"site": user.jira_site} if user.atlassian_token else None,
+        "guides_seen": list(db.scalars(select(GuideSeen.page).where(GuideSeen.user_id == user.id).order_by(GuideSeen.page))),
     }
     if project:
         collection = db.scalar(select(Collection).where(Collection.project_id == project.id))

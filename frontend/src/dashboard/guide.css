@@ -1,0 +1,39 @@
+/* T-077: the guide. Above the rail (20), toasts (30) and the account menu (40); the highlight lets every click through. */
+.ga{display:block;width:100%;height:100%;overflow:visible;stroke-width:0;}
+.ga-eyes{transform-box:fill-box;transform-origin:center;animation:ga-blink 5.2s infinite;}
+@keyframes ga-blink{0%,94%,100%{transform:scaleY(1);}97%{transform:scaleY(.1);}}
+
+.guide-corner{position:fixed;right:20px;bottom:calc(20px + var(--lift,0px));z-index:25;width:52px;height:60px;padding:0;border:0;background:none;
+  filter:drop-shadow(0 8px 16px rgba(0,0,0,.45));transition:bottom .3s cubic-bezier(.2,.8,.2,1),transform .25s,opacity .25s;}
+.guide-corner:hover{transform:translateY(-3px);}
+.guide-corner:focus-visible{outline-offset:5px;border-radius:12px;}
+.guide-corner.tucked{transform:translateX(44px);opacity:.75;}
+.guide-corner.tucked:hover,.guide-corner.tucked:focus-visible{transform:translateX(14px);opacity:1;}
+
+.guide-light{position:fixed;z-index:50;pointer-events:none;border-radius:14px;box-shadow:0 0 0 2px hsl(var(--accent)),0 0 0 9999px rgba(3,3,8,.62);}
+.guide-light.off{inset:0;border-radius:0;box-shadow:none;background:rgba(3,3,8,.45);}
+
+.guide-card{position:fixed;z-index:51;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 16px;width:380px;max-width:calc(100vw - 24px);
+  padding:18px;border-radius:16px;background:#14141A;border:1px solid rgba(255,255,255,.14);box-shadow:0 28px 70px -18px rgba(0,0,0,.85);}
+.guide-card:focus{outline:none;}
+.guide-card .ga{width:56px;height:65px;}
+.guide-say b{display:block;font-size:15.5px;font-weight:600;letter-spacing:-.01em;}
+.guide-say p{margin-top:4px;font-size:13.5px;line-height:1.5;color:#B9BBC8;}
+.guide-acts{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin-top:12px;}
+.guide-acts .btn{min-height:34px;padding:6px 14px;}
+.guide-count{margin-right:auto;font:500 12px 'JetBrains Mono',monospace;color:#9A9CAB;}
+.guide-skip{min-height:34px;padding:0 10px 0 0;border:0;background:none;color:#B9BBC8;font-size:13px;font-weight:500;}
+.guide-skip:hover{color:#fff;}
+
+:root[data-theme="light"] .guide-card{background:#fff;border-color:rgba(15,15,40,.12);box-shadow:0 28px 70px -22px rgba(25,25,70,.45);}
+:root[data-theme="light"] .guide-say p,:root[data-theme="light"] .guide-skip{color:#4B4D5C;}
+:root[data-theme="light"] .guide-count{color:#6B6D7A;}
+:root[data-theme="light"] .guide-skip:hover{color:#0B0B14;}
+:root[data-theme="light"] .guide-corner{filter:drop-shadow(0 8px 14px rgba(25,25,70,.28));}
+
+@media(max-width:760px){
+  .guide-corner{right:12px;bottom:calc(14px + var(--lift,0px));width:46px;height:53px;}
+  .guide-card{width:calc(100vw - 24px);padding:14px;}
+  .guide-acts .btn,.guide-skip{min-height:44px;}
+}
+@media(prefers-reduced-motion:reduce){.ga-eyes{animation:none;}.guide-corner{transition:none;}}

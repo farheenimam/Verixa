@@ -20,6 +20,7 @@ export interface Session {
   account: Account | null;
   github: { login: string; name: string } | null;
   atlassian: { site: string } | null;
+  guides_seen: string[];          // pages whose guide this account has already seen
   project: { repo: string; jira_key: string; jira_name: string; webhook_verified: boolean } | null;
   specs: SavedFile[];
   collection: SavedFile | null;
@@ -152,6 +153,48 @@ export interface TestRunSummary {
   steps: { at: string; text: string; level: 'info' | 'ok' | 'warn' | 'error' }[];
 }
 
+// T-047 coverage gaps and T-048/T-049 drafted tests (gate 2)
+export interface Gap { area: string; source: 'module' | 'test_area'; kind: 'ui' | 'api'; priority: 'high' | 'medium' | 'low'; words: string[]; reason: string }
+export interface GapReport {
+  state: 'checked' | 'no_analysis'; reason: string; gaps: Gap[]; vague: string[]; more: number;
+  covered: { area: string; source: string; by: string[]; words: string[] }[];
+}
+export interface TestDraftItem {
+  id: number; pr_number: number; head_sha: string | null; area: string; kind: 'ui' | 'api'; priority: Gap['priority'];
+  name: string; content: string; source: 'model' | 'template'; model: string | null; compiled: boolean; errors: string[];
+  reason: string | null; state: 'pending' | 'approved' | 'rejected'; approval_id: number | null; decided_by: number | null;
+  decided_at: string | null; note: string | null; created_at: string | null;
+}
+
+// T-072 ticket drafts and T-074 gate 3
+export interface TicketDraftBody {
+  title: string; summary: string; severity: 'high' | 'medium' | 'low'; basis: 'agent_approved' | 'needs_human_review' | 'evidence_only';
+  test: string; environment: Record<string, string>; steps: string[]; expected: string | null; actual: string | null;
+  hypothesis: string | null; confidence: string | null; claims: { text: string; cites: string[] }[];
+  evidence: { ref: string; text: string }[]; attachments: { ref: string; kind: string; path: string; attach: boolean; why: string }[];
+  labels: string[]; review_notes: string[];
+}
+export interface TicketItem {
+  id: number; pr_number: number | null; head_sha: string | null; run_id: string | null; test_id: string; title: string;
+  severity: TicketDraftBody['severity']; basis: TicketDraftBody['basis']; model: string | null;
+  state: 'draft' | 'rejected' | 'approved' | 'filed'; draft: TicketDraftBody; approval_id: number | null;
+  decided_by: number | null; decided_at: string | null; note: string | null; jira_key: string | null; jira_url: string | null;
+  filed_by: string | null; filed_at: string | null; created_at: string | null;
+}
+
+// T-086 one pull request's way through the agents and the three gates
+export type StageState = 'done' | 'running' | 'waiting' | 'warn' | 'failed' | 'skipped' | 'pending';
+export interface WorkflowStage {
+  key: 'received' | 'analysis' | 'manager' | 'scored' | 'gate1' | 'test' | 'gate2' | 'report' | 'gate3' | 'jira';
+  agent: 'github' | 'analysis' | 'manager' | 'test' | 'report' | 'person' | 'jira'; label: string; state: StageState; detail: string;
+  retries?: number; keys?: string[]; label_value?: string | null; model?: string | null; bugs?: number; at?: string | null;
+}
+export interface Workflow {
+  pr_number: number; found: boolean; head_sha?: string; title?: string | null;
+  outcome: 'none' | 'running' | 'waiting_for_you' | 'done' | 'failed'; stages: WorkflowStage[];
+  steps: { at: string | null; event: string; stage: string; level: string; text: string }[];
+}
+
 // T-062: one test (Playwright) or request (Newman) of a run, with its evidence files
 export interface TestResultItem {
   test_id: string; title: string; file: string; line: number; status: 'passed' | 'failed' | 'skipped' | string;
@@ -187,22 +230,8 @@ async function request<T>(path: string, body?: object): Promise<T> {
   return data;
 }
 
-// T-072/T-074: one bug ticket written by the Report and Ticket Agents, waiting at gate 3
-export interface TicketClaim { text: string; cites: string[] }
-export interface TicketDraft {
-  id: number; approval_id: number; test_id: string; run_id: string;
-  summary: string; description: string; severity: 'critical' | 'high' | 'medium' | 'low'; labels: string[];
-  root_cause: { summary?: string; hypothesis?: string; claims?: TicketClaim[]; confidence?: string };
-  report_model: string | null; report_attempts: number;
-  state: 'pending_approval' | 'needs_human_review' | 'filed' | 'filing_failed' | 'rejected';
-  jira_key: string | null; jira_url: string | null; filed_at: string | null; errors: string[]; created_at: string | null;
-}
 export const api = {
   session: () => request<Session>('/api/session'),
-  // T-074 gate 3: nothing reaches Jira until a person approves the draft
-  tickets: () => request<{ items: TicketDraft[] }>('/api/tickets'),
-  approveTicket: (id: number) => request<{ jira_key: string; jira_url: string }>(`/api/tickets/${id}/approve`, {}),
-  rejectTicket: (id: number, reason: string) => request<null>(`/api/tickets/${id}/reject`, { reason }),
   targets: () => request<Targets>('/api/targets'),
   connect: (repo: string, projectKey: string) => request<ConnectResult>('/api/connect', { repo, project_key: projectKey }),
   // Saves, updates and deletes together. The server applies all of it or none of it.
@@ -229,6 +258,17 @@ export const api = {
   stagingStatus: (prNumber: number) => request<{ configured: boolean; deployment: 'deployed' | 'pending' | 'unknown';
     staging_commit: string | null; head_sha: string | null }>(`/api/runs/staging?pr_number=${prNumber}`),
   allRuns: () => request<{ items: TestRunSummary[] }>('/api/runs?limit=50'),
+  gaps: (prNumber: number) => request<GapReport & { pr_number: number; head_sha: string | null }>(`/api/runs/gaps?pr_number=${prNumber}`),
+  drafts: (prNumber: number) => request<{ items: TestDraftItem[] }>(`/api/drafts?pr_number=${prNumber}`),
+  draftTests: (prNumber: number) => request<{ gaps: GapReport; items: TestDraftItem[] }>('/api/drafts', { pr_number: prNumber }),
+  approveDraft: (id: number, content?: string) =>
+    request<{ draft: TestDraftItem }>(`/api/drafts/${id}/approve`, content === undefined ? {} : { content }),
+  rejectDraft: (id: number, note: string) => request<{ draft: TestDraftItem }>(`/api/drafts/${id}/reject`, { note }),
+  tickets: () => request<{ items: TicketItem[] }>('/api/tickets'),
+  workflow: (prNumber: number) => request<Workflow>(`/api/workflow?pr_number=${prNumber}`),
+  approveTicket: (id: number, edits: { title?: string; summary?: string }) => request<TicketItem>(`/api/tickets/${id}/approve`, edits),
+  fileTicket: (id: number) => request<TicketItem>(`/api/tickets/${id}/file`, {}),
+  rejectTicket: (id: number, note: string) => request<TicketItem>(`/api/tickets/${id}/reject`, { note }),
   evidenceText: async (runId: string, path: string) => {
     const res = await fetch(evidenceUrl(runId, path), { credentials: 'same-origin' });
     if (!res.ok) throw new ApiError(res.status === 404 ? 'This evidence file is gone' : 'Could not read the evidence', res.status, null);
@@ -243,6 +283,7 @@ export const api = {
   newRecoveryCodes: (password: string, code: string) => request<{ recovery_codes: string[] }>('/auth/2fa/recovery-codes', { password, code }),
 
   // Profile. Deleting asks for the password again, and a code when two-step verification is on.
+  guideSeen: (page: string) => request<null>('/api/account/guides', { page }),  // T-077
   renameAccount: (name: string) => request<{ account: Account }>('/api/account/name', { name }),
   deleteAccount: (password: string, code: string) => request<null>('/api/account/delete', { password, code }),
 };

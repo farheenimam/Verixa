@@ -11,9 +11,13 @@ HIGH_WORDS = {"auth", "authn", "authz", "authentication", "authorization", "logi
               "signup", "token", "jwt", "session", "password", "passwd", "credential", "oauth",
               "permission", "rbac", "secret", "encrypt", "crypto", "payment", "checkout", "billing",
               "charge", "refund", "invoice", "coupon", "discount", "price", "pricing", "stripe",
-              "paypal", "wallet", "security"}
+              "paypal", "wallet", "security", "cors", "csrf"}
+# T-052: these name how passwords are stored, so one mention in the changed code is enough (plain "hash" is not here:
+# it is mostly file checksums and lookup tables)
+PASSWORD_HASHING = {"bcrypt", "argon2", "argon2id", "scrypt", "pbkdf2"}
 MEDIUM_WORDS = {"user", "account", "profile", "cart", "order", "inventory", "email", "upload",
-                "notification", "admin", "config", "migration", "schema", "database", "db"}
+                "notification", "admin", "config", "migration", "schema", "database", "db",
+                "docker", "dockerfile", "containerfile"}
 WRAPPER_DIRS = {"src", "app", "apps", "lib", "packages"}
 MODULE_DIRS = {"modules", "module"}  # src/modules/auth is the auth module, not one module called "modules"
 RANK = {"Low": 0, "Medium": 1, "High": 2}
@@ -103,7 +107,9 @@ def sensitivity(files: list[dict]) -> dict:
     """Looks at changed file paths, and at the changed code lines for security or payment words.
     Test and doc files are ignored, and so is a file where only comments or formatting changed: touching login.py
     to fix a comment is not touching login. Returns {"level": high|medium|none, "reasons": [...], "cosmetic": [...]}."""
-    high_w, med_w = HIGH_WORDS | _extra("HIGH_RISK_KEYWORDS"), MEDIUM_WORDS | _extra("MEDIUM_RISK_KEYWORDS")
+    # the same _norm as tokens(), or a keyword ending in "s" (cors, orders) could never match (T-052)
+    high_w = {_norm(w) for w in HIGH_WORDS | PASSWORD_HASHING | _extra("HIGH_RISK_KEYWORDS")}
+    med_w = {_norm(w) for w in MEDIUM_WORDS | _extra("MEDIUM_RISK_KEYWORDS")}
     high, medium, skipped = [], [], []
     for f in files:
         path = f["filename"]
@@ -119,7 +125,7 @@ def sensitivity(files: list[dict]) -> dict:
             continue
         code = changed_code(f) or ([], [])
         hits = tokens(" ".join(code[0] + code[1])) & high_w
-        if len(hits) >= 2:                      # two different sensitive words in the changed code
+        if len(hits) >= 2 or hits & PASSWORD_HASHING:  # two different sensitive words in the changed code, or one of these
             high.append(f"{path} (code mentions {', '.join(sorted(hits)[:4])})")
         elif toks & med_w:
             medium.append(f"{path} ({', '.join(sorted(toks & med_w))})")

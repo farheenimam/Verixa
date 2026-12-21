@@ -1,0 +1,71 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa-verify\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-078.py
+ok   frontend type-checks and builds (tsc && vite build)
+     1 passed (3.2m)
+ok   browser: results table, pass rate, outcome filter, evidence (run_results.spec.ts)
+     2 passed (2.2m)
+ok   browser: Drafted tests table (drafts.spec.ts)
+     1 failed | 4 passed (2.4m)
+FAIL browser: Pull Requests unchanged (pull_requests.spec.ts) - Error: page.waitForURL: Timeout 3000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation to "**/verixa_prototype.html**" until "load"
+      navigated to "http://localhost:8011/verixa_prototype.html"
+    ============================================================
+
+    Call Log:
+    - Timeout 20000ms exceeded while waiting on the predicate
+
+       at helpers.ts:21
+
+      19 |       await page.locator('button.submit').click();
+      20 |       await page.waitForURL('**/verixa_prototype.html**', { timeout: 3_000 });
+    > 21 |     }).toPass({ timeout: 20_000 });
+         |        ^
+      22 |     sessions.set(email, await context.storageState());
+      23 |     await context.close();
+      24 |   }
+        at signIn (C:\Users\hp\Desktop\startupppp\Verixa-verify\tests\e2e\helpers.ts:21:8)
+        at C:\Users\hp\Desktop\startupppp\Verixa-verify\tests\e2e\pull_requests.spec.ts:23:30
+
+    attachment #1: screenshot (image/png) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    test-results\pull_requests-every-pull-r-37e0a-d-searchable-and-expandable-prs\test-failed-1.png
+    â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+etError: [WinError 10054] An existing connection was forcibly closed by the remote host
+[WebServer] App name mismatch detected. The runner is configured with app name "verixa", but the root agent was loaded from "C:\Users\hp\Desktop\startupppp\Verixa-verify\agents", which implies app name "agents".
+
+     1 failed | 3 passed (1.9m)
+FAIL browser: shared cards unchanged (ui_consistency.spec.ts) - Error: page.waitForURL: Timeout 3000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation to "**/verixa_prototype.html**" until "load"
+      navigated to "http://localhost:8011/verixa_prototype.html"
+    ============================================================
+
+    Call Log:
+    - Timeout 20000ms exceeded while waiting on the predicate
+
+       at helpers.ts:21
+
+      19 |       await page.locator('button.submit').click();
+      20 |       await page.waitForURL('**/verixa_prototype.html**', { timeout: 3_000 });
+    > 21 |     }).toPass({ timeout: 20_000 });
+         |        ^
+      22 |     sessions.set(email, await context.storageState());
+      23 |     await context.close();
+      24 |   }
+        at signIn (C:\Users\hp\Desktop\startupppp\Verixa-verify\tests\e2e\helpers.ts:21:8)
+        at C:\Users\hp\Desktop\startupppp\Verixa-verify\tests\e2e\ui_consistency.spec.ts:15:30
+
+    attachment #1: screenshot (image/png) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    test-results\ui_consistency-the-dashboa-f3121-e-with-one-depth-everywhere-ui\test-failed-1.png
+    â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+º ui_consistency.spec.ts:105:5 â€º negative: an account with nothing analysed gets no Analyses per day section and no charts
+  1 failed
+    [ui] â€º ui_consistency.spec.ts:14:5 â€º the dashboard speaks the landing page's words and wears its card surface, with one depth everywhere 
+  3 passed (1.9m)
+
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+FAIL: 2 failed (browser: Pull Requests unchanged (pull_requests.spec.ts), browser: shared cards unchanged (ui_consistency.spec.ts))
+
+
+exit code: 1

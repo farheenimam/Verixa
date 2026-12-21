@@ -35,7 +35,7 @@ test('Test Runs: Run Now steps as they happen, then every failed test with its s
   const riskCard = await page.locator('.workspace.risk .rcard').first().evaluate(el => getComputedStyle(el).backgroundColor);
   await page.locator('.rail').getByRole('button', { name: 'Test Runs' }).click();
   const tabs = page.getByRole('tablist', { name: 'Test Runs views' });
-  await expect(tabs.getByRole('tab')).toHaveText(['Test runs', 'Results and evidence', 'Run steps']);
+  await expect(tabs.getByRole('tab')).toHaveText(['Test runs', 'Results and evidence', 'Run steps', 'Drafted tests', 'Tickets']);
   await expect(tabs).toHaveClass(/\brnav\b/);
   await expect(page.getByRole('heading', { name: 'Test Runs', level: 1 })).toBeVisible();
   await expect(panel(page, 'Test runs').locator('.risk-stat.rcard')).toHaveCount(4);
@@ -64,7 +64,20 @@ test('Test Runs: Run Now steps as they happen, then every failed test with its s
   await expect(result(page, 'opens the coupons page').locator('.rbadge')).toHaveText('Deployment pending');
   await expect(result(page, 'Check out').locator('td').nth(1)).toHaveText('API');
 
+  // T-078: the numbers above the table are the table's own, and an outcome shows only its tests
+  const badges = (words: string) => rows.locator('.rbadge', { hasText: words }).count();
+  const all = await rows.count(), passed = await badges('Passed'), pending = await badges('Deployment pending');
+  await expect(panel(page, 'Results and evidence').locator('.tr-rate')).toHaveText(`${Math.round(passed / all * 100)}%of ${all} tests passed`);
+  const only = panel(page, 'Results and evidence').getByRole('group', { name: 'Show tests by outcome' });
+  await only.getByRole('button', { name: 'Passed' }).click();
+  await expect(rows).toHaveCount(passed);
+  await only.getByRole('button', { name: 'Not deployed' }).click();
+  await expect(rows.locator('.rbadge')).toHaveText(Array(pending).fill('Deployment pending'));
+  await only.getByRole('button', { name: 'All' }).click();
+  await expect(rows).toHaveCount(all);
+
   await result(page, 'the cart total counts every item').click();
+  await expect(panel(page, 'Results and evidence').locator('.tr-compare')).toContainText('Expected');
   const detail = panel(page, 'Results and evidence').locator('.rdetail-in');
   await expect(detail.locator('.ev-error')).not.toBeEmpty();
   const shot = detail.locator('img.ev-shot').first();

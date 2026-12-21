@@ -91,22 +91,13 @@ test('stages: a grey dash for a skipped stage, a red cross with its message for 
   await expect(step(page, 'Defect history')).toHaveClass(/\bn\b/, { timeout: 15_000 });
   await expect(step(page, 'Defect history').locator('.h')).toHaveText('No defect history');
   await expect(step(page, 'Defect history').locator('.e')).toHaveCount(0);
-  // no connector line into the skipped stage or out of it to the next (done, so otherwise green) stage
-  const lines = await step(page, 'Defect history').evaluate(el => [el, el.nextElementSibling].map(
-    s => (s ? getComputedStyle(s, '::before').display : 'none')));
-  expect(lines).toEqual(['none', 'none']);
-  // the stage after it, shown as done (its line would be green), still has no line from the skipped stage
-  const afterDone = await step(page, 'Defect history').evaluate(el => {
-    const next = el.nextElementSibling as HTMLElement;
-    const was = next.className;
-    next.className = 'step d';
-    const shown = getComputedStyle(next, '::before').display;
-    next.className = was;  // leave the page as React drew it
-    return shown;
-  });
-  expect(afterDone).toBe('none');
-  const later = await step(page, 'Read changes').evaluate(el => getComputedStyle(el, '::before').display);
-  expect(later).not.toBe('none');  // negative: other stages keep their lines
+  // no green connector line into the skipped stage or out of it to the next stage. Since the T-089 merge (D-025) the
+  // lines are the segment track (segment k-1 runs into stage k): those two are grey, and the stage's own ::before is off
+  const segs = live(page).locator('.stepper-seg');
+  const green = (i: number) => segs.nth(i).evaluate(el => el.classList.contains('on') && !el.classList.contains('grey'));
+  expect([await green(1), await green(2)]).toEqual([false, false]);  // into Defect history, and out of it into CI
+  expect(await step(page, 'Defect history').evaluate(el => getComputedStyle(el, '::before').display)).toBe('none');
+  expect(await green(0)).toBe(true);  // negative: other stages keep their green lines (into Read changes)
 
   // negative: one model not answering while the next one does is not a failed step
   await pick.selectOption({ label: '#105 · First model hangs' });

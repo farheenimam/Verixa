@@ -13,7 +13,7 @@ GitHub webhook (PR opened/updated)
 -> GATE 3: tester approves ticket -> filed to Jira
 Manager validates after each worker. Invalid output -> retry with feedback (capped) -> human review.
 
-Note: proposal text says two gates (run, file). The proposal diagram also shows test-case approval, so we treat it as a third gate. Confirm with supervisor.
+The three gates are a product rule (D-002, D-026).
 
 ## Agents
 **Manager**: assigns tasks, validates schema and evidence, caps retries, escalates. Validation is plain code. A judgment check ("is this claim supported by evidence?") may use a small model.

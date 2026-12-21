@@ -1,0 +1,26 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-049.py
+ok   tests.test_gate_two: 12 tests pass
+ok   drafting and Run Now still pass: 25 tests pass
+ok   frontend type-checks and builds (tsc && vite build)
+     2 passed (47.9s)
+ok   browser: gate 2 approve, refuse a broken edit, reject with a reason, per account (drafts.spec.ts)
+     1 failed
+FAIL browser: Test Runs with the Drafted tests tab, real runners (run_results.spec.ts) -    test-results\run_results-Test-Runs-Run--7c665-s-screenshot-logs-and-trace-results\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\run_results-Test-Runs-Run--7c665-s-screenshot-logs-and-trace-results\trace.zip
+
+    â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+
+  1 failed
+    [results] â€º run_results.spec.ts:23:5 â€º Test Runs: Run Now steps as they happen, then every failed test with its screenshot, logs and trace 
+[WebServer] App name mismatch detected. The runner is configured with app name "verixa", but the root agent was loaded from "C:\Users\hp\Desktop\startupppp\Verixa-verify\agents", which implies app name "agents".
+
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+FAIL: 1 failed (browser: Test Runs with the Drafted tests tab, real runners (run_results.spec.ts))
+
+
+exit code: 1

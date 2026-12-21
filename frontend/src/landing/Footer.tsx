@@ -1,11 +1,22 @@
+import { useEffect, useRef, useState } from 'react';
 import { magnetic } from './motion';
 
 const MARQUEE = ['Automated PR Testing', 'Instant Bug Investigation', 'Auto-Drafted Tickets', 'GitHub and Jira Sync', 'Two-Step Verification', 'Agents That Never Sleep'];
 
 // The closing curtain: it is revealed from behind the page as you reach the end.
 export default function Footer() {
+  // The curtain's layer is fixed behind the whole page: it is drawn and animated only once it is a screen away from view
+  const ref = useRef<HTMLElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); return; }
+    const watch = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { rootMargin: '100% 0px' });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
   return (
-    <footer className="curtain" id="contact">
+    <footer ref={ref} className={'curtain' + (near ? ' near' : '')} id="contact">
       <div className="curtain-inner">
         <div className="curtain-aurora" aria-hidden="true"></div>
         <div className="curtain-grid" aria-hidden="true"></div>

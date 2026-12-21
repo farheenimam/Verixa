@@ -1,0 +1,10 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa-verify\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-052.py
+ok   tests.test_risk_words: 5 tests pass
+ok   existing rule, eval and agent tests still pass: 108 tests pass
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+PASS: 0 failed
+
+
+exit code: 0

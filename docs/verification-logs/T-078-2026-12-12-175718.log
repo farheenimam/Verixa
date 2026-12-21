@@ -1,0 +1,17 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa-verify\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-078.py
+ok   frontend type-checks and builds (tsc && vite build)
+     1 passed (2.9m)
+ok   browser: results table, pass rate, outcome filter, evidence (run_results.spec.ts)
+     2 passed (1.3m)
+ok   browser: Drafted tests table (drafts.spec.ts)
+     5 passed (1.1m)
+ok   browser: Pull Requests unchanged (pull_requests.spec.ts)
+     4 passed (1.1m)
+ok   browser: shared cards unchanged (ui_consistency.spec.ts)
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+PASS: 0 failed
+
+
+exit code: 0

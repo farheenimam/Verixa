@@ -1,0 +1,11 @@
+$ C:\Users\hp\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-073.py
+ok   tests.test_jira_filing: 11 tests pass against the local Jira-compatible server
+ok   .env.example lists the fallback's three settings, empty
+ok   settings read them with empty defaults (no value in code)
+ok   ruff is clean
+ok   mypy is clean
+
+PASS: 0 failed
+
+
+exit code: 0

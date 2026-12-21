@@ -1,64 +1,34 @@
-"""T-074 Ticket approval, backend and UI (gate 3; TESTING.md D5 "nothing filed without approval, Jira key stored").
+"""T-074 Ticket approval: backend and UI (gate 3). /api/tickets/{id}/approve, /file, /reject; the Tickets tab of Test
+Runs (frontend/src/dashboard/TicketsPanel.tsx). Filing goes through T-073 (backend/jira_filing.py).
 
 Asserts:
-  1. tests/test_ticket_service.py TicketGate3ApiTests (API, SQLite): list and one draft, filtered by pull request;
-     approve files to Jira and stores the key; approving twice files once; a Jira error is filing_failed and 502;
-     reject stores the reason and never calls Jira. Negatives: another account sees none; signed out is 401.
-  2. In a real browser (tests/e2e/gate3_check.js) on the real app, with Jira replaced by a recorder: two drafts wait
-     with their cited claims; nothing is filed before a press; reject needs a reason and is never filed; approve files
-     exactly that ticket, in the connected project, with its evidence, and its key is stored after a reload.
-     Negatives: a reject without a reason is refused; approving a filed ticket again files nothing; signed out, 401.
-  3. ruff, mypy and the frontend type check are clean.
+  1. tests/test_gate_three.py over a real socket to a Jira-compatible server: nothing is filed before approval;
+     approving records the approval (approvals, gate "ticket") before filing, files the ticket with its claims citing
+     their lines, and stores the Jira key and link; the tester's corrected title and summary are filed, cleaned; a Jira
+     outage keeps the approval and filing again works without a second approval. Negatives: a draft cannot be filed
+     without approval; a decided ticket cannot be decided again; a rejection files nothing and needs a reason; Jira not
+     connected is a clear note, not a crash; another account gets 404 and not one request reaches Jira.
+  2. tests/e2e/tickets.spec.ts in the browser, real app and real runners: Run Now on the Demo Shop (cart_total,
+     checkout_500) finds the real bugs and the Report Agent drafts a ticket for each; nothing reaches Jira by itself;
+     the ticket shows facts with the lines they cite, expected against actual and the steps; with Jira down the
+     approval stands and "Try filing again" files it under the corrected title; a rejected ticket files nothing;
+     another account sees none of the tickets.
+  3. Test Runs with its new tab still passes (run_results.spec.ts); ticket, Jira filing and Run Now unit tests still
+     pass; the frontend builds; ruff and mypy are clean.
 """
-import os, re, subprocess, sys, time, urllib.request
+import _verify_common as v
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-for _p in (".venv/Scripts/python.exe", ".venv/bin/python"):
-    _venv = os.path.join(ROOT, _p)
-    if os.path.exists(_venv) and os.path.normcase(os.path.abspath(sys.executable)) != os.path.normcase(_venv):
-        sys.exit(subprocess.run([_venv, os.path.abspath(__file__)]).returncode)
-os.chdir(ROOT)
-fails: list[str] = []
-
-
-def check(name: str, ok: bool, detail: str = "") -> None:
-    print(("ok   " if ok else "FAIL ") + name + (f" - {detail}" if detail and not ok else ""))
-    if not ok:
-        fails.append(name)
-
-
-r = subprocess.run([sys.executable, "-m", "unittest", "tests.test_ticket_service.TicketGate3ApiTests"], cwd=ROOT,
-                   capture_output=True, text=True, timeout=900)
-ran = re.search(r"Ran (\d+) tests?\b", r.stderr)
-n = int(ran.group(1)) if ran else 0
-check(f"gate 3 API: list, approve stores the Jira key, once only, Jira error kept, reject never files, owner only, "
-      f"signed out 401 ({n} tests)", r.returncode == 0 and n >= 12, r.stderr[-600:])
-
-server = subprocess.Popen([sys.executable, os.path.join(ROOT, "scripts", "showcase_server.py")], cwd=ROOT,
-                          env={**os.environ, "SHOWCASE_FAKE_JIRA": "1"}, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-try:
-    for _ in range(90):
-        try:
-            urllib.request.urlopen("http://localhost:8013/login", timeout=2)
-            break
-        except OSError:
-            time.sleep(1)
-    e2e = os.path.join(ROOT, "tests", "e2e")
-    b = subprocess.run(["node", os.path.join(e2e, "gate3_check.js")], cwd=e2e, capture_output=True, text=True, timeout=300)
-    print(b.stdout.rstrip())
-    check("gate 3 in a real browser: every check above passed", b.returncode == 0, (b.stdout + b.stderr)[-600:])
-finally:
-    server.terminate()
-    server.wait(timeout=20)
-
-r2 = subprocess.run([sys.executable, "-m", "ruff", "check", "."], cwd=ROOT, capture_output=True, text=True, timeout=300)
-check("ruff is clean", r2.returncode == 0, (r2.stdout + r2.stderr)[-400:])
-r2 = subprocess.run([sys.executable, "-m", "mypy", "backend/runs_api.py", "backend/ticket_service.py"], cwd=ROOT,
-                    capture_output=True, text=True, timeout=600)
-check("mypy is clean on the gate 3 backend", r2.returncode == 0, r2.stdout[-300:])
-npm = "npm.cmd" if os.name == "nt" else "npm"
-r2 = subprocess.run([npm, "run", "typecheck"], cwd=os.path.join(ROOT, "frontend"), capture_output=True, text=True, timeout=300)
-check("frontend type check is clean", r2.returncode == 0, (r2.stdout + r2.stderr)[-400:])
-
-print(f"\n{'PASS' if not fails else 'FAIL'}: {len(fails)} failed" + (f" ({', '.join(fails)})" if fails else ""))
-sys.exit(1 if fails else 0)
+v.unit("tests.test_gate_three", at_least=9)
+v.unit("tests.test_tickets", "tests.test_jira_filing", "tests.test_run_now", at_least=35,
+       label="ticket, Jira filing and Run Now tests still pass")
+v.build_frontend()
+with v.DemoShop() as staging, v.FakeJiraServer() as jira:
+    v.e2e("tickets", "browser: real bugs -> cited ticket drafts -> only an approved one filed, outage then retry (tickets.spec.ts)",
+          {"STAGING_BASE_URL": staging, "FAKE_JIRA_URL": jira, "JIRA_BASE_URL": jira, "JIRA_EMAIL": "qa@team.test",
+           "JIRA_API_TOKEN": "api-token"})
+with v.DemoShop() as staging:
+    v.e2e("results", "browser: Test Runs with the Tickets tab, real runners (run_results.spec.ts)", {"STAGING_BASE_URL": staging})
+v.lint(["backend/tickets_api.py", "agents/ticket.py", "tests/test_gate_three.py", "tests/test_tickets.py",
+        "tests/e2e/fake_jira.py", "scripts/verify/T-074.py", "scripts/verify/_verify_common.py"],
+       ["backend/tickets_api.py", "agents/ticket.py"])
+v.done()

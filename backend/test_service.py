@@ -17,16 +17,23 @@ from sqlalchemy import select
 
 from agents.trace import mask, trace
 
-from . import evidence_bundle, run_store
-from .agent_db import Approval, TestRun, _iso
+from . import coverage_gaps, draft_service, evidence_bundle, run_store, ticket_service
+from .agent_db import Approval, RiskAssessment, TestRun, _iso
 from .db import Collection, SessionLocal, SpecFile
-from .deployment_check import newman_against_staging, run_against_staging
+from .deployment_check import run_against_staging, run_api_against_staging, staging_down
 from .failure_classifier import classify_run
-from .test_selection import select as select_specs
 from .playwright_runner import PlaywrightRun
+from .settings import settings
+from .test_selection import risk_of, select as select_tests
 from .timeout_retry import retry_timeouts
 
 log = logging.getLogger(__name__)
+
+
+class CannotRun(Exception):
+    """T-054: nothing could run. The message is written for the person who pressed Run Now."""
+
+
 # shortcut: in-process only, so one server; a second server would need a database lock on the approval row
 RUNNING: set[tuple[int, int]] = set()   # (project_id, pr_number) with a run going in this process
 _TASKS: set[asyncio.Task] = set()        # keeps the background tasks alive until they finish
@@ -63,19 +70,12 @@ def library(project_id: int) -> tuple[dict[str, str], tuple[str, str] | None]:
         return specs, (col.name, col.content) if col else None
 
 
-def risk_of(project_id: int, pr_number: int, head_sha: str) -> tuple[str | None, list[str]]:
-    """The pull request's risk label at the tested commit, and what it touches (modules, title, suggested test areas).
-    A label that is not "scored" (needs a person, failed) counts as no label, so the full suite runs."""
-    from .agent_db import RiskAssessment, _load
+def risk_for(project_id: int, pr_number: int, head_sha: str):
+    """T-040: the newest saved analysis of this commit (or, failing that, of the pull request) as selection input."""
     with SessionLocal() as db:
-        row = db.scalar(select(RiskAssessment).where(RiskAssessment.project_id == project_id,
-                                                     RiskAssessment.pr_number == pr_number,
-                                                     RiskAssessment.head_sha == head_sha)
-                        .order_by(RiskAssessment.created_at.desc()).limit(1))
-        if row is None or row.state != "scored":
-            return None, []
-        return row.risk_label, [row.module or "", *_load(row.modules_touched, []), row.title or "",
-                                *_load(row.test_areas, [])]
+        q = select(RiskAssessment).where(RiskAssessment.project_id == project_id, RiskAssessment.pr_number == pr_number)
+        row = db.scalar(q.where(RiskAssessment.head_sha == head_sha).order_by(RiskAssessment.id.desc()))             or db.scalar(q.order_by(RiskAssessment.id.desc()))
+        return risk_of(row)
 
 
 def _finish(approval_id: int, state: str, note: str | None) -> None:
@@ -94,28 +94,41 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
     try:
         await set_state(project_id, pr_number, "running", approval_id=approval_id)
         specs, collection = await asyncio.to_thread(library, project_id)
+        # T-040: only what the risk output points at (High risk, no analysis or no match: everything), with the reason
+        risk = await asyncio.to_thread(risk_for, project_id, pr_number, head_sha)
+        selection = select_tests(risk, specs, collection)
+        trace("tests.selected", pr_id, approval_id=approval_id, mode=selection.mode.value,
+              run=[c.name for c in selection.choices if c.run], skipped=[c.name for c in selection.choices if not c.run])
+        # T-047: what the change touches that no test covers, worked out on the whole library before selection trims it
+        gap_report = coverage_gaps.detect(risk, specs, collection)
+        trace("tests.gaps", pr_id, approval_id=approval_id, gaps=[g.area for g in gap_report.gaps], more=gap_report.more)
+        specs = selection.specs(specs)
+        if collection and not selection.runs_collection():
+            collection = None
         trace("tests.start", pr_id, approval_id=approval_id, specs=len(specs), collection=bool(collection))
         step(approval_id, f"Run Now pressed for #{pr_number}: {len(specs)} spec file{'' if len(specs) == 1 else 's'}"
                           f"{' and a Postman collection' if collection else ''} to run on {base_url}")
+        step(approval_id, selection.summary())
+        step(approval_id, gap_report.summary(), "warn" if gap_report.gaps else "info")
+        if (specs or collection) and (down := await asyncio.to_thread(staging_down, base_url)):
+            raise CannotRun(down)
+        limit = settings.run_time_limit_minutes * 60
         runs: list[PlaywrightRun] = []
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
         if specs:
-            # T-040: lower-risk changes run the spec files about what they touch; High runs the full regression suite
-            label, signals = await asyncio.to_thread(risk_of, project_id, pr_number, head_sha)
-            specs, why = select_specs(specs, label, signals)
-            step(approval_id, f"Test selection: {why}")
             step(approval_id, "Checking which commit staging runs, then running the UI tests (Playwright)")
-            run = await asyncio.to_thread(run_against_staging, specs, base_url, head_sha, run_id=f"a{approval_id}-ui-{stamp}")
+            run = await asyncio.to_thread(run_against_staging, specs, base_url, head_sha,
+                                          run_id=f"a{approval_id}-ui-{stamp}", timeout_s=limit)
             step(approval_id, _counted("UI tests", run), _tone(run))
             run = await classify_run(run)
             timed = sum(1 for t in run.tests if t.classification and t.classification.value == "timeout")
             if timed:
                 step(approval_id, f"Retrying {timed} timed-out test{'' if timed == 1 else 's'} once")
-            runs.append(await retry_timeouts(run, specs))
+            runs.append(await retry_timeouts(run, specs, timeout_s=limit))
         if collection:
             step(approval_id, f"Running the API tests (Newman, {collection[0]})")
-            run = await asyncio.to_thread(newman_against_staging, collection[0], collection[1], base_url, head_sha,
-                                          run_id=f"a{approval_id}-api-{stamp}")
+            run = await asyncio.to_thread(run_api_against_staging, collection[0], collection[1], base_url, head_sha,
+                                          run_id=f"a{approval_id}-api-{stamp}", timeout_s=limit)
             step(approval_id, _counted("API requests", run), _tone(run))
             runs.append(await classify_run(run))
         for run in runs:
@@ -124,30 +137,39 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
                                     head_sha=head_sha, triggered_by=user_id)
             await asyncio.to_thread(_link, run_id, approval_id)
             await asyncio.to_thread(evidence_bundle.write_bundles, run_id)
-        bugs = sum(1 for r in runs for t in r.tests if t.classification and t.classification.value == "real_bug")
-        if bugs:
-            # T-072: the Report Agent writes a cited root cause per real bug, then the Ticket Agent a draft for gate 3.
-            # A failure here never fails the run: the results are saved and each bug still gets a row for a person.
-            step(approval_id, f"Results saved; the Report Agent is writing a root cause for {bugs} real "
-                              f"bug{'' if bugs == 1 else 's'}", "warn")
+        if gap_report.gaps:  # T-048: a checked draft per gap, waiting for a person at gate 2
+            step(approval_id, f"Drafting tests for {len(gap_report.gaps)} coverage gap(s)")
             try:
-                from . import ticket_service
-                await ticket_service.draft_all(approval_id, [r.run_id for r in runs])
-                step(approval_id, "Ticket drafts ready for your approval in Jira Sync", "warn")
-            except Exception as exc:
-                log.warning("ticket drafts for approval %s failed: %s", approval_id, type(exc).__name__)
-                step(approval_id, f"Ticket drafts could not be written: {mask(str(exc))[:200]}", "error")
-        else:
-            step(approval_id, "Results saved; no real bugs, so no tickets", "ok")
+                _, drafted = await draft_service.draft_pr(project_id, repo, pr_number)
+                ok = sum(1 for d in drafted if d.compiled)
+                step(approval_id, f"Drafted {len(drafted)} test(s), {ok} compiled; they wait for your approval (gate 2)",
+                     "ok" if ok == len(drafted) else "warn")
+            except Exception as exc:  # drafting never costs the run its results
+                log.warning("drafting for %s failed: %s", pr_id, type(exc).__name__)
+                step(approval_id, f"Drafting tests stopped: {mask(type(exc).__name__)}", "warn")
+        bugs = sum(1 for r in runs for t in r.tests if t.classification and t.classification.value == "real_bug")
+        if bugs:  # T-072: the Report Agent drafts one ticket per real bug, waiting for a person at gate 3
+            step(approval_id, f"Report Agent is writing the root cause and a ticket for {bugs} real bug{'' if bugs == 1 else 's'}")
+            written = 0
+            for run in runs:
+                try:
+                    written += len(await ticket_service.draft_run(run.run_id))
+                except Exception as exc:  # tickets never cost the run its results
+                    log.warning("tickets for %s failed: %s", run.run_id, type(exc).__name__)
+            step(approval_id, f"{written} ticket draft{'' if written == 1 else 's'} wait{'s' if written == 1 else ''} for "
+                              "your approval before anything is filed in Jira (gate 3)", "ok" if written == bugs else "warn")
+        step(approval_id, f"Results saved; {bugs} real bug{'' if bugs == 1 else 's'} sent to the Report Agent",
+             "warn" if bugs else "ok")
         refused = [r.reason or r.status.value for r in runs if r.status.value != "completed"]
         note = "; ".join(refused)[:1000] or None
-        state = "failed" if refused and len(refused) == len(runs) else "results_ready"
+        # T-054: a run stopped by its time limit still has the results of the tests that finished
+        state = "failed" if refused and not any(r.tests for r in runs) else "results_ready"
         await asyncio.to_thread(_finish, approval_id, state, mask(note) if note else None)
         await set_state(project_id, pr_number, state, approval_id=approval_id)
         trace("tests.end", pr_id, approval_id=approval_id, state=state, runs=len(runs))
     except Exception as exc:
         log.exception("Run Now %s for %s failed", approval_id, pr_id)
-        message = mask(f"{type(exc).__name__}: {exc}")[:500]
+        message = mask(str(exc) if isinstance(exc, CannotRun) else f"{type(exc).__name__}: {exc}")[:500]
         await asyncio.to_thread(_finish, approval_id, "failed", message)
         await set_state(project_id, pr_number, "failed", approval_id=approval_id)
         trace("tests.failed", pr_id, approval_id=approval_id, error=message)
@@ -157,13 +179,14 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
 
 
 def _counted(what: str, run: PlaywrightRun) -> str:
-    if run.status.value != "completed":
+    if run.status.value != "completed" and not run.tests:
         return f"{what} did not run: {mask(run.reason or run.status.value)[:300]}"
     pending = sum(1 for t in run.tests if t.classification and t.classification.value == "deployment_pending")
     passed = sum(1 for t in run.tests if t.status.value == "passed")
     skipped = sum(1 for t in run.tests if t.status.value == "skipped") - pending
     failed = len(run.tests) - passed - skipped - pending
-    return f"{what} finished: {passed} passed, {failed} failed, {pending} deployment pending, {skipped} skipped"
+    ended = "finished" if run.status.value == "completed" else f"did not finish ({mask(run.reason or run.status.value)[:300]})"
+    return f"{what} {ended}: {passed} passed, {failed} failed, {pending} deployment pending, {skipped} skipped"
 
 
 def _tone(run: PlaywrightRun) -> str:
@@ -199,16 +222,11 @@ def summary(db, approval: Approval) -> dict:
                 counts[t["status"] if t["status"] in ("passed", "skipped") else "failed"] += 1
             if t["classification"] == "real_bug":
                 counts["real_bug"] += 1
-    # the pull request's risk at the commit that was tested (else its latest), so runs can be filtered by risk
-    from .agent_db import RiskAssessment
-    risk = db.scalar(select(RiskAssessment.risk_label).where(
-        RiskAssessment.project_id == approval.project_id, RiskAssessment.pr_number == approval.pr_number)
-        .order_by((RiskAssessment.head_sha == approval.head_sha).desc(), RiskAssessment.created_at.desc()).limit(1))
     state = approval.state
     if state == "running" and (approval.project_id, approval.pr_number) not in RUNNING:
         state = "interrupted"  # the server stopped mid-run; Run Now again starts a new one
     return {
-        "approval_id": approval.id, "pr_number": approval.pr_number, "head_sha": approval.head_sha, "risk_label": risk,
+        "approval_id": approval.id, "pr_number": approval.pr_number, "head_sha": approval.head_sha,
         "state": state, "note": approval.note, "approved_by": approval.approved_by,
         "created_at": _iso(approval.created_at),
         "finished_at": _iso(approval.finished_at),

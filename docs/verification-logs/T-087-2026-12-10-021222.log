@@ -1,0 +1,52 @@
+$ C:\Users\hp\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-087.py
+ok   Fernway is up on staging and reports its commit and features at /api/version
+ok   landing: hero, categories, featured products, FAQ, newsletter, pricing link
+ok   pricing shows the three plans
+ok   pages render: sign up, log in, shop, product
+ok   shop: search + category + sort by form
+ok   shop: 12 products in pages of six
+ok   product page lists its reviews
+ok   negative: the cart sends a signed out visitor to log in
+ok   negative: the account sends a signed out visitor to log in
+ok   negative: API login with a wrong password is 401
+ok   negative: an unknown product is 404 (page and API)
+ok   negative: a bad sort or page size is 422
+ok   negative: a body that is not a JSON object is 400, not 500
+ok   negative: true is not a quantity (422)
+ok   negative: an empty cart cannot check out (400)
+ok   cart: quantities and SAVE15 ($15 off from $100)
+ok   checkout step 1: address and shipping (free standard shipping from $75)
+ok   checkout step 2: review with shipping and 8% tax
+ok   checkout step 3: the order page
+ok   account: the order and the plan
+ok   account: choosing a plan updates it
+ok   negative: another account's order is not found (page 404, API 404)
+ok   negative: log in never redirects off the site
+ok   Test Library accepts account.spec.ts
+ok   Test Library accepts auth.spec.ts
+ok   Test Library accepts cart.spec.ts
+ok   Test Library accepts catalog.spec.ts
+ok   Test Library accepts checkout.spec.ts
+ok   Test Library accepts landing.spec.ts
+ok   Test Library accepts product.spec.ts
+ok   the specs hold 29 journeys
+ok   Test Library accepts the Postman collection: 22 requests, each with a test script
+ok   Verixa's Newman runner: all 22 requests pass on the clean store
+ok   Newman evidence: one request/response file per request
+FAIL Verixa's Playwright runner: all 29 journeys pass on the clean store - RunStatus.completed None ['a placed order shows up in the account: Test timeout of 30000ms exceeded.', 'choosing the Pro plan updates the account: Test timeout of 30000ms exceeded.', 'another account cannot open my order: Test timeout of 30000ms exceeded.']
+FAIL Playwright evidence: screenshots and a trace for every journey - {'screenshot', 'console', 'network', 'trace'}
+ok   deployment check: the pull request's head is on staging, so its tests run
+ok   negative: another head is deployment_pending: nothing runs and nothing is a failure
+FAIL with the bugs on, exactly the 6 journeys they break fail and the other 23 pass - failed=['WELCOME10 takes 10% off the subtotal', 'a bad postal code stops checkout at the shipping step', 'a placed order shows up in the account', 'a signed in shopper can post a review', 'another account cannot open my order', 'checkout goes through shipping, review and confirmation', 'removing the last item empties the cart', 'search finds products whatever the case', 'standard shipping is free from $75', 'the cart adds up quantities and updates them', 'you cannot add more than is in stock'] passed=18
+FAIL every failure is a real_bug decided by a rule (no model asked) - {'a placed order shows up in the account': (<Classification.real_bug: 'real_bug'>, 'rule server_error: POST http://localhost:50944/checkout/place answered 500'), 'another account cannot open my order': (<Classification.real_bug: 'real_bug'>, 'rule assertion: Error: expect(locator).toBeVisible() failed'), 'the cart adds up quantities and updates them': (<Classification.timeout: 'timeout'>, 'rule timeout: Test timeout of 30000ms exceeded.'), 'WELCOME10 takes 10% off the subtotal': (<Classification.real_bug: 'real_bug'>, 'rule assertion: Error: expect(locator).toHaveText(expected) failed'), 'removing the last item empties the cart': (<Classification.timeout: 'timeout'>, 'rule timeout: Test timeout of 30000ms exceeded.'), 'search finds products whatever the case': (<Classification.real_bug: 'real_bug'>, 'rule assertion: Error: expect(locator).toHaveText(expected) failed'), 'checkout goes through shipping, review and confirmation': (<Classification.real_bug: 'real_bug'>, 'rule assertion: Error: expect(locator).toBeVisible() failed'), 'a bad postal code stops checkout at the shipping step': (<Classification.timeout: 'timeout'>, 'rule timeout: Test timeout of 30000ms exceeded.'), 'standard shipping is free from $75': (<Classification.timeout: 'timeout'>, 'rule timeout: Test timeout of 30000ms exceeded.'), 'a signed in shopper can post a review': (<Classification.timeout: 'timeout'>, 'rule timeout: Test timeout of 30000ms exceeded.'), 'you cannot add more than is in stock': (<Classification.real_bug: 'real_bug'>, 'rule assertion: Error: expect(locator).toHaveText(expected) failed')}
+FAIL checkout_500: the failure cites the 500 answer (rule server_error) - ['rule server_error: POST http://localhost:50944/checkout/place answered 500', 'rule assertion: Error: expect(locator).toBeVisible() failed', 'rule assertion: Error: expect(locator).toBeVisible() failed']
+FAIL the other bugs: the failure cites the failed assertion (rule assertion) - ['rule timeout: Test timeout of 30000ms exceeded.', 'rule assertion: Error: expect(locator).toHaveText(expected) failed', 'rule timeout: Test timeout of 30000ms exceeded.', 'rule assertion: Error: expect(locator).toHaveText(expected) failed', 'rule timeout: Test timeout of 30000ms exceeded.', 'rule timeout: Test timeout of 30000ms exceeded.', 'rule timeout: Test timeout of 30000ms exceeded.', 'rule assertion: Error: expect(locator).toHaveText(expected) failed']
+FAIL every failed journey keeps a screenshot and a trace as evidence
+ok   with the bugs on, the collection's matching requests fail and the other 17 pass
+ok   negative: the API checkout answers 500 and is a real_bug by rule server_error
+ok   the T-018 Demo Shop and its tests are as T-018 left them
+
+FAIL: 7 failed (Verixa's Playwright runner: all 29 journeys pass on the clean store, Playwright evidence: screenshots and a trace for every journey, with the bugs on, exactly the 6 journeys they break fail and the other 23 pass, every failure is a real_bug decided by a rule (no model asked), checkout_500: the failure cites the 500 answer (rule server_error), the other bugs: the failure cites the failed assertion (rule assertion), every failed journey keeps a screenshot and a trace as evidence)
+
+
+exit code: 1

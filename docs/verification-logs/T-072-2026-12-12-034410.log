@@ -1,0 +1,14 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-072.py
+ok   tests.test_tickets: 18 tests pass
+ok   Run Now, bundle and Report Agent tests still pass: 26 tests pass
+
+Traceback (most recent call last):
+  File "C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-072.py", line 50, in <module>
+    run = run_playwright(spec, staging, run_id="verify-t072")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\hp\Desktop\startupppp\Verixa-verify\backend\playwright_runner.py", line 276, in run_playwright
+    raise ValueError(f"run {run_id} already has evidence")  # Playwright empties its output folder first
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: run verify-t072 already has evidence
+
+exit code: 1

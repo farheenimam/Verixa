@@ -1,0 +1,21 @@
+$ C:\Users\hp\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-085.py
+ok   backend: analyse API tests incl. one request at a time per pull request
+ok   frontend type-checks and builds (tsc && vite build)
+ok   the Overview's Analyse box is gone from the code
+     4 passed (44.0s)
+ok   Re-Analyze in the browser (reanalyze.spec.ts)
+     33 passed (3.8m)
+ok   every agent scenario through Re-Analyze still passes (agents.spec.ts)
+     3 passed (40.8s)
+ok   Overview layout still passes (risk_layout.spec.ts)
+     5 passed (57.5s)
+ok   Pull Requests board still passes (pull_requests.spec.ts)
+     3 passed (30.6s)
+ok   branches and history still pass (branches_history.spec.ts)
+ok   ruff is clean
+ok   mypy is clean on the changed files
+
+PASS: 0 failed
+
+
+exit code: 0

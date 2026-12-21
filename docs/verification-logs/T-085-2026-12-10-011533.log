@@ -1,0 +1,64 @@
+$ C:\Users\hp\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\python.exe C:\Users\hp\Desktop\startupppp\Verixa\scripts\verify\T-085.py
+ok   backend: analyse API tests incl. one request at a time per pull request
+ok   frontend type-checks and builds (tsc && vite build)
+ok   the Overview's Analyse box is gone from the code
+     
+FAIL Re-Analyze in the browser (reanalyze.spec.ts) - 
+Error: Process from config.webServer was not able to start. Exit code: 1
+
+[WebServer] The process cannot access the file because it is being used by another process.
+
+     
+FAIL every agent scenario through Re-Analyze still passes (agents.spec.ts) - 
+Error: Process from config.webServer was not able to start. Exit code: 1
+
+[WebServer] The process cannot access the file because it is being used by another process.
+
+     
+FAIL Overview layout still passes (risk_layout.spec.ts) - 
+Error: Process from config.webServer was not able to start. Exit code: 1
+
+[WebServer] The process cannot access the file because it is being used by another process.
+
+     
+FAIL Pull Requests board still passes (pull_requests.spec.ts) - 
+Error: Process from config.webServer was not able to start. Exit code: 1
+
+[WebServer] The process cannot access the file because it is being used by another process.
+
+     
+FAIL branches and history still pass (branches_history.spec.ts) - 
+Error: Process from config.webServer was not able to start. Exit code: 1
+
+[WebServer] The process cannot access the file because it is being used by another process.
+
+
+Traceback (most recent call last):
+  File "C:\Users\hp\Desktop\startupppp\Verixa\scripts\verify\T-085.py", line 55, in <module>
+    r = subprocess.run([py, "-m", "ruff", "check", "."], cwd=ROOT, capture_output=True, text=True, timeout=300)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\subprocess.py", line 554, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\subprocess.py", line 1039, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\subprocess.py", line 1554, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process
+
+exit code: 1

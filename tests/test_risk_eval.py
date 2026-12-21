@@ -1,7 +1,9 @@
 """T-037: the analysis eval set. Labelled pull requests, scored by the real rules, with a recorded accuracy.
 
 The expected labels are what a QA reviewer would call each change, written down BEFORE running the rules, and the
-rules were not changed to fit them. They are a draft: the team should review them, because a label here is a judgement.
+labels were not changed to fit them. Reviewed 2026-12-13 by Claude for Arisha (D-026), all 30 kept; not an independent
+review, so a second person should still read them. T-052 then fixed three of the four misses in the rules, so since then
+this set guards against regressions and no longer measures accuracy on unseen changes.
 The changes are realistic examples written for this set, not recordings of real pull requests.
 
 KNOWN_MISSES are real gaps in the rules, kept visible. Fix one by adding its word to the rules or to
@@ -61,9 +63,6 @@ CASES = [
 # What the rules get wrong today: (what the pull request is, what the rules answer)
 KNOWN_MISSES = {
     "lock file regenerated": "Medium",         # one huge generated file counts as a big change
-    "container image change": "Low",           # build files are not a sensitive area yet
-    "password hashing helper": "Low",          # bcrypt and hash are not sensitive words yet
-    "cross-site settings": "Low",              # cors is not a sensitive word yet
 }
 TARGET = 0.8
 

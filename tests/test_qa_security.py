@@ -418,7 +418,8 @@ class HeaderTests(AttackCase):
     def test_built_pages_have_no_inline_script_the_policy_would_block(self):
         for path in ("/", "/login"):
             html = self.client.get(path).text
-            self.assertNotRegex(html, r"<script(?![^>]*\bsrc=)[^>]*>", path)
+            # executable inline scripts only: structured data (application/ld+json) is data the browser never runs
+            self.assertNotRegex(html, r"<script(?![^>]*\bsrc=)(?![^>]*type=\"application/ld\+json\")[^>]*>", path)
 
     def test_personal_answers_are_never_cached(self):
         self.signup()

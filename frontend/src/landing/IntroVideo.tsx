@@ -39,7 +39,7 @@ export default function IntroVideo() {
   return (
     <div className="video-frame">
       <div className="video-box">
-        <video ref={video} src="/assets/video/verixa-intro.mp4" poster="/assets/video/verixa-intro-poster.jpg"
+        <video ref={video} src="/assets/video/verixa-intro.mp4" poster="/assets/video/verixa-intro-poster.webp"
                preload="metadata" playsInline controls={started} aria-label="Intro to Verixa, a 2 minute tour of the product"
                onTimeUpdate={e => setTime(e.currentTarget.currentTime)} />
         {!started && (

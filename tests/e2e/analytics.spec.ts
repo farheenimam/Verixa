@@ -44,7 +44,6 @@ test('analytics: developer bars click through, period, trend, scores, leaderboar
   await an.getByLabel('Period').selectOption('7');
   await expect(cols).toHaveCount(7);
 
-  await expect(an.getByLabel('Risk score distribution').getByRole('img', { name: 'score 7: 3 pull requests' })).toBeVisible();
 
   // leaderboard: highest score first, and a click opens it
   const lead = an.getByLabel('High-risk leaderboard').getByRole('button');

@@ -1,0 +1,14 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa-verify\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-037.py
+ok   20 to 30 labelled cases, every label used, names unique
+     Low: 12, Medium: 9, High: 9
+ok   the eval's unit tests pass (accuracy target, only the known misses)
+     accuracy 29/30 = 96.7% (target 80%)
+     miss: lock file regenerated: expected Low, rules said Medium
+ok   accuracy meets the target
+ok   TESTING.md Eval log records this set: same case count and accuracy
+ok   negative: flipping 'typo in the README' to High is caught (lower accuracy, listed as a miss)
+
+PASS: 0 failed
+
+
+exit code: 0

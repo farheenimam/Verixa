@@ -1,0 +1,13 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-075.py
+ok   report eval: target met, only known misses: 2 tests pass
+     Report eval: 26/26 = 100.0% (14 validation, 12 ticket cases)
+ok   the score is printed and is at least 80% over 20+ cases
+ok   the result is in TESTING.md's eval log
+ok   Report Agent and ticket tests still pass: 31 tests pass
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+PASS: 0 failed
+
+
+exit code: 0

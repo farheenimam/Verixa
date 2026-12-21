@@ -56,7 +56,7 @@ test('Live runs and logs fits one screen: log beside its checks, result beside t
   await expect(panel.getByRole('heading', { name: 'Result and decision' })).toBeVisible();
   await expect(panel.getByText('Test before merging')).toBeVisible();          // the result is all still there
   await expect(panel.locator('.checks li').first()).toContainText('size: 4 file(s)');
-  await expect(panel.getByText('Test execution is not built yet')).toBeVisible();
+  await expect(panel.getByText('Nothing runs until you press Run Now')).toBeVisible();
   await settled(page);
 
   const [log, rules] = [await box(page, '.livegrid > .rchart:first-child'), await box(page, '.livegrid > .rchart:last-child')];

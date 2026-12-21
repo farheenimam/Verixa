@@ -1,0 +1,16 @@
+# Verixa
+
+> Verixa is an AI QA engineer for GitHub pull requests. It scores risk, runs Playwright and Postman tests on staging, drafts tests for uncovered changes, and drafts Jira tickets that cite their evidence. A person approves test runs, drafted tests and tickets.
+
+## How it works
+
+1. Connect GitHub and Jira Cloud, and pick the repository to watch.
+2. Upload Playwright specs (TypeScript) and Postman collections to the Test Library.
+3. Verixa scores each pull request's risk. A person starts the test run.
+4. Failures are investigated with screenshots, logs and traces, and real bugs become ticket drafts. A person approves each one before it is filed in Jira.
+
+## Pages
+
+- [Home](__PUBLIC_URL__/): the product, how it works and common questions
+- [Privacy Policy](__PUBLIC_URL__/privacy): what data is kept and why
+- [Terms of Service](__PUBLIC_URL__/terms): the terms of use

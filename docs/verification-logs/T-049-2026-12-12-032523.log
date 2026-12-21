@@ -1,0 +1,15 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-049.py
+ok   tests.test_gate_two: 12 tests pass
+ok   drafting and Run Now still pass: 25 tests pass
+ok   frontend type-checks and builds (tsc && vite build)
+     2 passed (1.3m)
+ok   browser: gate 2 approve, refuse a broken edit, reject with a reason, per account (drafts.spec.ts)
+     1 passed (1.5m)
+ok   browser: Test Runs with the Drafted tests tab, real runners (run_results.spec.ts)
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+PASS: 0 failed
+
+
+exit code: 0

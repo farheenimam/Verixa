@@ -1,0 +1,24 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa-verify\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-078.py
+ok   frontend type-checks and builds (tsc && vite build)
+     1 passed (4.9m)
+ok   browser: results table, pass rate, outcome filter, evidence (run_results.spec.ts)
+     2 passed (1.8m)
+ok   browser: Drafted tests table (drafts.spec.ts)
+     5 passed (1.6m)
+ok   browser: Pull Requests unchanged (pull_requests.spec.ts)
+     1 failed | 3 passed (1.4m)
+FAIL browser: shared cards unchanged (ui_consistency.spec.ts) - Error: browserType.launch: spawn EBUSY
+    Call log:
+      - <launching> C:\Users\hp\AppData\Local\ms-playwright\chromium_headless_shell-1248\chrome-headless-shell-win64\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,AvoidCorsURLLoaderRestartOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-dev
+º ui_consistency.spec.ts:105:5 â€º negative: an account with nothing analysed gets no Analyses per day section and no charts
+  1 failed
+    [ui] â€º ui_consistency.spec.ts:14:5 â€º the dashboard speaks the landing page's words and wears its card surface, with one depth everywhere 
+  3 passed (1.4m)
+
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+FAIL: 1 failed (browser: shared cards unchanged (ui_consistency.spec.ts))
+
+
+exit code: 1

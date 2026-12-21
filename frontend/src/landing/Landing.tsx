@@ -5,6 +5,7 @@ import Navbar from './Navbar';
 import Hero from './Hero';
 import IntroVideo from './IntroVideo';
 import Features from './Features';
+import Faq from './Faq';
 import Testimonials from './Testimonials';
 import Footer from './Footer';
 
@@ -36,6 +37,7 @@ export default function Landing() {
       </section>
       <Features />
       <Testimonials />
+      <Faq />
       <Footer />
     </RevealReady.Provider>
   );

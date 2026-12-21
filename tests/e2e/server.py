@@ -40,9 +40,10 @@ sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
 import uvicorn  # noqa: E402
+from sqlalchemy import select  # noqa: E402
 
 from backend.accounts import hash_password  # noqa: E402
-from backend.db import Project, SessionLocal, User, engine  # noqa: E402
+from backend.db import GuideSeen, Project, SessionLocal, User, engine  # noqa: E402
 from backend.security import seal  # noqa: E402
 from scripts import seed_demo  # noqa: E402
 
@@ -59,6 +60,10 @@ def seed() -> None:
             db.add(user)
             db.flush()
             db.add(Project(user_id=user.id, repo=os.getenv("E2E_REPO", "verixaoffical-spec/Shoplite"), jira_key="QA", jira_name="QA"))
+        db.flush()
+        if "--show-guide" not in sys.argv:  # T-077: the other specs are about their own screens, not a first visit
+            db.add_all(GuideSeen(user_id=u, page=page) for u in db.scalars(select(User.id)).all()
+                       for page in ("connect", "library", "risk", "tests", "agents", "security", "profile"))
         db.commit()
 
 

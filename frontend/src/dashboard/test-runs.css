@@ -1,0 +1,91 @@
+/* The Test Runs page's tables (runs, results, drafted tests, tickets). Everything is under .test-runs, so the Pull
+ * Requests and Overview tables that share the base classes keep their own look. */
+.test-runs{
+  --pass:#4CC38A;--fail:#F2777A;--pend:#E3A458;--skip:#6E7080;--ink:#F4F4F6;--quiet:#9A9CAB;--rule:rgba(255,255,255,.07);--wash:rgba(255,255,255,.022);
+}
+:root[data-theme="light"] .test-runs{--pass:#15803D;--fail:#C0322F;--pend:#8A5A00;--skip:#7A7C8B;--ink:#12121C;--quiet:#5E6070;--rule:rgba(15,15,40,.09);--wash:rgba(15,15,40,.018);}
+
+/* The card is the table's frame: rows run edge to edge, the text lines up with the card's heading */
+.test-runs .rpanel.rcard{padding:0;overflow:hidden;}
+.test-runs .prs-head{padding:20px 24px 18px;margin:0;}
+.test-runs .rtable .rcard-title{padding:20px 24px 16px;}
+.test-runs .rcard-title{font-size:15px;}
+.test-runs .draft-gaps{margin:0;padding:0 24px 18px;}
+.test-runs .live{padding:0 24px 24px;}
+.test-runs .tablewrap{margin:0;max-height:none;border:0;border-radius:0;border-top:1px solid var(--rule);}
+
+.test-runs .grid th{position:static;padding:11px 16px;font-size:12px;font-weight:500;letter-spacing:0;color:var(--quiet);background:var(--wash);border-bottom:1px solid var(--rule);}
+.test-runs .risk-grid td{padding:16px;border-bottom:1px solid var(--rule);font-size:13.5px;}
+.test-runs .grid th:first-child,.test-runs .risk-grid td:first-child{padding-left:24px;}
+.test-runs .grid th:last-child{padding-right:52px;}
+.test-runs .risk-grid td.ract{width:170px;padding-right:52px;position:relative;white-space:nowrap;}
+.test-runs .grid > tbody:last-child > tr:last-child > td{border-bottom:0;}
+.test-runs .rpr-title{font-size:14px;font-weight:550;letter-spacing:-.005em;color:var(--ink);}
+.test-runs .rpr-title b{color:var(--ink);font-weight:600;font-size:14.5px;}
+.test-runs .rpr-title code{margin-left:4px;padding:2px 7px;border-radius:6px;font:500 11.5px 'JetBrains Mono',monospace;color:var(--quiet);background:var(--wash);border:1px solid var(--rule);}
+.test-runs .rpr-meta{margin-top:4px;font:400 12px 'JetBrains Mono',monospace;color:var(--quiet);}
+.test-runs .grid .muted{color:var(--quiet);}
+.test-runs .tr-num{font-variant-numeric:tabular-nums;color:var(--quiet);white-space:nowrap;}
+.test-runs .tr-kind{display:inline-block;min-width:40px;padding:3px 9px;border-radius:7px;text-align:center;font-size:12px;font-weight:600;color:var(--ink);background:var(--wash);border:1px solid var(--rule);}
+.test-runs .rbadge,.test-runs .grid .rstate{padding:5px 11px;border-radius:8px;font-size:12px;}
+.test-runs [aria-label="Tickets"] .rbadge,.test-runs [aria-label="Drafted tests"] .rbadge{text-transform:capitalize;}  /* high, medium, low */
+/* The title column takes what is left and shortens a long title, instead of pushing the last column off the card */
+.test-runs .rpanel.rcard .risk-grid td:first-child:not(.rdetail){width:46%;max-width:0;}
+.test-runs .risk-grid td.muted{white-space:nowrap;}
+.test-runs .rpr-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* A row opens: the arrow says so, and the open row belongs to what is under it */
+.test-runs .risk-row td{transition:background .15s;}
+.test-runs .grid tbody tr.risk-row:hover td{background:hsl(var(--accent)/.06);}
+.test-runs .risk-row:focus-visible{outline-offset:-2px;}
+.test-runs .risk-row td.ract::after{content:"";position:absolute;right:26px;top:50%;width:7px;height:7px;margin-top:-5px;border:solid var(--quiet);border-width:0 1.6px 1.6px 0;transform:rotate(-45deg);transition:transform .2s;}
+.test-runs .risk-row[aria-expanded] td.ract::after{transform:rotate(45deg);}
+.test-runs .risk-row[aria-expanded="true"] td.ract::after{transform:rotate(-135deg);margin-top:-1px;}
+.test-runs .risk-row.open td{border-bottom-color:transparent;background:hsl(var(--accent)/.08);}
+
+/* How a run went */
+.tr-out{min-width:190px;}
+.tr-bar{display:flex;gap:2px;height:6px;border-radius:4px;overflow:hidden;}
+.tr-bar i{min-width:6px;}
+.tr-bar .pass{background:var(--pass);}.tr-bar .fail{background:var(--fail);}.tr-bar .pending{background:var(--pend);}.tr-bar .skip{background:var(--skip);}
+.tr-key{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:8px;font-size:12.5px;color:var(--quiet);font-variant-numeric:tabular-nums;}
+.tr-key b{font-weight:600;}
+.tr-key .pass b{color:var(--pass);}.tr-key .fail b{color:var(--fail);}.tr-key .pending b{color:var(--pend);}.tr-key .skip b{color:var(--ink);}
+
+.tr-sum{display:grid;grid-template-columns:auto minmax(200px,1fr) auto;align-items:center;gap:18px 36px;padding:20px 24px 24px;border-top:1px solid var(--rule);}
+.tr-rate{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--quiet);}
+.tr-rate b{font-size:34px;font-weight:600;letter-spacing:-.035em;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;}
+.tr-only{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:10px;background:var(--wash);border:1px solid var(--rule);}
+.tr-only button{min-height:32px;padding:0 13px;border:0;border-radius:7px;background:none;color:var(--quiet);font-size:12.5px;font-weight:550;transition:background .15s,color .15s;}
+.tr-only button:hover{color:var(--ink);}
+.tr-only button[aria-pressed="true"]{color:var(--ink);background:hsl(var(--accent)/.24);}
+
+/* An opened row: what was expected against what came, then the log and the pictures */
+.test-runs td.rdetail .rdetail-in{padding:20px 24px 28px;gap:18px;border-bottom:0;}
+.test-runs .grid tbody tr:hover td.rdetail{background:none;}
+.tr-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.tr-compare > div{padding:14px 16px;border-radius:12px;background:var(--wash);border:1px solid var(--rule);min-width:0;}
+.tr-compare dt{font-size:12px;color:var(--quiet);}
+.tr-compare dd{margin-top:5px;font:500 14px/1.45 'JetBrains Mono',monospace;color:var(--pass);overflow-wrap:anywhere;}
+.tr-compare .bad dd{color:var(--fail);}
+.test-runs .ev-log{padding:16px;border-radius:12px;font-size:12.5px;line-height:1.6;color:var(--quiet);background:rgba(0,0,0,.28);border-color:var(--rule);}
+:root[data-theme="light"] .test-runs .ev-log{background:#F7F7FA;color:#3C3E4D;}
+.tr-shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;}
+.tr-shots a{display:block;border-radius:12px;overflow:hidden;border:1px solid var(--rule);aspect-ratio:16/10;background:#fff;}
+.tr-shots .ev-shot{display:block;width:100%;height:100%;max-height:none;object-fit:cover;object-position:top;border:0;border-radius:0;}
+
+@media(max-width:980px){.tr-sum{grid-template-columns:1fr;gap:16px;}.tr-only{justify-self:start;}}
+@media(max-width:560px){
+  .test-runs .prs-head,.tr-sum{padding-left:16px;padding-right:16px;}
+  .test-runs .grid th:first-child,.test-runs .risk-grid td:first-child{padding-left:16px;}
+  .test-runs .grid th,.test-runs .risk-grid td{padding-left:8px;padding-right:8px;}
+  .test-runs .grid :is(th,td):nth-child(4){display:none;}  /* took, evidence and draft wait in the opened row */
+  .test-runs :is([aria-label="Tickets"],[aria-label="Drafted tests"]) .grid :is(th,td):nth-child(2){display:none;}
+  .test-runs :is([aria-label="Tickets"],[aria-label="Drafted tests"]) .grid :is(th,td).ract{display:table-cell;width:auto;padding-right:12px;}
+  .test-runs :is([aria-label="Tickets"],[aria-label="Drafted tests"]) .grid td.ract::after{display:none;}
+  .test-runs .draft-gaps{padding-left:16px;padding-right:16px;}
+  .test-runs .rpr-meta,.test-runs .risk-grid td.muted{white-space:normal;}
+  .tr-out{min-width:110px;}
+  .tr-compare{grid-template-columns:1fr;}
+  .tr-only button{min-height:40px;}
+}

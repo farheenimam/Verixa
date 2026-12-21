@@ -181,6 +181,23 @@ test.describe('1. Name', () => {
     await context.close();
   });
 
+  test('SU-NAME-06b typing started at once stays in the name field (T-079)', async ({ browser, baseURL }) => {
+    meta(['Open sign up', 'Type a name at a normal speed straight away'], 'The whole name is in Full name, Work email stays empty', 'High');
+    const { page, context } = await signupPage(browser, baseURL!);
+    await page.getByLabel('Full name').pressSequentially('Ada Lovelace Byron', { delay: 100 });
+    await expect(page.getByLabel('Full name')).toBeFocused();
+    expect(await page.getByLabel('Full name').inputValue()).toBe('Ada Lovelace Byron');
+    expect(await page.getByLabel('Work email').inputValue()).toBe('');
+    await context.close();
+  });
+
+  test('SU-NAME-06c with nothing typed, the first field still gets the cursor (T-079)', async ({ browser, baseURL }) => {
+    meta(['Open sign up and wait'], 'Full name is focused', 'Medium');
+    const { page, context } = await signupPage(browser, baseURL!);
+    await expect(page.getByLabel('Full name')).toBeFocused();
+    await context.close();
+  });
+
   test('SU-NAME-07 the server refuses 51 characters even without the form', async ({ baseURL }) => {
     meta(['POST /auth/signup with a 51 character name'], '422 on the name field, nothing saved', 'High');
     const email = freshEmail();

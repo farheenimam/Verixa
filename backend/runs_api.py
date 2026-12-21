@@ -1,7 +1,5 @@
 """T-046 Run Now (gate 1): `/api/runs`. Only a signed-in tester's click starts a test run; the press is recorded in
-approvals before anything runs.
-T-074: `/api/tickets` — gate 3 ticket draft approval, rejection and listing.
-"""
+approvals before anything runs."""
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel, Field
@@ -17,10 +15,9 @@ from .db import Collection, SpecFile, User, get_db
 from .playwright_runner import target_problem
 from .settings import settings
 from .run_store import evidence_path
-from . import test_service
+from . import coverage_gaps, test_service
 
 router = APIRouter(prefix="/api/runs")
-tickets_router = APIRouter(prefix="/api/tickets")
 FINISHED = ("scored", "needs_human_review")  # an analysis that reached gate 1
 
 
@@ -96,6 +93,20 @@ def staging_status(pr_number: int = Query(ge=1, le=10_000_000), user: User = Dep
             "staging_commit": commit, "head_sha": head}
 
 
+@router.get("/gaps")
+def gaps(pr_number: int = Query(ge=1, le=10_000_000), user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """T-047: the areas of this pull request's newest analysed change that no test in the Test Library covers."""
+    project = project_of(db, user)
+    if not project:
+        raise HTTPException(409, "Connect a repository first")
+    row = db.scalar(select(RiskAssessment).where(
+        RiskAssessment.project_id == project.id, RiskAssessment.repo == project.repo,
+        RiskAssessment.pr_number == pr_number).order_by(RiskAssessment.created_at.desc(), RiskAssessment.id.desc()))
+    specs, collection = test_service.library(project.id)
+    report = coverage_gaps.detect(test_service.risk_of(row), specs, collection)
+    return {"pr_number": pr_number, "head_sha": row.head_sha if row else None, **report.model_dump(mode="json")}
+
+
 TEXT_KINDS = ("console", "network")
 IMAGES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 MAX_LOG = 1_000_000  # characters of a log shown; the whole file stays on disk
@@ -126,51 +137,3 @@ def evidence(run_id: str = Path(max_length=64), path: str = Query(max_length=500
     # anything else (a trace, or a spec's attachment named "screenshot" that is really .html or .js) is only ever a
     # download: served inline from this origin it could run script with the tester's session
     return FileResponse(file, media_type="application/octet-stream", filename=f"{run_id}-{file.name}")
-
-
-# ------------------------- T-074: gate 3, ticket drafts -------------------------
-
-@tickets_router.get("")
-def list_ticket_drafts(pr_number: int | None = Query(None, ge=1, le=10_000_000),
-                       user: User = Depends(current_user), db: Session = Depends(get_db)):
-    """The account's ticket drafts, newest first, optionally filtered by pull request."""
-    project = project_of(db, user)
-    if not project:
-        return {"items": []}
-    from . import ticket_service
-    return {"items": ticket_service.list_drafts(db, project.id, pr_number)}
-
-
-@tickets_router.get("/{draft_id}")
-def ticket_draft(draft_id: int = Path(ge=1), user: User = Depends(current_user), db: Session = Depends(get_db)):
-    project = project_of(db, user)
-    if not project:
-        raise HTTPException(404, "Ticket draft not found")
-    from . import ticket_service
-    draft = ticket_service.get_draft(db, project.id, draft_id)
-    if not draft:
-        raise HTTPException(404, "Ticket draft not found")
-    return draft
-
-
-class RejectIn(BaseModel):
-    reason: str = Field(min_length=1, max_length=500)
-
-
-@tickets_router.post("/{draft_id}/approve", status_code=200)
-def approve_ticket_draft(request: Request, draft_id: int = Path(ge=1),
-                         user: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Gate 3: file the draft to Jira. Only a signed-in tester of this project can press it."""
-    _check_origin(request)
-    from . import ticket_service
-    return ticket_service.approve_ticket(db, user, draft_id)
-
-
-@tickets_router.post("/{draft_id}/reject", status_code=204)
-def reject_ticket_draft(body: RejectIn, request: Request, draft_id: int = Path(ge=1),
-                        user: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Gate 3: refuse the draft; the ticket is never filed. A reason is required, so the audit says why."""
-    _check_origin(request)
-    from . import ticket_service
-    ticket_service.reject_ticket(db, user, draft_id, body.reason)
-    return PlainTextResponse("", status_code=204)

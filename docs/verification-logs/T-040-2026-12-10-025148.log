@@ -1,0 +1,16 @@
+$ C:\Users\hp\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-040.py
+ok   tests.test_test_selection: 10 tests pass
+ok   tests.test_run_now: 8 tests pass
+     Medium, src/checkout, 'Charge express shipping': Test selection (matched): Medium risk: only the tests that match the change. Running 3 of 8: checkout.spec.ts, landing.spec.ts, fernway.postman_collection.json; not run: account.spec.ts, auth.spec.ts, cart.spec.ts, catalog.spec.ts, product.spec.ts
+     Low, docs, 'Fix typo': Test selection (fallback): Low risk but no test matched the change, so the whole library runs. Running 8 of 8
+     High, src/auth: Test selection (all): High risk, so the whole library runs. Running 8 of 8
+ok   worked example: a checkout change runs checkout, not auth or catalog
+ok   negative: a docs typo matches nothing, so everything runs (never silently skipped)
+ok   High risk runs the whole library
+ok   ruff is clean
+ok   mypy is clean
+
+PASS: 0 failed
+
+
+exit code: 0

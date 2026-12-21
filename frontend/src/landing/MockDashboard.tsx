@@ -76,7 +76,7 @@ export default function MockDashboard() {
 
       <div className="mock-app">
         <div className="mock-sidebar">
-          <div className="mock-brand"><img className="logo-mark" src="/assets/verixa-logo.png" alt="" /><span>Verixa</span></div>
+          <div className="mock-brand"><img className="logo-mark" src="/assets/verixa-logo.webp" width="192" height="192" alt="" /><span>Verixa</span></div>
           {NAV.map((n, i) => n.label
             ? <div key={i} className="mock-nav-label">{n.label}</div>
             : <div key={i} className={'mock-nav-item' + (n.active ? ' active' : '')}>

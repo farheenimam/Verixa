@@ -1,0 +1,13 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa-verify\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-077.py
+ok   tests.test_guide: 4 tests pass
+ok   frontend type-checks and builds (tsc && vite build)
+     7 passed (5.4m)
+ok   browser: the guide on a first visit, remembered, replayed, on three screen sizes (guide.spec.ts)
+ok   migration 0010 follows 0009
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+PASS: 0 failed
+
+
+exit code: 0

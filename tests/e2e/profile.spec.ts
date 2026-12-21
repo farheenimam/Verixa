@@ -120,6 +120,16 @@ test.describe('1. Name', () => {
     await context.close();
   });
 
+  test('PF-NAME-04b the guide opening does not take the cursor while typing (T-079)', async ({ browser, baseURL }) => {
+    meta(['Open Profile on a new account', 'Type a name at a normal speed straight away'], 'The whole name is kept', 'High');
+    const { page, context } = await openProfile(browser, baseURL!, await account(baseURL!));
+    await nameBox(page).fill('');
+    await nameBox(page).pressSequentially('Ada Lovelace Byron', { delay: 100 });
+    await expect(page.locator('.guide-card, [role=dialog]').first()).toBeVisible();
+    expect(await nameBox(page).inputValue()).toBe('Ada Lovelace Byron');
+    await context.close();
+  });
+
   test('PF-NAME-05 bad names are refused and nothing changes', async ({ browser, baseURL }) => {
     meta(['Try an empty, 1-letter and garbage name', 'Save name'], 'An error each time, the saved name unchanged', 'High');
     const email = await account(baseURL!);

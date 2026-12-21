@@ -19,6 +19,25 @@ const GROUPS: Record<string, Stage[] | null> = { All: null, GitHub: ['received',
 const STAGE_MS = 900;  // T-089: one stage after another, unhurried; matches --stagger in premium.css
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hour12: false }) : '');
 
+// T-083: d done, c current, w waiting (only while a run is going), x went wrong, n skipped or not run
+type StepCls = 'd' | 'c' | 'w' | 'x' | 'n';
+const STEP_WORD: Record<StepCls, string> = { d: 'done', c: 'in progress', w: 'waiting', x: 'failed', n: 'skipped' };
+// A step that failed. One model not answering is not a failure while the next one is tried.
+const wentWrong = (m: LiveEvent) => m.level === 'error' || (/_failed$/.test(m.event) && m.event !== 'analysis.model_failed');
+
+function stageState(key: Stage, shown: LiveEvent[], now: Stage | null | undefined, running: boolean): { cls: StepCls; status: string; note: string | null } {
+  const steps = shown.filter(m => m.stage === key);
+  const last = steps[steps.length - 1];
+  // the latest step of the stage decides: a failure that a later attempt got past is not shown as failed
+  if (last && wentWrong(last)) return { cls: 'x', status: time(last.at), note: last.text };
+  if (key === now) return { cls: 'c', status: time(steps[0]?.at ?? null), note: null };
+  if (key === 'history' && steps.length && steps.every(m => m.event === 'github.defects_none'))
+    return { cls: 'n', status: time(steps[0].at), note: null };  // nothing to look up: not a step that is missing
+  if (steps.length) return { cls: 'd', status: time(steps[0].at), note: null };
+  if (running) return { cls: 'w', status: 'waiting', note: null };
+  return { cls: 'n', status: 'not run', note: null };  // a finished run with no step here: skipped, never "waiting"
+}
+
 /** T-099: what the saved analysis knows about the module's past defects. Kept apart from the stage's run status:
  * a pull request with no history is a result ("No defect history"), not a stage that is still waiting. */
 function historyOf(a: Assessment): string | null {
@@ -108,6 +127,7 @@ export default function RiskLive({ items, live, pick, active }: { items: Assessm
   const list = shown.filter(m => !GROUPS[filter] || GROUPS[filter]!.includes(m.stage));
   const errorsMsg = row?.errors.join(' · ');
   const history = row && (!run || run.done) ? historyOf(row) : null;  // during a run the saved row is the previous one
+  const running = !!run && !run.done;
   // T-089: how far the run has got, for the track: the furthest stage that has a step (or is running now)
   const reach = Math.max(0, ...STAGES.map(([, key], i) => (key in seen || key === now ? i : 0)));
   // Defect history and CI count as covered only when their step found something to read: past fixes, or CI checks.
@@ -119,15 +139,22 @@ export default function RiskLive({ items, live, pick, active }: { items: Assessm
                                          (m.event === 'github.ci_read' && !/no checks run|still running/.test(m.text)));
     return true;
   };
+  // One set of stage signs (merge of T-083 and T-089, D-025): T-083's stageState decides done, current, waiting, failed
+  // (red, with its message) and skipped; T-089 then greys Defect history and CI when they had nothing to cover, or when
+  // a run with steps went past them without one. Grey is always n ("not covered"), never x, which stays a failure.
   const view = STAGES.map(([name, key], i) => {
-    const cls = key === now ? 'c' : key in seen ? 'd' : 'w';
-    // Defect history and CI are grey when not covered: they reported nothing to read, or the run went past them
-    // (or finished) without a step from them at all. Other stages keep "waiting" / "not logged".
-    const skipped = cls === 'w' && (key === 'history' || key === 'ci') && !!run && shown.length > 0 && (run.done || reach > i);
-    const grey = (cls === 'd' && !covered(key)) || skipped;
-    // "waiting" only while a run is going; a finished run that has no step for a stage simply did not log one
-    const status = grey ? 'not covered' : key in seen ? time(seen[key]!) : run && !run.done ? 'waiting' : 'not logged';
-    return { name, key, i, cls, skipped, grey, status };
+    let { cls, status, note } = stageState(key, shown, now, running);
+    if (key === 'received' && cls === 'n' && shown.length) ({ cls, status } = { cls: 'd', status: time(seen.received ?? null) });
+    const optional = key === 'history' || key === 'ci';
+    const passed = cls === 'w' && reach > i;  // the run is past this stage and it sent nothing
+    // a done stage turns grey only once the run is over: while it goes, a lookup that ran is done (T-099)
+    if (optional && shown.length && cls !== 'x' && cls !== 'c' && (cls === 'n' || passed || (cls === 'd' && !running && !covered(key)))) {
+      cls = 'n';
+      status = 'not covered';
+    }
+    // a stage that reported (or was passed over by a run with steps) gets its line on the track
+    const reported = cls !== 'w' && !(cls === 'n' && !shown.length);
+    return { name, key, i, cls, status, note, reported };
   });
 
   return (
@@ -150,27 +177,32 @@ export default function RiskLive({ items, live, pick, active }: { items: Assessm
       </div>
 
       <section className="rchart">
-        <header><h2>Analysis stages</h2><span>{run && !run.done ? 'live from the server: each stage turns green as its step arrives'
-                                                                 : 'a stage completes only when its step arrives from the server'}</span></header>
-        {/* T-089: one stage after another: the line runs to the next stage, then that stage turns green. A line into or
-            out of a stage that was not covered (Defect history, CI) is grey. */}
-        <div className={'stepper-wrap' + (run && !run.done ? ' running' : '') + (intro ? ' intro' : '')}>
+        <header><h2>Analysis stages</h2><span>{running ? 'live from the server: each stage turns green as its step arrives'
+                                                      : 'a stage completes only when its step arrives from the server'}</span></header>
+        {/* T-089: one stage after another: the line runs to the next stage, then that stage turns green. No green line
+            touches a skipped or not covered stage (T-083): the lines into and out of it are grey; a line into a stage
+            that went wrong is red. */}
+        <div className={'stepper-wrap' + (running ? ' running' : '') + (intro ? ' intro' : '')}>
           <span key={'segs:' + runKey} className="stepper-segs" aria-hidden="true">
             {view.slice(1).map(v => (
-              <i key={v.key} className={'stepper-seg' + (v.cls !== 'w' || v.skipped ? ' on' : '') + (view[v.i - 1].grey || v.grey ? ' grey' : '')}
+              <i key={v.key} className={'stepper-seg' + (v.reported ? ' on' : '') + (v.reported && (view[v.i - 1].cls === 'n' || v.cls === 'n') ? ' grey' : '')
+                                         + (v.cls === 'x' ? ' bad' : '')}
                  style={{ '--i': v.i - 1, left: `${((v.i - 0.5) / STAGES.length) * 100}%`, width: `${100 / STAGES.length}%` } as CSSProperties}><b></b></i>
             ))}
           </span>
         <ol key={'steps:' + runKey} className="stepper">
-          {view.map(({ name, key, i, cls, skipped, grey, status }) => {
+          {view.map(({ name, key, i, cls, status, note }) => {
             return (
-              <li key={key} className={'step ' + cls + (grey ? ' x' : '')} style={{ '--i': i } as CSSProperties}
-                  aria-current={cls === 'c' ? 'step' : undefined} title={grey ? `${name}: reported, nothing to cover` : undefined}>
-                <span className="b">
-                  {(cls === 'd' || skipped) && (grey ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10" /></svg>
-                                        : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>)}
+              <li key={key} className={'step ' + cls} style={{ '--i': i } as CSSProperties} aria-current={cls === 'c' ? 'step' : undefined}
+                  aria-label={`${name}: ${status === 'not covered' ? 'not covered' : STEP_WORD[cls]}${note ? `, ${note}` : ''}`}
+                  title={status === 'not covered' ? `${name}: reported, nothing to cover` : undefined}>
+                <span className="b" aria-hidden="true">
+                  {cls === 'd' && <svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" /></svg>}
+                  {cls === 'x' && <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg>}
+                  {cls === 'n' && <svg viewBox="0 0 24 24"><path d="M7 12h10" /></svg>}
                 </span>
                 <span className="n">{name}</span><span className="t">{status}</span>
+                {note && <span className="e" title={note}>{note}</span>}
                 {key === 'history' && history && (
                   <span className={'h ' + row!.defect_history} title={row!.module ? `Module: ${row!.module}` : undefined}
                         aria-label={`Defect history: ${history}${row!.defect_history === 'found' && row!.module ? ` in ${row!.module}` : ''}`}>{history}</span>
@@ -225,7 +257,7 @@ export default function RiskLive({ items, live, pick, active }: { items: Assessm
                   {row.test_areas.length ? ` Run the ${row.test_areas.length} suggested test area${row.test_areas.length === 1 ? '' : 's'} first.` : ''}</span>
               </div>
             ) : row?.state === 'needs_human_review' ? (
-              <div className="decision medium"><b>Needs a human review</b><span>The Manager agent did not accept the output after {row.attempts} attempt{row.attempts === 1 ? '' : 's'}. {errorsMsg}</span></div>
+              <div className="decision medium"><b>Needs a human review</b><span>The Manager agent did not approve the output after {row.attempts} attempt{row.attempts === 1 ? '' : 's'}. {errorsMsg}</span></div>
             ) : row?.state === 'failed' ? (
               <div className="decision high"><b>The analysis could not finish</b><span>{errorsMsg}</span></div>
             ) : <div className="decision wait"><b>Not decided yet</b><span>{row?.state}</span></div>}
@@ -234,7 +266,7 @@ export default function RiskLive({ items, live, pick, active }: { items: Assessm
           <section className="rchart">
             <header><h2>Tests</h2></header>
             {!!row?.test_areas.length && <div className="rl-chips">{row.test_areas.map((t, i) => <span key={i} className="tchip">{t}</span>)}</div>}
-            <div className="pending">Test execution is not built yet (Deliverable 3). Run status appears here once the Test Agent exists.</div>
+            <div className="pending">Nothing runs until you press Run Now on the Test Runs page. Results and evidence appear there.</div>
           </section>
       </div>
     </div>

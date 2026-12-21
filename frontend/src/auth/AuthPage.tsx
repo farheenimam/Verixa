@@ -108,7 +108,8 @@ export default function AuthPage() {
 
   useLayoutEffect(() => {
     if (cardRef.current) cardRef.current.inert = !ready;
-    if (ready) setTimeout(focusFirst, reduced ? 0 : 350);
+    // T-079: not when the person is already in a field, or the rest of what they type lands in another one
+    if (ready) setTimeout(() => { if (!(document.activeElement instanceof HTMLInputElement)) focusFirst(); }, reduced ? 0 : 350);
   }, [ready]);
 
   useEffect(() => {

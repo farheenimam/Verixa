@@ -1,0 +1,64 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa-verify\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-078.py
+ok   frontend type-checks and builds (tsc && vite build)
+     1 failed
+FAIL browser: results table, pass rate, outcome filter, evidence (run_results.spec.ts) - Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('tabpanel', { name: 'Run steps' })
+    Expected substring: "Results saved"
+    Received string:    "Run stepsPR #1 Â· Running Â· 5m agoPR #1Running Â· pressed 5m agoRun Now pressed for #1: 4 spec files and a Postman collection to run on http://localhost:60188Test selection (all): High risk, so the whole library runs. Running 5 of 5Coverage gaps: 2 area(s) with no test: charge succeeds with a valid card, expired card is declinedChecking which commit staging runs, then running the UI tests (Playwright)"
+    Timeout: 280000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('tabpanel', { name: 'Run steps' }) with timeout 280000ms
+      - waiting for getByRole('tabpanel', { name: 'Run steps' })
+        98 Ã— locator resolved to <div role="tabpanel" class="rcard rpanel" aria-label="Run steps">â€¦</div>
+           - unexpected value "Run stepsPR #1 Â· Running Â· just nowPR #1Running Â· pressed just nowRun Now pressed for #1: 4 spec files and a Postman collection to run on http://localhost:60188Test selection (all): High risk, so the whole library runs. Running 5 of 5Coverage gaps: 2 area(s) with no test: charge succeeds with a valid card, expired card is declinedChecking which commit staging runs, then running the UI tests (Playwright)"
+        46 Ã— locator resolved to <div role="tabpanel" class="rcard rpanel" aria-label="Run steps">â€¦</div>
+           - unexpected value "Run stepsPR #1 Â· Runnin
+n Now steps as they happen, then every failed test with its screenshot, logs and trace 
+[WebServer] App name mismatch detected. The runner is configured with app name "verixa", but the root agent was loaded from "C:\Users\hp\Desktop\startupppp\Verixa-verify\agents", which implies app name "agents".
+
+     2 failed
+FAIL browser: Drafted tests table (drafts.spec.ts) - Error: page.waitForURL: Timeout 3000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation to "**/verixa_prototype.html**" until "load"
+    ============================================================
+
+    Call Log:
+    - Timeout 20000ms exceeded while waiting on the predicate
+
+       at helpers.ts:21
+
+      19 |       await page.locator('button.submit').click();
+      20 |       await page.waitForURL('**/verixa_prototype.html**', { timeout: 3_000 });
+    > 21 |     }).toPass({ timeout: 20_000 });
+         |        ^
+      22 |     sessions.set(email, await context.storageState());
+      23 |     await context.close();
+      24 |   }
+        at signIn (C:\Users\hp\Desktop\startupppp\Verixa-verify\tests\e2e\helpers.ts:21:8)
+        at C:\Users\hp\Desktop\startupppp\Verixa-verify\tests\e2e\drafts.spec.ts:24:30
+
+    attachment #1: screenshot (image/png) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    test-results\drafts-gate-2-drafted-test-409ac--library-only-when-approved-drafts\test-failed-1.png
+    â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+    Error Conte
+€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+
+  2 failed
+    [drafts] â€º drafts.spec.ts:23:5 â€º gate 2: drafted tests for the gaps of a pull request join the library only when approved 
+    [drafts] â€º drafts.spec.ts:98:5 â€º hostile pull request text in a gap stays text, and its draft still compiles 
+
+     5 passed (1.2m)
+ok   browser: Pull Requests unchanged (pull_requests.spec.ts)
+     4 passed (1.2m)
+ok   browser: shared cards unchanged (ui_consistency.spec.ts)
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+FAIL: 2 failed (browser: results table, pass rate, outcome filter, evidence (run_results.spec.ts), browser: Drafted tests table (drafts.spec.ts))
+
+
+exit code: 1

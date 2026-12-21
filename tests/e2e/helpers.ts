@@ -17,8 +17,8 @@ export async function signIn(browser: Browser, email: string, baseURL: string): 
       await page.locator('#email').fill(email);
       await page.locator('#password').fill(PASSWORD);
       await page.locator('button.submit').click();
-      await page.waitForURL('**/verixa_prototype.html**', { timeout: 3_000 });
-    }).toPass({ timeout: 20_000 });
+      await page.waitForURL('**/verixa_prototype.html**', { timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });  // a busy computer can need this long to check a password
     sessions.set(email, await context.storageState());
     await context.close();
   }
@@ -77,9 +77,11 @@ export async function analyse(page: Page, number: number, stay = false) {
   const button = page.getByRole('button', { name: `Re-Analyze pull request ${number}`, exact: true });
   await expect(row).toBeVisible({ timeout: 15_000 });  // the first open reads the list from GitHub
   if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+  // The request went out before the view changes. Not the Analysing… label: a fast answer takes it away before it is seen
+  const sent = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/analysis/analyse'));
   await button.click();
-  if (stay) return;  // the caller checks the board itself (a fast failure may never show Analysing…)
-  await expect(button).toHaveText('Analysing…');  // the request went out before the view changes
+  await sent;
+  if (stay) return;  // the caller checks the board itself
   await page.locator('.rnav').getByRole('tab', { name: 'Overview', exact: true }).click();
 }
 

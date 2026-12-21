@@ -1,4 +1,4 @@
-﻿/* Test Runs: the Test & Execution Agent's screen (T-062), built from the Risk Analysis screen's parts: the same tab bar,
+/* Test Runs: the Test & Execution Agent's screen (T-062), built from the Risk Analysis screen's parts: the same tab bar,
  * page head, stat tiles, cards, table rows and detail panel. Nothing is invented: every value is a Run Now press read
  * from /api/runs, its saved results and their evidence files.
  */
@@ -7,12 +7,15 @@ import { ApiError, api, evidenceUrl, traceViewerUrl, type TestResultItem, type T
 import { icons } from './icons';
 import { keep, peek } from './cache';
 import { Chip, type Link } from './connection';
+import DraftsPanel from './DraftsPanel';
+import TicketsPanel from './TicketsPanel';
 import { ViewTabs } from './RiskView';
 import { RiskBadge, ago } from './riskParts';
 import { useToast } from './Toast';
+import './test-runs.css';
 
-type TestTab = 'runs' | 'results' | 'steps';
-const TABS: [TestTab, string][] = [['runs', 'Test runs'], ['results', 'Results and evidence'], ['steps', 'Run steps']];
+type TestTab = 'runs' | 'results' | 'steps' | 'drafts' | 'tickets';
+const TABS: [TestTab, string][] = [['runs', 'Test runs'], ['results', 'Results and evidence'], ['steps', 'Run steps'], ['drafts', 'Drafted tests'], ['tickets', 'Tickets']];
 const POLL_MS = 3000;
 const STATE: Record<TestRunSummary['state'], string> = {
   running: 'Running', results_ready: 'Results ready', failed: 'Could not run', interrupted: 'Interrupted' };
@@ -27,6 +30,38 @@ const outcome = (t: TestResultItem) =>
   : t.status === 'passed' ? 'Passed' : 'Skipped';
 const tone = (t: TestResultItem) =>
   t.classification === 'deployment_pending' ? 'pending' : failedStatus(t) ? 'fail' : t.status === 'passed' ? 'pass' : 'skip';
+type Tone = ReturnType<typeof tone>;
+const TONES: [Tone, string][] = [['pass', 'passed'], ['fail', 'failed'], ['pending', 'not deployed'], ['skip', 'skipped']];
+
+const took = (ms: number) => ms < 1000 ? `${Math.round(ms)} ms` : ms < 60_000 ? `${(ms / 1000).toFixed(1)} s`
+  : `${Math.floor(ms / 60_000)}m ${String(Math.floor(ms % 60_000 / 1000)).padStart(2, '0')}s`;
+const ranFor = (r: TestRunSummary) => r.created_at && r.finished_at ? took(Date.parse(r.finished_at) - Date.parse(r.created_at)) : '—';
+
+// How a run went at a glance: one bar split by outcome, and the numbers in words
+function Outcomes({ n }: { n: Record<Tone, number> }) {
+  const shown = TONES.filter(([t]) => n[t] > 0);
+  if (!shown.length) return <span className="muted">No results</span>;
+  return (
+    <div className="tr-out">
+      <div className="tr-bar" aria-hidden="true">{shown.map(([t]) => <i key={t} className={t} style={{ flexGrow: n[t] }}></i>)}</div>
+      <div className="tr-key">{shown.map(([t, label]) => <span key={t} className={t}><b>{n[t]}</b> {label}</span>)}</div>
+    </div>
+  );
+}
+
+// "Expected: x" and "Received: y" from Playwright's own error, side by side. Nothing when the error has no such lines.
+function Compare({ error }: { error: string }) {
+  const line = (name: string) => new RegExp(`^\\s*${name}(?: string| pattern| substring)?:\\s*(.+)$`, 'm').exec(error)?.[1];
+  const expected = line('Expected'), received = line('Received');
+  if (!expected || !received) return null;
+  return (
+    <dl className="tr-compare">
+      <div><dt>Expected</dt><dd>{expected}</dd></div>
+      <div className="bad"><dt>Received</dt><dd>{received}</dd></div>
+    </dl>
+  );
+}
+
 const ORDER = { fail: 0, pending: 1, pass: 2, skip: 3 };
 const BADGE = { fail: 'high', pending: 'med', pass: 'low', skip: 'none' };  // the risk badges' colours
 
@@ -42,14 +77,15 @@ function EvidenceText({ runId, path }: { runId: string; path: string }) {
 function Evidence({ runId, t }: { runId: string; t: TestResultItem }) {
   const of = (kind: string) => t.evidence.filter(e => e.kind === kind);
   return (
-    <tr><td className="rdetail" colSpan={4}><div className="rdetail-in">
+    <tr><td className="rdetail" colSpan={5}><div className="rdetail-in">
       {t.note && <p className="muted">{t.note}</p>}
+      {t.error && <Compare error={t.error} />}
       {t.error && <pre className="ev-log ev-error">{t.error}</pre>}
-      {of('screenshot').map(e => (
+      {of('screenshot').length > 0 && <div className="tr-shots">{of('screenshot').map(e => (
         <a key={e.path} href={evidenceUrl(runId, e.path)} target="_blank" rel="noopener noreferrer">
           <img className="ev-shot" src={evidenceUrl(runId, e.path)} alt={`Screenshot of ${t.title}`} loading="lazy" />
         </a>
-      ))}
+      ))}</div>}
       {['console', 'network'].flatMap(kind => of(kind).map(e => (
         <details key={e.path} className="ev-block">
           <summary>{kind === 'console' ? 'Console log' : 'Network log'} <span className="muted">secrets hidden</span></summary>
@@ -61,7 +97,7 @@ function Evidence({ runId, t }: { runId: string; t: TestResultItem }) {
           <a className="btn ghost sm" href={traceViewerUrl(runId, e.path)} target="_blank" rel="noopener noreferrer">Open trace (not redacted)</a>{' '}
           <a className="btn ghost sm" href={evidenceUrl(runId, e.path)} download>Download trace (not redacted)</a>
         </span>)}
-        <span className="muted">{t.file}:{t.line} · {t.attempts > 1 ? `${t.attempts} tries · ` : ''}{t.duration_ms} ms</span>
+        <span className="muted">{t.file}:{t.line} · {t.attempts > 1 ? `${t.attempts} tries · ` : ''}{took(t.duration_ms)}</span>
         {!t.evidence.length && <span className="muted">No evidence was saved for this {t.status === 'passed' ? 'passing ' : ''}test.</span>}
       </div>
     </div></td></tr>
@@ -95,16 +131,16 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
   const go = (next: TestTab) => setTab(keep('testTab', next));
   const [pick, setPick] = useState<number | null>(null);    // the press shown under Results and Run steps
   const [open, setOpen] = useState<string | null>(null);    // the result opened, run_id + test_id
+  const [only, setOnly] = useState<Tone | 'all'>('all');   // the outcome picked above the results
   const [prNumber, setPrNumber] = useState('');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  // filters: the runs list by text, risk, outcome and time; the results by text and outcome
+  // filters: the runs list by text, risk, outcome and time; the results by text (and by outcome, above the table)
   const [query, setQuery] = useState('');
   const [risk, setRisk] = useState<'all' | 'High' | 'Medium' | 'Low'>('all');
   const [has, setHas] = useState<'all' | 'real_bug' | 'failed' | 'pending' | 'clean'>('all');
   const [order, setOrder] = useState<'new' | 'old'>('new');
   const [resultQuery, setResultQuery] = useState('');
-  const [resultShow, setResultShow] = useState<'all' | 'fail' | 'pending' | 'pass'>('all');
 
   const load = useCallback(() => api.allRuns().then(r => { setRuns(keep('runs', r.items)); setFailed(false); })
     .catch(e => { if (!(e instanceof ApiError) || e.status !== 401) setFailed(true); }), []);
@@ -131,12 +167,6 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
     const at = (r: TestRunSummary) => (r.created_at ? Date.parse(r.created_at) : 0);
     return list.sort((a, b) => (order === 'new' ? at(b) - at(a) : at(a) - at(b)));
   }, [runs, query, risk, has, order]);
-  const shownResults = useMemo(() => {
-    const q = resultQuery.trim().toLowerCase();
-    return results.filter(({ t }) => (!q || t.title.toLowerCase().includes(q) || t.file.toLowerCase().includes(q))
-      && (resultShow === 'all' || (resultShow === 'pass' ? tone(t) === 'pass' : resultShow === 'pending'
-        ? t.classification === 'deployment_pending' : tone(t) !== 'pass' && t.classification !== 'deployment_pending')));
-  }, [results, resultQuery, resultShow]);
 
   if (!link) {
     return (
@@ -165,6 +195,12 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
     finally { setBusy(false); }
   }
 
+  const tally = { pass: 0, fail: 0, pending: 0, skip: 0 };
+  for (const r of results) tally[tone(r.t)]++;
+  const wanted = resultQuery.trim().toLowerCase();
+  const listed = results.filter(({ t }) => (only === 'all' || tone(t) === only)
+    && (!wanted || t.title.toLowerCase().includes(wanted) || t.file.toLowerCase().includes(wanted)));
+
   const sum = (key: keyof TestRunSummary['counts']) => (runs ?? []).reduce((n, r) => n + r.counts[key], 0);
   const tiles = [
     { label: 'Test runs', value: runs?.length ?? 0, cls: '', icon: icons.testRuns, sub: 'Run Now presses' },
@@ -173,13 +209,13 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
     { label: 'Passed', value: sum('passed'), cls: 'low', icon: icons.library, sub: 'tests and requests' },
   ];
   const picker = runs && runs.length > 0 && (
-    <select className="rg-select" aria-label="Test run" value={shown?.approval_id ?? ''} onChange={e => setPick(Number(e.target.value))}>
+    <select className="rg-select" aria-label="Test run" value={shown?.approval_id ?? ''} onChange={e => { setPick(Number(e.target.value)); setOnly('all'); }}>
       {runs.map(r => <option key={r.approval_id} value={r.approval_id}>PR #{r.pr_number} · {STATE[r.state]}{r.created_at ? ` · ${ago(r.created_at)}` : ''}</option>)}
     </select>
   );
 
   return (
-    <section hidden={hidden} className="workspace risk">
+    <section hidden={hidden} className="workspace risk test-runs">
       <ViewTabs tabs={TABS} label="Test Runs views" tab={tab} go={go} hidden={hidden} />
 
       <header className="rpage-head">
@@ -244,18 +280,20 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
           : (
             <div className="tablewrap">
               <table className="grid risk-grid">
-                <thead><tr><th>Pull request</th><th>Risk</th><th>Status</th><th>Results</th><th className="ract">Pressed</th></tr></thead>
+                <thead><tr><th>Pull request</th><th>Risk</th><th>Status</th><th>Results</th><th>Took</th><th className="ract">Started</th></tr></thead>
                 <tbody>
                   {shownRuns.map(r => (
                     <tr key={r.approval_id} className="risk-row" tabIndex={0}
-                        onClick={() => { setPick(r.approval_id); go('results'); }}
-                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPick(r.approval_id); go('results'); } }}>
+                        onClick={() => { setPick(r.approval_id); setOnly('all'); go('results'); }}
+                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPick(r.approval_id); setOnly('all'); go('results'); } }}>
                       <td><div className="rpr-title"><b>#{r.pr_number}</b>{r.head_sha ? <code>{r.head_sha.slice(0, 7)}</code> : null}</div></td>
                       <td><RiskBadge label={r.risk_label} /></td>
                       <td><span className={'rstate ' + STATE_CLS[r.state]}>{STATE[r.state]}</span>
                         {r.note && <div className={'rstate-note ' + (r.state === 'failed' ? 'error' : 'warn')} title={r.note}>{r.note}</div>}</td>
-                      <td className="muted">{r.counts.passed} passed · {r.counts.failed} failed ({r.counts.real_bug} real) · {r.counts.deployment_pending} pending</td>
-                      <td className="ract"><span className="muted" title={r.created_at ? new Date(r.created_at).toLocaleString() : ''}>{ago(r.created_at)}</span></td>
+                      <td>{r.state === 'running' ? <span className="muted">Waiting for the tests</span>
+                        : <Outcomes n={{ pass: r.counts.passed, fail: r.counts.failed, pending: r.counts.deployment_pending, skip: r.counts.skipped }} />}</td>
+                      <td className="tr-num">{ranFor(r)}</td>
+                      <td className="ract"><span className="muted">{ago(r.created_at)}</span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -271,31 +309,38 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
           <div className="prs-tools">
             <input className="prs-search" type="search" value={resultQuery} onChange={e => setResultQuery(e.target.value)}
                    placeholder="Search tests" aria-label="Search results" />
-            <select className="rg-select" aria-label="Show" value={resultShow} onChange={e => setResultShow(e.target.value as typeof resultShow)}>
-              <option value="all">All results</option><option value="fail">Failures</option>
-              <option value="pending">Deployment pending</option><option value="pass">Passed</option>
-            </select>
             {picker}
           </div>
         </div>
         {!shown ? <div className="empty"><b>No test runs yet</b>Press Run Now for an analysed pull request.</div>
         : !results.length ? <div className="empty"><b>{shown.state === 'running' ? 'Running' : 'No results'}</b>
             {shown.state === 'running' ? 'The results appear when the run ends. Its steps are under Run steps.' : shown.note ?? 'This run saved no results.'}</div>
-        : (
+        : (<>
+          <div className="tr-sum">
+            <div className="tr-rate"><b>{Math.round(tally.pass / results.length * 100)}%</b><span>of {results.length} tests passed</span></div>
+            <Outcomes n={tally} />
+            <div className="tr-only" role="group" aria-label="Show tests by outcome">
+              <button type="button" aria-pressed={only === 'all'} onClick={() => setOnly('all')}>All</button>
+              {TONES.filter(([t]) => tally[t] > 0).map(([t, label]) => (
+                <button key={t} type="button" aria-pressed={only === t} onClick={() => setOnly(t)}>{label[0].toUpperCase() + label.slice(1)}</button>
+              ))}
+            </div>
+          </div>
           <div className="tablewrap">
             <table className="grid risk-grid">
-              <thead><tr><th>Test</th><th>Kind</th><th>Outcome</th><th className="ract">Evidence</th></tr></thead>
-              {shownResults.map(({ runId, kind, t }) => {
+              <thead><tr><th>Test</th><th>Kind</th><th>Outcome</th><th>Took</th><th className="ract">Evidence</th></tr></thead>
+              {listed.map(({ runId, kind, t }) => {
                 const key = runId + t.test_id;
                 const isOpen = open === key;
                 return (
                   <tbody key={key}>
-                    <tr className={'risk-row' + (isOpen ? ' open' : '')} tabIndex={0} aria-expanded={isOpen}
+                    <tr className={`risk-row ${tone(t)}` + (isOpen ? ' open' : '')} tabIndex={0} aria-expanded={isOpen}
                         onClick={() => setOpen(isOpen ? null : key)}
                         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(isOpen ? null : key); } }}>
                       <td><div className="rpr-title">{t.title}</div><div className="rpr-meta">{t.file}</div></td>
-                      <td className="muted">{kind === 'newman' ? 'API' : 'UI'}</td>
+                      <td><span className="tr-kind">{kind === 'newman' ? 'API' : 'UI'}</span></td>
                       <td><span className={'rbadge ' + BADGE[tone(t)]}><i></i>{outcome(t)}</span></td>
+                      <td className="tr-num">{took(t.duration_ms)}</td>
                       <td className="ract muted">{t.evidence.length ? `${t.evidence.length} file${t.evidence.length === 1 ? '' : 's'}` : '—'}</td>
                     </tr>
                     {isOpen && <Evidence runId={runId} t={t} />}
@@ -304,7 +349,15 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
               })}
             </table>
           </div>
-        )}
+        </>)}
+      </div>
+
+      <div className="rcard rpanel" role="tabpanel" aria-label="Drafted tests" hidden={tab !== 'drafts'}>
+        {tab === 'drafts' && <DraftsPanel prs={[...new Set((runs ?? []).map(r => r.pr_number))]} hidden={hidden} />}
+      </div>
+
+      <div className="rcard rpanel" role="tabpanel" aria-label="Tickets" hidden={tab !== 'tickets'}>
+        {tab === 'tickets' && <TicketsPanel hidden={hidden} />}
       </div>
 
       <div className="rcard rpanel" role="tabpanel" aria-label="Run steps" hidden={tab !== 'steps'}>

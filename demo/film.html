@@ -1,0 +1,136 @@
+<!doctype html><meta charset="utf-8"><title>Verixa film</title>
+<link rel="stylesheet" href="build/fonts/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#050507;color:#fff;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+:root{--a:hsl(249 76% 66%);--b:hsl(174 62% 47%);--muted:#a3a3b0}
+#bg{position:absolute;inset:-200px}
+#bg i{position:absolute;width:1500px;height:1000px;border-radius:50%;background:radial-gradient(closest-side,hsl(249 76% 60%/.26),transparent)}
+#bg i+i{background:radial-gradient(closest-side,hsl(174 62% 45%/.12),transparent)}
+.layer{position:absolute;inset:0;opacity:0}
+#win{position:absolute;left:168px;top:44px;width:1584px;height:891px;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,.13);box-shadow:0 50px 120px -30px rgba(0,0,0,.9),0 0 140px -20px hsl(249 76% 60%/.35);background:#050507}
+#win canvas{width:100%;height:100%;display:block}
+#cur{position:absolute;left:0;top:0;width:34px;height:34px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.7))}
+#rip{position:absolute;left:0;top:0;width:90px;height:90px;margin:-45px;border-radius:50%;border:3px solid #fff;opacity:0}
+#cap{position:absolute;left:168px;right:168px;top:958px;height:80px;display:flex;align-items:center;justify-content:center;gap:22px}
+#cap b{font-size:42px;font-weight:600;letter-spacing:-.022em;white-space:nowrap}
+#gate{font-size:20px;font-weight:600;padding:10px 18px;border-radius:99px;background:hsl(249 76% 66%/.18);border:1px solid hsl(249 76% 70%/.6);color:#d6d0ff;white-space:nowrap}
+#note{position:absolute;right:32px;top:26px;font-size:18px;font-weight:500;color:#fff;padding:9px 16px;border-radius:99px;background:rgba(10,10,16,.86);border:1px solid rgba(255,255,255,.18)}
+#sample{position:absolute;right:28px;bottom:20px;font-size:15px;color:#777785}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.h1{font-size:104px;font-weight:600;letter-spacing:-.045em;line-height:1.08}
+.h1 em,.h2 em{font-family:'Instrument Serif',serif;font-weight:400;letter-spacing:-.02em;font-size:1.12em}
+.sub{font-size:38px;color:var(--muted);letter-spacing:-.015em}
+.h2{font-size:64px;font-weight:600;letter-spacing:-.035em}
+#tiles{position:relative;display:flex;gap:56px;margin-top:140px}
+.tile{width:300px;height:200px;border-radius:26px;background:linear-gradient(160deg,#15151d,#0b0b10);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;font-size:27px;font-weight:600}
+.tile svg,.ag svg{width:52px;height:52px;fill:none;stroke:#cfcadf;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#dot{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px;border-radius:50%;background:#fff;box-shadow:0 0 34px 8px hsl(249 76% 66%/.9)}
+.logo{width:190px}
+.name{font-size:132px;font-weight:600;letter-spacing:-.055em;margin-top:22px}
+#agents{display:flex;gap:24px;margin-top:60px}
+.ag{width:252px;padding:26px 20px;border-radius:22px;background:linear-gradient(160deg,#15151d,#0b0b10);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;align-items:center;gap:14px;font-size:26px;font-weight:600}
+.ag small{font-size:19px;font-weight:400;color:var(--muted)}
+.ag svg{width:40px;height:40px;stroke:var(--a)}
+#fine{position:absolute;left:0;right:0;bottom:54px;text-align:center;font-size:19px;color:#7c7c8a}
+</style>
+<div id="bg"><i></i><i></i></div>
+<div class="layer" id="product"><div id="win"><canvas width="1584" height="891"></canvas><div id="note"></div>
+ <div id="rip"></div><svg id="cur" viewBox="0 0 24 24"><path d="M4 2l15.5 11.2-7 1.1L16 21l-3 1.3-3.4-6.8L4.6 20z" fill="#fff" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/></svg></div>
+ <div id="cap"><span id="gate"></span><b></b></div></div><div id="sample" style="opacity:0">Sample company data</div>
+<div class="layer mid" id="hook"><p class="sub">Every pull request asks the same question</p><p class="h1" style="margin-top:30px">Is this <em>safe</em> to ship?</p></div>
+<div class="layer mid" id="problem"><p class="h2">One answer. Four places to <em>look</em>.</p><div id="tiles">
+ <div class="tile"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="19" r="2.2"/><path d="M6 7.2v9.6M18 16.8V9a3 3 0 0 0-3-3h-3"/></svg>GitHub</div>
+ <div class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>Test runner</div>
+ <div class="tile"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8.5 9h7M8.5 12.5h7M8.5 16h4"/></svg>Logs</div>
+ <div class="tile"><svg viewBox="0 0 24 24"><path d="M4 6h16v5a2 2 0 0 0 0 3v4H4v-4a2 2 0 0 0 0-3zM14 6v12"/></svg>Jira</div><div id="dot"></div></div></div>
+<div class="layer mid" id="meet"><img class="logo" src="build/verixa-logo.png"><p class="name">Verixa</p><p class="sub">From pull request to ticket. You approve every step.</p><div id="agents">
+ <div class="ag"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.4-3 8.3-7 9.5C8 19.3 5 15.4 5 11V6z"/><path d="M9 12l2 2 4-4"/></svg>Manager<small>checks every answer</small></div>
+ <div class="ag"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg>Analysis<small>scores the risk</small></div>
+ <div class="ag"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>Test<small>runs and drafts tests</small></div>
+ <div class="ag"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8.5 9h7M8.5 12.5h7M8.5 16h4"/></svg>Report<small>writes the ticket</small></div></div></div>
+<div class="layer mid" id="close"><img class="logo" src="build/verixa-logo.png"><p class="name">Verixa</p><p class="h2" style="margin-top:30px;font-size:52px">From pull request to ticket.<br>You approve <em>every step</em>.</p>
+ <p id="fine">Recorded from the working prototype, with a sample company, sample AI text and a test Jira server.</p></div>
+<script src="build/data.js"></script>
+<script>
+const $ = s => document.querySelector(s), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const io = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }, out = x => 1 - Math.pow(1 - clamp(x), 4);
+const mix = (a, b, k) => a + (b - a) * k, { scenes, total } = DATA.t;
+const ctx = $('#win canvas').getContext('2d'); ctx.imageSmoothingQuality = 'high';
+const cache = new Map();
+async function img(src) {
+  if (!cache.has(src)) { const i = new Image(); i.src = src; cache.set(src, i); if (cache.size > 24) cache.delete(cache.keys().next().value); }
+  const i = cache.get(src); if (!i.complete || !i.naturalWidth) await i.decode(); return i;
+}
+const liveT = DATA.live.map((t, i) => [t, i]).sort((a, b) => a[0] - b[0]);   // screencast frames can arrive out of order
+const RUN = [[0, 1], [.6, 3], [2.9, 508], [3.1, 509], [4.3, 536], [5.6, 559], [99, 561]];
+function srcOf(name, scene, t) {
+  if (!name.startsWith('seq:')) return `capture/${name}.png`;
+  let n; const [a, b] = scene.seq;
+  if (name === 'seq:pr-live') { const ms = clamp((t - a) / (b - a)) * liveT.at(-1)[0]; n = liveT[0][1]; for (const [x, i] of liveT) { if (x > ms) break; n = i; } }
+  else { let k = 0; while (RUN[k + 1][0] <= t) k++; const [t0, i0] = RUN[k], [t1, i1] = RUN[k + 1]; n = Math.round(mix(i0, i1, clamp((t - t0) / (t1 - t0)))); }
+  return `capture/${name.slice(4)}/${String(n).padStart(4, '0')}.jpg`;
+}
+function camera(s, t) {
+  let c = s.cam[0].slice(1);
+  for (const [at, ...to] of s.cam.slice(1)) { const k = io((t - at) / 1.15); c = c.map((v, i) => mix(v, to[i], k)); }
+  const w = c[2], h = w * 9 / 16; return [clamp(c[0], 0, 1440 - w), clamp(c[1], 0, 810 - h), w];
+}
+const order = scenes.filter(s => s.shots);
+async function product(T) {
+  const s = scenes.findLast(x => x.start <= T), t = T - s.start, first = s === order[0], i = order.indexOf(s), last = i === order.length - 1;
+  const enter = first ? out(t / 1.1) : 1, leave = last ? 1 - io((t - s.dur + .55) / .55) : 1;
+  $('#product').style.opacity = Math.min(enter, leave); $('#sample').style.opacity = Math.min(enter, leave);
+  $('#win').style.transform = `perspective(2200px) translateY(${(1 - enter) * 90}px) rotateX(${(1 - enter) * 9}deg) scale(${mix(.93, 1, enter) * mix(1.04, 1, leave)})`;
+  const layer = async (sc, tt, alpha) => {
+    let n = sc.shots.length - 1; while (n && sc.shots[n][0] > tt) n--;
+    const [x, y, w] = camera(sc, tt), draw = async (name, a) => { const m = await img(srcOf(name, sc, tt)), r = m.naturalWidth / 1440;
+      ctx.globalAlpha = a; ctx.drawImage(m, x * r, y * r, w * r, w * 9 / 16 * r, 0, 0, 1584, 891); ctx.globalAlpha = 1; };
+    const k = n ? io((tt - sc.shots[n][0]) / .4) : 1;
+    if (k < 1) await draw(sc.shots[n - 1][1], alpha);
+    await draw(sc.shots[n][1], alpha * k);
+  };
+  const x = i > 0 ? io(t / .5) : 1;                                  // scenes blend into each other inside the same window
+  if (x < 1) { const p = order[i - 1]; await layer(p, p.dur + t, 1); }
+  await layer(s, t, x);
+  // cursor
+  const m = s.move, cur = $('#cur'), rip = $('#rip'); rip.style.opacity = 0;
+  if (m) {
+    let p = m[0].slice(1, 3), press = 0;
+    for (const [at, X, Y] of m.slice(1)) { const k = io((t - at + .95) / .85); p = [mix(p[0], X, k), mix(p[1], Y, k)]; }
+    const [cx, cy, cw] = camera(s, t), z = 1584 / cw, px = (p[0] - cx) * z, py = (p[1] - cy) * z;
+    for (const [at, X, Y, c] of m) if (c && t >= at - .12 && t < at + .55) { const k = (t - at) / .55; press = t < at + .12 ? 1 : 0;
+      if (k >= 0) { rip.style.opacity = (1 - k) * .8; rip.style.transform = `translate(${px}px,${py}px) scale(${.25 + k})`; } }
+    cur.style.opacity = clamp((t - m[0][0]) / .3) * clamp((s.dur - t) / .3);
+    cur.style.transform = `translate(${px - 5}px,${py - 3}px) scale(${press ? .84 : 1})`;
+  } else cur.style.opacity = 0;
+  const k = out((t - .15) / .7) * (last ? 1 : clamp((s.dur - t) / .22));
+  $('#cap b').textContent = s.cap; $('#cap').style.opacity = k; $('#cap').style.transform = `translateY(${(1 - out((t - .15) / .7)) * 18}px)`;
+  $('#gate').style.display = s.gate ? '' : 'none'; $('#gate').textContent = `Human gate ${s.gate} of 3`;
+  $('#note').style.opacity = s.note ? clamp((t - .4) / .4) * clamp((s.dur - t) / .3) : 0; $('#note').textContent = s.note ?? '';
+}
+const rise = (el, k, y = 26) => { el.style.opacity = clamp(k); el.style.transform = `translateY(${(1 - out(k)) * y}px)`; };
+const card = {
+  hook(t, L) { rise(L.children[0], (t - .25) / .8); rise(L.children[1], (t - 1.6) / .9, 40); },
+  problem(t, L) {
+    rise(L.children[0], (t - .1) / .7);
+    const tiles = [...L.querySelectorAll('.tile')]; tiles.forEach((e, i) => rise(e, (t - .5 - i * .18) / .7, 40));
+    const path = [0, 1, 2, 3, 1, 2, 0, 3, 2, 1, 3], step = .52, u = clamp((t - 1.9) / step, 0, path.length - 1), n = Math.floor(u), k = io((u - n) / .75);
+    const X = i => i * 356 + 150, a = X(path[n]), b = X(path[Math.min(n + 1, path.length - 1)]), d = $('#dot');
+    d.style.opacity = clamp((t - 1.6) / .3); d.style.transform = `translate(${mix(a, b, k)}px,${-34 - Math.sin(Math.PI * k) * (a === b ? 0 : 40)}px)`;
+    const on = k > .9 ? path[Math.min(n + 1, path.length - 1)] : k < .1 ? path[n] : -1;
+    tiles.forEach((e, i) => { const h = i === on && t > 1.7; e.style.borderColor = h ? 'hsl(249 76% 70%)' : ''; e.style.boxShadow = h ? '0 0 60px -10px hsl(249 76% 60%/.7)' : ''; });
+  },
+  meet(t, L) { const g = L.children; g[0].style.opacity = clamp(t / .6); g[0].style.transform = `scale(${mix(.6, 1, out(t / 1.1))})`; rise(g[1], (t - .35) / .8); rise(g[2], (t - 2.2) / .8);
+    [...L.querySelectorAll('.ag')].forEach((e, i) => rise(e, (t - 3.0 - i * .4) / .8, 40)); },
+  close(t, L) { const g = L.children; g[0].style.opacity = clamp(t / .6); g[0].style.transform = `scale(${mix(.7, 1, out(t / 1.1))})`; rise(g[1], (t - .3) / .8); rise(g[2], (t - 1.2) / .9); g[3].style.opacity = clamp((t - 2.4) / .8); },
+};
+window.seek = async T => {
+  const s = scenes.findLast(x => x.start <= T), t = T - s.start;
+  const [g1, g2] = document.querySelectorAll('#bg i');
+  g1.style.transform = `translate(${420 + Math.sin(T / 9) * 220}px,${-260 + Math.cos(T / 11) * 70}px)`; g2.style.transform = `translate(${900 + Math.cos(T / 8) * 240}px,${640 + Math.sin(T / 10) * 70}px)`;
+  for (const id of Object.keys(card)) { const L = $('#' + id), on = s.id === id; L.style.opacity = on ? (id === 'close' ? 1 - clamp((t - s.dur + .7) / .6) : 1 - io((t - s.dur + .5) / .5)) : 0; if (on) card[id](t, L); }
+  if (s.shots) await product(T); else { $('#product').style.opacity = 0; $('#sample').style.opacity = 0; }
+};
+window.TOTAL = total; window.ready = document.fonts.ready;
+</script>

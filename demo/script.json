@@ -1,0 +1,19 @@
+[
+ ["hook", "Every pull request asks the same question. Is this safe to ship?"],
+ ["problem", "To answer it, testers jump between GitHub, test runners, logs, and Jira. Again and again."],
+ ["meet", "This is Verixa. A team of AI agents that takes every pull request from opened, to tested, to ticket. And nothing happens without your approval."],
+ ["connect", "Connect GitHub and Jira once. Verixa sets up the webhook for you."],
+ ["library", "Then bring the tests you already have. Playwright specs and Postman collections, checked the moment they land."],
+ ["arrive", "Now a developer opens a pull request. Verixa picks it up in seconds. The Manager agent hands it to the Analysis agent, which reads the changes and the module's bug history."],
+ ["risk", "The result: high risk. And it shows why. Clear rules set the label, and the agent explains it in plain words."],
+ ["graph", "See every file the change touches, and how they connect."],
+ ["overview", "And see risk across the whole team, at a glance."],
+ ["gate1", "Next, the first human gate. Nothing runs until you press Run Now."],
+ ["run", "The Test agent runs your browser and API tests on staging, and records every step."],
+ ["results", "Fifty-one tests. Forty-four pass. Seven fail on real bugs, before any customer sees them."],
+ ["evidence", "Open one. The coupon should take off eight dollars ninety. It took off seventeen eighty. The discount was applied twice. Screenshots, logs, and a full trace are already attached."],
+ ["gate2", "Verixa also finds what nobody tested, and drafts the missing test. You approve it, and it joins your library."],
+ ["gate3", "For each bug, the Report agent writes the ticket. Every fact is cited from the evidence. One click, and it's filed in Jira."],
+ ["loop", "One workflow. Four agents. Three human gates."],
+ ["close", "Verixa. From pull request to ticket. You approve every step."]
+]

@@ -10,6 +10,9 @@ const TEST_RE = /(?<![\w.$])test(?:\.(only|skip|fixme))?\s*\(\s*(['"`])((?:\\.|(
 const SECRET_RE = /ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[bp]-[A-Za-z0-9]+-[A-Za-z0-9-]+/;
 const SECRET_WARN = 'Possible API key or token found. Move secrets to environment variables';
 const FORBIDDEN_RE = /child_process|worker_threads|process\.(?:binding|dlopen)|(?<![\w$.])eval\s*\(|\bnew\s+Function\s*\(/;
+// A spec runs on its own, so a file or package it imports is not there. The same rule lives in backend/validators.py.
+const NEEDS_RE = /^[ \t]*(?:import|export)\b(?!\s+type\b)(?:[^;'"]*?\bfrom)?\s*['"]([^'"\n]+)['"]|\brequire\s*\(\s*['"]([^'"\n]+)['"]/gm;
+const AVAILABLE_RE = /^(?:@playwright\/test|node:.+|assert|buffer|crypto|events|fs|fs\/promises|http|https|net|os|path|querystring|stream|timers|timers\/promises|url|util|zlib)$/;
 const BAD_URL_RE = /^\s*(javascript|vbscript|data|file|ftp)\s*:/i;
 const MAX_DEPTH = 50;
 const BAD_NAME = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯﻿<>:"\/\\|?*]/;
@@ -150,6 +153,8 @@ export function analyseSpec(text: string): SpecAnalysis {
   if (!/\bfrom\s+['"]@playwright\/test['"]/.test(clean)) errors.push("Missing import from '@playwright/test'");
   const forbidden = FORBIDDEN_RE.exec(clean);
   if (forbidden) errors.push(`Uses ${forbidden[0].replace(/[\s(]+$/, '')}, which is not allowed in uploaded tests`);
+  const needs = [...clean.matchAll(NEEDS_RE)].map(m => m[1] ?? m[2]).find(name => !AVAILABLE_RE.test(name));
+  if (needs) errors.push(`Imports "${needs}", which is not uploaded with it. Each spec runs on its own: put that code in this file`);
   if (!balanced) errors.push('File looks incomplete. A bracket or quote is not closed');
 
   const tests: TestCase[] = [...clean.matchAll(TEST_RE)].map(m => ({

@@ -1,0 +1,15 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-074.py
+ok   tests.test_gate_three: 9 tests pass
+ok   ticket, Jira filing and Run Now tests still pass: 38 tests pass
+ok   frontend type-checks and builds (tsc && vite build)
+     1 passed (1.1m)
+ok   browser: real bugs -> cited ticket drafts -> only an approved one filed, outage then retry (tickets.spec.ts)
+     1 passed (1.8m)
+ok   browser: Test Runs with the Tickets tab, real runners (run_results.spec.ts)
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+PASS: 0 failed
+
+
+exit code: 0

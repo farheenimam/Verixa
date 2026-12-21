@@ -1,4 +1,4 @@
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,6 +20,12 @@ class Settings(BaseSettings):
 
     # T-046: where Run Now runs the Test Library. Empty means Run Now is off. Must look like staging (not production).
     staging_base_url: str = ""
+    run_time_limit_minutes: int = Field(30, ge=1, le=24 * 60)  # T-054: each of the UI and the API run stops after this
+
+    # T-073: the Jira fallback (one site, an email and an API token) for when no account has Jira linked. Empty is off
+    jira_base_url: str = ""
+    jira_email: str = ""
+    jira_api_token: str = ""
 
     github_client_id: str
     github_client_secret: str

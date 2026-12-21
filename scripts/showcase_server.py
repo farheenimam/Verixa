@@ -6,7 +6,6 @@ and GitHub is never called.
     python scripts/showcase_server.py
 Log in as showcase@verixa.dev / Verixa-Demo-2026.
 """
-import json
 import os
 import sys
 import tempfile
@@ -35,8 +34,9 @@ os.chdir(ROOT)
 import uvicorn  # noqa: E402
 
 from backend.accounts import hash_password  # noqa: E402
+from agents.ticket import Basis, Severity, TicketDraft  # noqa: E402
 from backend.agent_db import (AgentBase, Approval, EvidenceRow, PullRequest, RiskAssessment, TestResultRow,  # noqa: E402
-                              TestRun, TicketDraftRow, dump, init_agent_db)
+                              TestRun, Ticket, dump, init_agent_db)
 from backend.db import Base, Project, SessionLocal, User, engine, init_db  # noqa: E402
 from backend.security import seal  # noqa: E402
 
@@ -193,7 +193,8 @@ def run_for(db, project: Project, user: User, pr: int, at: datetime, bugs: bool)
 
 
 def drafts(db, ids: tuple[int, str, str]) -> None:
-    approval_id, ui_run, api_run = ids
+    _, ui_id, api_id = ids
+    ui_run, api_run = (db.query(TestRun).filter(TestRun.run_id == i).one() for i in (ui_id, api_id))
     cart = {"summary": "The cart total ignores item quantities.",
             "hypothesis": "The total adds each product's price once instead of price times quantity, so two notebooks "
                           "are charged as one. The coupon change in this pull request rewrote the total calculation.",
@@ -207,61 +208,30 @@ def drafts(db, ids: tuple[int, str, str]) -> None:
                 "claims": [{"text": "POST /api/checkout answered 500", "cites": ["network:8"]},
                            {"text": "The test expected 200 and received 500", "cites": ["error:1"]}],
                 "confidence": "medium"}
-    desc_cart = ("## What failed\nThe cart total ignores quantities: two notebooks and one pen set showed $9.00 instead of "
-                 "$13.50 [error:1].\n\n## Likely cause\nThe total adds each price once instead of price times quantity.\n\n"
-                 "## Evidence\n- error:1 expected \"Total: $13.50\", received \"Total: $9.00\"\n- network:3 GET /api/cart 200"
-                 "\n- screenshot and trace attached in Verixa")
-    desc_checkout = ("## What failed\nPOST /api/checkout answers 500 for a valid cart [network:8].\n\n## Likely cause\n"
-                     "The coupon step raises during tax calculation.\n\n## Evidence\n- network:8 POST /api/checkout 500\n"
-                     "- error:1 expected status 200, got 500")
     db.add_all([
-        TicketDraftRow(approval_id=approval_id, test_id="checkout.spec.ts:24", run_id=ui_run,
-                       summary="Cart total ignores item quantities after the coupon change", description=desc_cart,
-                       severity="critical", labels=json.dumps(["verixa-auto", "cart", "checkout"]),
-                       root_cause_json=json.dumps(cart), report_model="groq/openai/gpt-oss-120b", report_attempts=1,
-                       state="pending_approval", created_at=NOW - timedelta(minutes=33)),
-        TicketDraftRow(approval_id=approval_id, test_id="demo-shop.postman_collection.json:8", run_id=api_run,
-                       summary="Checkout answers 500 for a valid cart", description=desc_checkout, severity="high",
-                       labels=json.dumps(["verixa-auto", "checkout", "api"]), root_cause_json=json.dumps(checkout),
-                       report_model="groq/openai/gpt-oss-120b", report_attempts=2, state="filed", jira_key="SHOP-42",
-                       jira_url="https://verixa.atlassian.net/browse/SHOP-42", filed_at=NOW - timedelta(minutes=20),
-                       created_at=NOW - timedelta(minutes=33)),
+        ticket(ui_run, "checkout.spec.ts:24", "Cart total ignores item quantities after the coupon change", cart, "high",
+               expected='"Total: $13.50"', actual='"Total: $9.00"', state="draft"),
+        ticket(api_run, "demo-shop.postman_collection.json:8", "Checkout answers 500 for a valid cart", checkout, "high",
+               expected="200", actual="500", state="filed", jira_key="SHOP-42", filed_by="atlassian",
+               jira_url="https://verixa.atlassian.net/browse/SHOP-42", filed_at=NOW - timedelta(minutes=20)),
     ])
 
 
-FILED = Path(tempfile.gettempdir()) / "verixa-showcase-filed.jsonl"
-
-
-def fake_jira() -> None:
-    """SHOWCASE_FAKE_JIRA=1 (scripts/verify/T-074.py): a second ticket to reject, and Jira replaced by a recorder, so
-    the browser check can prove what reaches Jira and when. Every other line between the button and Jira is real."""
-    from backend import jira_client
-    with SessionLocal() as db:
-        approval = db.query(Approval).filter(Approval.pr_number == 12).first()
-        db.add(TicketDraftRow(approval_id=approval.id, test_id="navigation.spec.ts:20", run_id=f"a{approval.id}-ui",
-                              summary="Login redirect loops for a signed out visitor", severity="medium",
-                              description="## What failed\nThe cart page redirected to login twice [network:2].",
-                              labels=json.dumps(["verixa-auto"]),
-                              root_cause_json=json.dumps({"summary": "Login redirect loops", "hypothesis": "A stale cookie.",
-                                                          "claims": [{"text": "two redirects", "cites": ["network:2"]}],
-                                                          "confidence": "low"}),
-                              report_model="groq/openai/gpt-oss-120b", report_attempts=1, state="pending_approval",
-                              created_at=NOW - timedelta(minutes=30)))
-        db.commit()
-    FILED.unlink(missing_ok=True)
-    FILED.touch()
-
-    def file_ticket(db, user, project, draft):
-        with FILED.open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"project": project.jira_key, **draft}) + "\n")
-        return {"key": "SHOP-43", "url": "https://verixa.atlassian.net/browse/SHOP-43"}
-    jira_client.file_ticket = file_ticket
+def ticket(run: TestRun, test_id: str, title: str, cause: dict, severity: str, expected: str, actual: str, **row) -> Ticket:
+    draft = TicketDraft(
+        title=title, summary=cause["summary"], severity=Severity(severity), basis=Basis.agent_approved, test=test_id,
+        environment={"staging": run.base_url, "commit": (run.head_sha or "")[:12]},
+        steps=["Log in to the demo shop", "Add two notebooks and one pen set to the cart", "Open the cart and check out"],
+        expected=expected, actual=actual, hypothesis=cause["hypothesis"], confidence=cause["confidence"],
+        claims=cause["claims"], evidence=[{"ref": c["cites"][0], "text": c["text"]} for c in cause["claims"]],
+        attachments=[], labels=["verixa", "checkout"], review_notes=[])
+    return Ticket(project_id=run.project_id, repo=run.repo, pr_number=run.pr_number, head_sha=run.head_sha, run_id=run.id,
+                  test_id=test_id, title=title, severity=severity, basis=draft.basis.value, draft=draft.model_dump_json(),
+                  model="groq/openai/gpt-oss-120b", created_at=NOW - timedelta(minutes=33), **row)
 
 
 if __name__ == "__main__":
     seed()
-    if os.environ.get("SHOWCASE_FAKE_JIRA") == "1":
-        fake_jira()
     from backend import pull_requests
     pull_requests.list_pulls = lambda repo, token=None: []  # never call GitHub; the saved list is fresh
     print(f"showcase server on {PORT}, database {DB}", flush=True)

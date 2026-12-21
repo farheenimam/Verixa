@@ -1,0 +1,7 @@
+# made by the scripts, or downloaded (README.md)
+/build/
+/capture/
+/audio/
+/tools/
+/*.mp4
+/*.srt

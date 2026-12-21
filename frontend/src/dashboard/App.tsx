@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, signOut, whenSessionLost, type Account, type Session } from './api';
 import ConnectView from './ConnectView';
+import Guide from './Guide';
 import LibraryView from './LibraryView';
 import Rail, { type View } from './Rail';
 import RiskView from './RiskView';
 import TestsView from './TestsView';
-import TicketsView from './TicketsView';
+import AgentsView from './AgentsView';
 import ProfileView from './ProfileView';
 import SecurityView from './SecurityView';
 import type { HookState, Link } from './connection';
@@ -23,7 +24,7 @@ function leave(url: string) {
 const goLogin = (flag: string) => leave(`/login?${flag}&next=${encodeURIComponent(location.pathname)}${location.hash}`);
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-const VIEWS: View[] = ['connect', 'library', 'security', 'risk', 'tests', 'tickets', 'profile'];
+const VIEWS: View[] = ['connect', 'library', 'security', 'risk', 'tests', 'agents', 'profile'];
 const viewFromHash = (): View => {
   const wanted = location.hash.slice(1) as View;
   return VIEWS.includes(wanted) ? wanted : 'connect';
@@ -38,6 +39,7 @@ export default function App() {
   const [atlassian, setAtlassian] = useState<Session['atlassian']>(null);
   const [link, setLink] = useState<Link | null>(null);
   const [hook, setHook] = useState<HookState>('off');
+  const [guidesSeen, setGuidesSeen] = useState<string[] | null>(null);  // null until the session is loaded
 
   // The view is kept in the address (#connect or #library), so a refresh or a shared link reopens it
   function show(next: View) {
@@ -79,6 +81,7 @@ export default function App() {
     setGithub(s.github);
     setAtlassian(s.atlassian);
     await loader.hide();
+    setGuidesSeen(s.guides_seen);
     if (error) toast(urlError(error));
 
     // Security settings and the profile open whatever is linked. The address is read now: it may have changed while loading.
@@ -87,14 +90,14 @@ export default function App() {
     const p = s.project;
     if (!s.github || !s.atlassian) {
       // Asking for the Test Library or Risk Analysis before linking shows their "connect first" screen
-      open(wanted === 'library' || wanted === 'risk' || wanted === 'tests' || wanted === 'tickets' ? wanted : 'connect');
+      open(wanted === 'library' || wanted === 'risk' || wanted === 'tests' || wanted === 'agents' ? wanted : 'connect');
       return;
     }
     if (!p) return open('connect');
     setLink({ repo: p.repo, jiraKey: p.jira_key, project: `${p.jira_name} (${p.jira_key})` });
     setHook(p.webhook_verified ? 'ok' : 'wait');
     library.load(s);
-    open(wanted === 'connect' ? 'connect' : wanted === 'risk' || wanted === 'tests' || wanted === 'tickets' ? wanted : 'library');
+    open(wanted === 'connect' ? 'connect' : wanted === 'risk' || wanted === 'tests' || wanted === 'agents' ? wanted : 'library');
   }
 
   // ---- the session ending while the page is open ----
@@ -168,12 +171,14 @@ export default function App() {
         <RiskView hidden={view !== 'risk'} link={link} hook={hook} onGoConnect={() => show('connect')} />
         {/* mounted only while open: it reloads on every show anyway, and one .rnav tab bar in the page at a time */}
         {view === 'tests' && <TestsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
-        <TicketsView hidden={view !== 'tickets'} link={link} onGoConnect={() => show('connect')} />
+        {view === 'agents' && <AgentsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
         <ProfileView hidden={view !== 'profile'} account={account} onAccount={setAccount}
                      onDeleted={() => { loader.show('Signing you out'); leave('/login?deleted'); }}
                      onSignInAgain={() => signOut().then(() => goLogin('reauth'))} />
         <SecurityView hidden={view !== 'security'} onAccount={setAccount} onSignInAgain={() => signOut().then(() => goLogin('reauth'))} />
       </main>
+      <Guide view={view} linked={!!link} seen={guidesSeen} onView={show}
+             onSeen={v => setGuidesSeen(pages => [...(pages ?? []), v])} />
     </div>
   );
 }

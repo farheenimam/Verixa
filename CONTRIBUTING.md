@@ -38,4 +38,4 @@ v1.0 means FYP-1 is complete (all FYP-1 tasks done and verified). Milestones v0.
 ## Weekly rhythm
 - Mon: pick tasks for the week in BACKLOG.md.
 - Mid-week: 15 min sync, update blockers.
-- Fri: update STATUS.md, review risks in docs/RISKS.md, message supervisor if needed.
+- Fri: update STATUS.md, review risks in docs/RISKS.md.

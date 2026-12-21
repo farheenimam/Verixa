@@ -1,0 +1,41 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa-verify\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-053.py
+FAIL frontend type-checks and builds (tsc && vite build) - of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.
+src/dashboard/OverviewTop.tsx(74,57): error TS2322: Type '(bars: { n: number; }[]) => number' is not assignable to type 'ReactNode'.
+src/dashboard/OverviewTop.tsx(74,77): error TS2367: This comparison appears to be unintentional because the types '(bars: { n: number; }[]) => number' and 'number' have no overlap.
+
+     2 failed | 5 passed (2.0m)
+FAIL browser: days on a Monday, weeks once an analysis is older, T-089's screens unchanged (premium.spec.ts) - Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByRole('region', { name: 'Analyses' }).locator('.ov-kicker').nth(1)
+    Expected: "Analyses per day, last 7 days"
+    Received: "Analyses per week"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByRole('region', { name: 'Analyses' }).locator('.ov-kicker').nth(1) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Analyses' }).locator('.ov-kicker').nth(1)
+        12 Ã— locator resolved to <p class="ov-kicker">Analyses per week</p>
+           - unexpected value "Analyses per week"
+
+
+      226 |   // the hero shows the last 7 days while fewer than two weeks have analyses (the seed's are all recent)
+      227 |   const hero = page.getByRole('region', { name: 'Analyses' });
+    > 228 |   await expect(hero.locator('.ov-kicker').nth(1)).toHaveText('Analyses per day, last 7 days');
+          |                                                   ^
+      229 |   await expect(hero.locator('.ov-bar')).toHaveCount(7);
+      230 |   const today = await page.evaluate(items => items.filter((r: { created_at: string | null }) =>
+      231 |     r.created_at && new Date(r.created_at).toDateString() === new Date().toDateString()).length, feed.items);
+        at C:\Users\hp\Desktop\startupppp\Verixa-verify\tests\e2e\premium.spec.ts:228:51
+
+    attachment #1: screenshot (image/png) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â
+when some analyses are from the weekend, and weeks once one is older 
+  5 passed (2.0m)
+[WebServer] App name mismatch detected. The runner is configured with app name "verixa", but the root agent was loaded from "C:\Users\hp\Desktop\startupppp\Verixa-verify\agents", which implies app name "agents".
+
+     2 passed (42.9s)
+ok   browser: the Overview analytics still pass (analytics.spec.ts)
+
+FAIL: 2 failed (frontend type-checks and builds (tsc && vite build), browser: days on a Monday, weeks once an analysis is older, T-089's screens unchanged (premium.spec.ts))
+
+
+exit code: 1

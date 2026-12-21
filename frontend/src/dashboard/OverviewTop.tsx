@@ -46,10 +46,12 @@ function lastDays(items: Assessment[], from: number, to: number, now = Date.now(
 }
 
 function Hero({ items, counts }: { items: Assessment[]; counts: RiskFeed['counts'] }) {
-  // T-089: weeks once there are two or more weeks with analyses; until then the last 7 days, so the bars are not mostly empty
-  const byWeek = perWeek(items);
-  const daily = byWeek.filter(w => w.n > 0).length < 2;
-  const bars = daily ? perDayBars(items).map(d => ({ key: d.key, label: d.label, title: `${d.full}: ${d.n} analyses`, n: d.n }))
+  // T-089, T-053: days while every analysis is from the last 7 days, else weeks. Counted in days, not calendar weeks, or
+  // a weekend's analyses would count as "last week" on Monday and leave the weekly bars almost empty
+  const byWeek = perWeek(items), byDay = perDayBars(items);
+  const count = (bars: { n: number }[]) => bars.reduce((sum, b) => sum + b.n, 0);
+  const daily = count(byDay) === count(byWeek);
+  const bars = daily ? byDay.map(d => ({ key: d.key, label: d.label, title: `${d.full}: ${d.n} analyses`, n: d.n }))
                      : byWeek.map(w => ({ key: w.label, label: w.label, title: `Week of ${w.label}: ${w.n} analyses`, n: w.n }));
   const max = Math.max(1, ...bars.map(w => w.n));
   const week = lastDays(items, 0, 7), before = lastDays(items, 7, 14);
@@ -111,7 +113,7 @@ function Agents({ ready, working }: { ready: boolean; working: AgentName | null 
             <span className="ov-ico" aria-hidden="true">{a.icon}</span>
             <span className="ov-txt"><b>{a.name}{working === a.key && <em>working</em>}</b><small>{a.what}</small></span>
             {/* a status, not a control: nothing here turns an agent on or off */}
-            <span className={'ov-state' + (on(a.key) ? ' on' : '')}>{on(a.key) ? 'Active' : 'Not built yet'}</span>
+            <span className={'ov-state' + (on(a.key) ? ' on' : '')}>{on(a.key) ? 'Active' : 'Not available'}</span>
           </li>
         ))}
       </ul>

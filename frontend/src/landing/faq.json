@@ -1,0 +1,14 @@
+[
+  { "q": "What is Verixa?",
+    "a": "Verixa is an AI QA engineer for GitHub pull requests. It scores the risk of each change, runs the Playwright and Postman tests that matter on your staging site, investigates what failed, and drafts Jira tickets that cite their evidence." },
+  { "q": "Does Verixa run tests or file tickets without asking?",
+    "a": "No. A person approves three steps: starting a test run, adding a drafted test to the Test Library, and filing a ticket in Jira." },
+  { "q": "Which tools does Verixa work with?",
+    "a": "GitHub for pull requests, Jira Cloud for tickets, Playwright specs written in TypeScript, and Postman collections, which run with Newman." },
+  { "q": "How does Verixa decide how risky a pull request is?",
+    "a": "It starts from rules: what the change touches, how large it is, the defect history of the module, and whether the change breaks code that other files use. An AI model can add an explanation and a vote on yes or no risk questions, and a Manager agent checks the result." },
+  { "q": "Can Verixa write missing tests?",
+    "a": "Yes. It finds changed code that no test covers and drafts a Playwright or Postman test for it. Each draft is checked before you see it, and only drafts you approve enter your Test Library." },
+  { "q": "How does Verixa protect secrets in logs?",
+    "a": "Keys, tokens, passwords and other secrets it recognises are removed before any text goes to an AI model or into a ticket. Accounts can use two-step verification." }
+]

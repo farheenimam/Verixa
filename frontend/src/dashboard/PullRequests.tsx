@@ -4,7 +4,7 @@
  * in the background only when the server says it is stale. While the agents work on a pull request, the centre of
  * the section shows that run: every line under it is a real step from the live socket, nothing is scripted here.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { ApiError, api, type Assessment, type LiveEvent, type RepoPull, type RepoPulls, type Stage, type TestRunSummary } from './api';
 import { keep, peek } from './cache';
 import { Detail, RiskBadge, ago, hue, initials, type Tab } from './riskParts';
@@ -17,7 +17,7 @@ export interface LiveRun { pr: number; messages: LiveEvent[]; done: boolean; fin
 
 const STATE: Record<RepoPull['state'], string> = { open: 'Open', closed: 'Closed', merged: 'Merged' };
 
-// Initials, not GitHub's avatar image: the page loads nothing from GitHub itself (frontend/CLAUDE.md, the CSP)
+// Initials, not GitHub's avatar image: the page loads nothing from GitHub itself (frontend/KIRO.md, the CSP)
 function Avatar({ pull }: { pull: RepoPull }) {
   return <span className="rpr-avatar" style={{ background: `hsl(${hue(pull.author)} 55% 45%)` }} aria-hidden="true">{initials(pull.author)}</span>;
 }
@@ -96,7 +96,6 @@ export function Processing({ run, title, result, leaving = false, onHide }:
           {done ? (
             <div className="proc-result">
               {result?.risk_label ? <RiskBadge label={result.risk_label} /> : null}
-              
               <span className="muted">{last?.text}</span>
             </div>
           ) : <AgentStrip agent={agent} />}
@@ -129,6 +128,38 @@ export function Skeleton({ rows = 4, label }: { rows?: number; label: string }) 
           <i className="skel-a"></i><i className="skel-b"></i><i className="skel-c"></i><i className="skel-d"></i>
         </div>
       ))}
+    </div>
+  );
+}
+
+// Finished runs, step by step, for a while after they end (moved here from the Overview in T-083)
+function LivePanel({ runs, onClose }: { runs: LiveRun[]; onClose: (pr: number) => void }) {
+  if (!runs.length) return null;
+  return (
+    <div className="live" aria-live="polite">
+      {runs.map(run => {
+        const last = run.messages[run.messages.length - 1];
+        return (
+          <section key={run.pr} className={'live-run' + (run.done ? ' done ' + last.level : '')}
+                   aria-label={`Agents working on pull request ${run.pr}`}>
+            <header className="live-head">
+              <b>PR #{run.pr}</b>
+              <span className="live-status">
+                {!run.done && <i className="live-dot" aria-hidden="true"></i>}
+                {run.done ? (last.level === 'ok' ? 'Finished' : last.level === 'error' ? 'Stopped' : 'Finished, check the result') : 'Agents are analysing'}
+              </span>
+              {run.done && <button className="live-close" onClick={() => onClose(run.pr)} aria-label={`Hide PR #${run.pr}`}>×</button>}
+            </header>
+            <ol className="live-steps">
+              {run.messages.map((m, i) => (
+                <li key={m.at + m.event + i} className={m.level + (!run.done && i === run.messages.length - 1 ? ' current' : '')}>
+                  {m.text}
+                </li>
+              ))}
+            </ol>
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -177,22 +208,61 @@ function RunNow({ pr }: { pr: number }) {
         </span>
       )}
       {staging?.deployment === 'deployed' && <span className="muted">Staging runs this pull request's commit <code>{staging.staging_commit?.slice(0, 7)}</code>.</span>}
-      {last?.state === 'results_ready' && last.note && <span className="warnbox">Part of the run did not start: {last.note}</span>}
+      {last?.state === 'results_ready' && last.note && <span className="warnbox">Part of the run did not finish: {last.note}</span>}
       {error && <span className="warnbox" role="alert">{error}</span>}
     </div></td></tr>
   );
 }
+
+// T-085: analyse this pull request again through the same API as a webhook-free analysis. One request at a time per
+// pull request: the button is off while this tab waits for it or while the agents are on it (live run), and the server
+// refuses a second request (409) from another tab.
+function ReAnalyze({ pr, working, onDone, quiet }: { pr: number; working: boolean; onDone: (row: Assessment) => Promise<void>;
+                     quiet?: MutableRefObject<Map<number, number>> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function start() {
+    setBusy(true); setError('');
+    quiet?.current.set(pr, Infinity);  // D-025: this press reports its own result, so the run-finished toast stays quiet
+    let row: Assessment;
+    try { row = await api.analysePr(pr); }
+    catch (e) {
+      setError(e instanceof ApiError ? e.message.slice(0, 300) : 'The analysis could not be started'); setBusy(false);
+      quiet?.current.set(pr, Date.now() + 10_000);
+      return;
+    }
+    try { await onDone(row); }
+    catch { setError('Analysed, but the list could not be refreshed. Reload the page to see the result'); }
+    finally { setBusy(false); quiet?.current.set(pr, Date.now() + 10_000); }  // a socket message can trail the answer
+  }
+  const off = busy || working;
+  return (
+    <tr className="reanalyze-row"><td className="rdetail" colSpan={5}><div className="rdetail-in reanalyze">
+      <button className="btn sm ghost" onClick={start} disabled={off} aria-label={`Re-Analyze pull request ${pr}`}>
+        {off ? 'Analysing…' : 'Re-Analyze'}
+      </button>
+      <span className="reanalyze-status" role="status" aria-live="polite">
+        {off ? 'The agents are reading the diff and scoring it again.' : 'Reads the newest commit from GitHub and scores it again.'}
+      </span>
+      {error && <span className="warnbox" role="alert">{error}</span>}
+    </div></td></tr>
+  );
+}
+
 interface Props {
   active: boolean;
   items: Assessment[];
   live: LiveRun[];
+  onCloseRun: (pr: number) => void;
   onGo: (tab: Tab, analysisId?: number) => void;
+  onAnalysed: (row: Assessment) => Promise<void>;
+  quiet?: MutableRefObject<Map<number, number>>;  // D-025: pull requests Re-Analyzed here (RiskView's toast stays quiet)
 }
 
 // T-099: each branch's list is kept apart in the tab's cache, so switching back to a branch shows it at once
 const cacheKey = (branch: string) => (branch ? `pulls:${branch}` : 'pulls');
 
-export default function PullRequests({ active, items, live, onGo }: Props) {
+export default function PullRequests({ active, items, live, onCloseRun, onGo, onAnalysed, quiet }: Props) {
   const [data, setData] = useState<RepoPulls | null>(() => peek<RepoPulls>('pulls') ?? null);
   const [error, setError] = useState('');
   const [syncing, setSyncing] = useState(false);
@@ -202,8 +272,9 @@ export default function PullRequests({ active, items, live, onGo }: Props) {
   const branchNow = useRef('');  // the selection an answer must match, so a slow answer for another branch is not shown
   const [branches, setBranches] = useState<RepoPulls['branches']>(() => data?.branches ?? []);
   const toast = useToast();
-  const [analysing, setAnalysing] = useState<number | null>(null);  // T-089: Analyse now from inside a pull request
-  // T-089: score one pull request now, the same as Analyse now on the Overview; the live card shows the run as it goes
+  const [analysing, setAnalysing] = useState<number | null>(null);  // T-089: a missed commit analysed from its notice
+  // T-089: score one pull request now (the missed-commit notice); the live card shows the run as it goes. Inside a pull
+  // request the same is Re-Analyze (T-085, D-025)
   async function analyseNow(number: number) {
     setAnalysing(number);
     try {
@@ -261,7 +332,9 @@ export default function PullRequests({ active, items, live, onGo }: Props) {
     const all = data?.items ?? [];
     return words ? all.filter(p => `${p.number} ${p.title ?? ''} ${p.author ?? ''}`.toLowerCase().includes(words)) : all;
   }, [data, q]);
-  const shown = useShownRuns(live);  // T-089: a finished run stays a moment with its result, then folds away
+  // T-089's card while the agents work; D-025: once finished the run is in the list below (T-083), not held here too
+  const shown = useShownRuns(live).filter(s => !s.run.done);
+  const running = live.filter(r => !r.done);  // T-085: Re-Analyze is off while the agents are on that pull request
   // T-089: open pull requests whose newest commit (from GitHub's list) Verixa never analysed, pushed between 3 minutes and a
   // day ago. A delivery is analysed within seconds, so these mean GitHub's deliveries are not reaching this server.
   const missed = useMemo(() => (data?.items ?? []).filter(p => {
@@ -276,6 +349,8 @@ export default function PullRequests({ active, items, live, onGo }: Props) {
         <Processing key={run.pr + ':' + run.startedAt} run={run} leaving={leaving} onHide={hide} result={byNumber.get(run.pr) ?? null}
                     title={data?.items.find(p => p.number === run.pr)?.title ?? byNumber.get(run.pr)?.title ?? null} />
       ))}
+      {/* D-025: a finished run moves straight here (with its result), so it is never shown twice */}
+      <LivePanel runs={live.filter(r => r.done)} onClose={onCloseRun} />
 
       <section className="rcard rtable" aria-label="Pull Requests on GitHub">
         <div className="prs-head">
@@ -350,14 +425,13 @@ export default function PullRequests({ active, items, live, onGo }: Props) {
                       <td><span className={'prs-state ' + p.state}>{STATE[p.state]}</span></td>
                       <td className="ract"><span className="muted">{ago(p.updated_at)}</span></td>
                     </tr>
+                    {isOpen && <ReAnalyze pr={p.number} working={running.some(r => r.pr === p.number)} quiet={quiet}
+                                          onDone={async row => { await onAnalysed(row); api.repoPulls(branchNow.current).then(save).catch(() => {}); }} />}
                     {isOpen && a && (a.state === 'scored' || a.state === 'needs_human_review') && <RunNow pr={p.number} />}
                     {isOpen && (a ? <Detail row={a} history={items.filter(r => r.pr_number === p.number)} onGo={tab => onGo(tab, a.id)} /> : (
                       <tr><td className="rdetail" colSpan={5}><div className="rdetail-in">
-                        <p className="muted">Verixa has not analysed this pull request. It is analysed when GitHub delivers a push to it, or right here.</p>
+                        <p className="muted">Verixa has not analysed this pull request. It is analysed when GitHub delivers a push to it, or with Re-Analyze above.</p>
                         <div className="rmeta">
-                          <button className="btn sm" disabled={analysing !== null} onClick={e => { e.stopPropagation(); analyseNow(p.number); }}>
-                            {analysing === p.number ? 'Analysing…' : 'Analyse now'}
-                          </button>
                           {p.created_at && <span className="muted">opened {ago(p.created_at)} by {p.author ?? 'unknown'}</span>}
                           {p.url && <a className="btn ghost sm" href={p.url} target="_blank" rel="noopener noreferrer">Open on GitHub</a>}
                         </div>

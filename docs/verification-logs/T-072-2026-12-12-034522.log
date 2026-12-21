@@ -1,0 +1,18 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-072.py
+ok   tests.test_tickets: 18 tests pass
+ok   Run Now, bundle and Report Agent tests still pass: 26 tests pass
+     runner: completed, 4 tests, 1 real bug(s): ['the cart total counts every item and its quantity']
+ok   live: one ticket per real bug, the cart total bug among them
+     ticket: the cart total counts every item and its quantity fails: shows "Total: $6.75" | medium | evidence_only | claims 2
+ok   live: every claim cites a line that exists in the evidence
+ok   live: the expected and actual totals are stated
+ok   live: drafted from the evidence only (no provider key here), with a note for the reviewer
+ok   live: the state is draft: nothing is filed before gate 3
+ok   migration 0009 is the head
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+PASS: 0 failed
+
+
+exit code: 0

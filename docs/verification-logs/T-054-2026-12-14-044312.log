@@ -1,0 +1,35 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa-verify\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-054.py
+PASS 1. alembic upgrade head works on a fresh install and an empty SQLite path
+PASS the shop's 7 specs and its collection are accepted
+PASS 2. no bugs: all 51 results are the referee's
+PASS 2. no bugs: exactly the 0 tests it breaks fail
+PASS 2. no bugs: each is a real bug with a ticket draft
+PASS 2. search_case: all 28 results are the referee's
+PASS 2. search_case: exactly the 2 tests it breaks fail
+PASS 2. search_case: each is a real bug with a ticket draft
+PASS 2. coupon_twice: all 26 results are the referee's
+PASS 2. coupon_twice: exactly the 3 tests it breaks fail
+PASS 2. coupon_twice: each is a real bug with a ticket draft
+PASS 2. stock_oversell: all 26 results are the referee's
+PASS 2. stock_oversell: exactly the 4 tests it breaks fail
+PASS 2. stock_oversell: each is a real bug with a ticket draft
+PASS 2. checkout_500: all 28 results are the referee's
+PASS 2. checkout_500: exactly the 5 tests it breaks fail
+PASS 2. checkout_500: each is a real bug with a ticket draft
+PASS 2. all four bugs: all 51 results are the referee's
+PASS 2. all four bugs: exactly the 11 tests it breaks fail
+PASS 2. all four bugs: each is a real bug with a ticket draft
+PASS 3. not deployed yet: all 51 are deployment pending and none is a failure
+PASS 3. not deployed yet: the shop is asked only for its version and whether it answers
+PASS 4. staging down: the run says so and reports no test
+PASS 5. the customer's own suite is accepted
+PASS 5. the broken file is reported, as no bug
+PASS 5. all other results are the referee's
+PASS 5. only the two wrong titles are bugs, the known bug is not
+PASS 6. negative: another account sees none of these runs
+PASS 6. negative: a spec that needs a file it does not have is refused at upload
+
+All checks passed
+
+
+exit code: 0

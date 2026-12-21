@@ -1,0 +1,13 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa-verify\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-079.py
+ok   frontend type-checks and builds (tsc && vite build)
+     39 passed (3.0m)
+ok   browser: sign up, typing is never interrupted, first field still focused (signup.spec.ts)
+     16 passed (2.0m)
+ok   browser: profile, the guide never takes the cursor (profile.spec.ts)
+     7 passed (5.1m)
+ok   browser: the new-user guide still works (guide.spec.ts)
+
+PASS: 0 failed
+
+
+exit code: 0

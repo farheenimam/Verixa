@@ -1,0 +1,16 @@
+$ C:\Users\hp\Desktop\startupppp\Verixa\.venv\Scripts\python.exe C:\Users\hp\Desktop\startupppp\Verixa-verify\scripts\verify\T-047.py
+ok   tests.test_coverage_gaps: 14 tests pass
+ok   Run Now and selection still pass: 18 tests pass
+     checkout change: Coverage: every area of the change has a test (2 covered)
+ok   Fernway: a checkout change is covered, no gap
+     wishlist + refunds: Coverage gaps: 2 area(s) with no test: src/wishlist, api/refunds
+ok   Fernway: a new wishlist module is a ui gap and a refunds API an api gap
+ok   Fernway: High risk gaps are high priority
+ok   negative: a vague folder is never a gap
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+PASS: 0 failed
+
+
+exit code: 0
