@@ -9,9 +9,9 @@
 Verixa watches your GitHub pull requests, scores their risk, runs your Playwright and Postman tests on staging,
 explains each real bug with cited evidence, and drafts a Jira ticket that a person approves.
 
-**Built with [Kiro](https://kiro.dev)** · Google ADK · FastAPI · React + TypeScript · PostgreSQL · Playwright · Newman
+Google ADK · FastAPI · React + TypeScript · PostgreSQL · Playwright · Newman
 
-[Watch the pitch](#-watch-the-pitch) · [How it works](#-how-it-works) · [Built with Kiro](#-built-with-kiro) ·
+[Watch the pitch](#-watch-the-pitch) · [How it works](#-how-it-works) · [Proof, not claims](#-proof-not-claims) ·
 [Quick start](#-quick-start) · [Try it on a real pull request](#-try-it-on-a-real-pull-request)
 
 </div>
@@ -128,47 +128,11 @@ it). Each decision is recorded with who made it and for which commit.
 
 ---
 
-## 🤖 Built with Kiro
-
-Verixa is developed in the [Kiro](https://kiro.dev) IDE. The Kiro configuration is committed in
-[`.kiro/`](.kiro), and it does more than help write code: **it enforces how the team works.**
-
-### Steering: the rules Kiro follows on every task
-
-| File | What it makes Kiro do |
-|---|---|
-| [`.kiro/steering/project.md`](.kiro/steering/project.md) | Follow the backlog in order; never stub an unfinished dependency; **no feature is finished without a script that proves it** |
-| [`.kiro/steering/security.md`](.kiro/steering/security.md) | Never read `.env`; redact secrets before any model call; keep raw evidence on disk |
-| [`.kiro/steering/conventions.md`](.kiro/steering/conventions.md) | Python and TypeScript conventions, git flow, file layout, docs |
-
-### Hooks: rules Kiro cannot skip
-
-| Hook | When | What it does |
-|---|---|---|
-| [`pre-edit-gate`](.kiro/hooks/pre-edit-gate.md) | Before every file edit | Runs [`dependency_gate.py`](.kiro/hooks/dependency_gate.py): **blocks the edit** unless the active task's dependencies are done and verified |
-| [`post-edit-tracking-guard`](.kiro/hooks/post-edit-tracking-guard.md) | After `BACKLOG.md` changes | Runs [`tracking_guard.py`](.kiro/hooks/tracking_guard.py): **blocks a task marked DONE** without a passing verification |
-| [`session-start`](.kiro/hooks/session-start.md) | Every session | Runs [`version_status.py`](.kiro/hooks/version_status.py): prints progress toward v1.0 and announces milestones |
-
-### Custom agents: specialists Kiro hands work to
-
-| Agent | Job |
-|---|---|
-| [`verifier`](.kiro/agents/verifier.md) | Writes and runs `scripts/verify/T-xxx` scripts that assert every acceptance criterion, plus a negative case |
-| [`test-writer`](.kiro/agents/test-writer.md) | Writes unit tests, Playwright specs and agent eval cases |
-| [`code-reviewer`](.kiro/agents/code-reviewer.md) | Reviews each diff before a pull request is opened |
-| [`prompt-engineer`](.kiro/agents/prompt-engineer.md) | Designs and tunes the agents' prompts and answer schemas |
-
-### MCP
-
-[`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) connects Kiro to the **Playwright MCP server**, giving it a real
-browser to open and check the dashboard.
-
-### Proof, not claims
+## 🔍 Proof, not claims
 
 Every task has a verification script in [`scripts/verify/`](scripts/verify), run only through
 `scripts/verify/run.py`. The runner writes a log and a PASS or FAIL row with the log's SHA-256 into
-[`docs/VERIFICATION.md`](docs/VERIFICATION.md), so a result cannot be edited by hand. The full record of what was
-built with Kiro, task by task, is in [`docs/BUILT_WITH_KIRO.md`](docs/BUILT_WITH_KIRO.md).
+[`docs/VERIFICATION.md`](docs/VERIFICATION.md), so a result cannot be edited by hand.
 
 ---
 
@@ -176,10 +140,7 @@ built with Kiro, task by task, is in [`docs/BUILT_WITH_KIRO.md`](docs/BUILT_WITH
 
 ```
 Verixa/
-├── .kiro/                     # Kiro: steering, hooks, custom agents, MCP (see "Built with Kiro")
-│   ├── steering/              #   project rules, security rules, conventions
-│   ├── hooks/                 #   dependency gate, tracking guard, version status
-│   ├── agents/                #   verifier, test-writer, code-reviewer, prompt-engineer
+├── agents/                #   verifier, test-writer, code-reviewer, prompt-engineer
 │   └── settings/mcp.json      #   Playwright MCP server
 │
 ├── agents/                    # The AI agents (Google ADK)
@@ -200,7 +161,7 @@ Verixa/
 │   ├── timeout_retry.py       #   a timed-out test runs once more
 │   ├── evidence_bundle.py     #   one trimmed, cited, secret-free bundle per real bug
 │   ├── ticket_service.py      #   drafts after a run; gate 3 approve and reject
-│   ├── jira_client.py         #   files approved tickets to Jira
+│   ├── jira_filing.py         #   files approved tickets to Jira
 │   └── llm/config.yaml        #   the model chain of every task, with fallbacks
 │
 ├── frontend/                  # React + TypeScript dashboard (Vite)
@@ -265,7 +226,6 @@ Playwright and Postman tests and bugs you can switch on.
 
 | Criterion | How Verixa meets it |
 |---|---|
-| **Use of Kiro** | Steering, hooks, custom agents and MCP all committed in `.kiro/`. Hooks enforce task order and block unverified "done" |
 | **Completeness** | Pull request to Jira ticket, end to end: webhook, risk, tests on staging, classification, evidence, root cause, approval, filing |
 | **Accuracy** | Rules decide labels and classifications; models only explain, and every claim they make is cited and judged twice |
 | **Safety** | Human gates before tests run and before tickets are filed; production addresses refused; secrets and personal data removed before any model or ticket sees them |
