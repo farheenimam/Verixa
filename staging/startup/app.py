@@ -1,25 +1,30 @@
 """Fernway: a startup-style staging store for Verixa's Test Agent (T-087). The T-018 Demo Shop stays the runners' fixture.
 
 Pages: landing (pricing, FAQ, newsletter), sign up, log in, shop (search, category, sort, pages), product pages with
-reviews, cart with coupons, a 3-step checkout (address and shipping, review, confirmation), account with orders and plan.
+options and reviews, cart with coupons and saved items, a 3-step checkout (address and shipping, review, confirmation),
+account with orders (cancel, buy again), profile, password and plan, and a help page.
 API under /api for the Postman collection. Staging only, in memory. Settings: SHOP_COMMIT (reported at /api/version for
 the deployment_pending check) and SHOP_BUGS (store.py lists the known bugs).
 Run: python -m uvicorn app:app --app-dir staging/startup --port 8040
 """
+import math
 import os
+from urllib.parse import urlencode
 
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 import store
-from store import CATEGORIES, COUPONS, PLANS, PRODUCTS, SHIPPING, Account
-from ui import e, message, money, page, product_card
+from store import CATEGORIES, COUPONS, PLANS, PRODUCTS, SHIPPING, TOPICS, Account, line
+from ui import ART, e, gallery, message, money, page, picker_css, picture, product_card, stars
 
 app = FastAPI(title="Fernway", docs_url=None, redoc_url=None)
 COOKIE = "fw"
 PER_PAGE = 6
 NOTES = {"added": "Added to your cart", "coupon": "Coupon applied", "review": "Thanks for your review",
-         "plan": "Your plan is updated", "joined": "Welcome to Fernway", "removed": "Removed from your cart"}
+         "plan": "Your plan is updated", "joined": "Welcome to Fernway", "removed": "Removed from your cart",
+         "saved": "Saved for later", "moved": "Moved to your cart", "nocoupon": "Coupon removed", "again": "Your items are back in the cart",
+         "alert": "We will email you when it is back", "profile": "Your name is updated", "password": "Your password is changed"}
 SORTS = {"featured": "Featured", "price_asc": "Price: low to high", "price_desc": "Price: high to low", "rating": "Top rated",
          "name": "Name"}
 
@@ -56,19 +61,21 @@ def landing(request: Request, joined: str = ""):
         ("What does Pro add?", "Free express shipping, early access to new gear and 10% off every order.")])
     note = message("You're on the list. Watch your inbox." if joined == "1" else None, ok=True) + message(
         "Enter a valid email address" if joined == "0" else None)
-    return page("Fernway", f"""<div class="hero"><h1>Gear for a calmer, sharper workday</h1>
+    tiles = "".join(f'<a class="tile" href="/shop?category={k}">{picture(next(p for p in PRODUCTS.values() if p.category == k))}<span>{v}</span></a>'
+                    for k, v in CATEGORIES.items())
+    return page("Fernway", f"""<div class="hero"><div><h1>Gear for a calmer, sharper workday</h1>
 <p>Desk, light, sound and carry essentials, chosen by people who work from anywhere.</p>
-<div class="row"><a class="btn light" href="/shop">Shop the collection</a><a class="btn ghost" style="color:#fff" href="/pricing">See plans</a></div></div>
-<section aria-labelledby="cats"><h2 id="cats">Shop by category</h2><div class="row">{"".join(
-        f'<a class="btn ghost" href="/shop?category={k}">{v}</a>' for k, v in CATEGORIES.items())}</div></section>
+<div class="row"><a class="btn light" href="/shop">Shop the collection</a><a class="btn clear" href="/pricing">See plans</a></div></div>
+<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" style="--tone:#6f8463" aria-hidden="true">{ART["felt-desk-mat"]}</svg></div>
+<section aria-labelledby="cats"><h2 id="cats">Shop by category</h2><div class="tiles">{tiles}</div></section>
 <section aria-labelledby="feat"><h2 id="feat">Featured</h2><div class="grid">{featured}</div></section>
-<section aria-labelledby="love"><h2 id="love">Loved by remote teams</h2><div class="grid">
-<blockquote class="card">"Our whole team switched to the Halo lamp. Calls look better." <p class="muted">Sara, design lead</p></blockquote>
-<blockquote class="card">"Arrived in two days and the desk mat is perfect." <p class="muted">Bilal, founder</p></blockquote>
-<blockquote class="card">"The headphones are the best thing I bought this year." <p class="muted">Hamza, developer</p></blockquote></div></section>
+<section aria-labelledby="love"><h2 id="love">Loved by remote teams</h2><div class="grid three">
+<blockquote class="card">"Our whole team switched to the Halo lamp. Calls look better."<footer>Sara, design lead</footer></blockquote>
+<blockquote class="card">"Arrived in two days and the desk mat is perfect."<footer>Bilal, founder</footer></blockquote>
+<blockquote class="card">"The headphones are the best thing I bought this year."<footer>Hamza, developer</footer></blockquote></div></section>
 <section aria-labelledby="faq"><h2 id="faq">Questions</h2>{faq}</section>
 <section aria-labelledby="news" class="card"><h2 id="news">Get new gear first</h2>{note}
-<form method="post" action="/newsletter" class="row"><label>Email <input name="email" type="email" required></label>
+<form method="post" action="/newsletter" class="row end"><label>Email <input name="email" type="email" required></label>
 <button class="btn">Join the newsletter</button></form></section>""", acc, heading=False)
 
 
@@ -92,7 +99,7 @@ def pricing(request: Request, note: str = ""):
             f'<form method="post" action="/subscribe"><input type="hidden" name="plan" value="{key}">'
             f'<button class="btn">Choose {name}</button></form>') + "</article>"
         for key, (name, price) in PLANS.items())
-    return page("Pricing", message(NOTES.get(note), ok=True) + f'<div class="grid">{cards}</div>', acc)
+    return page("Pricing", message(NOTES.get(note), ok=True) + f'<div class="grid three">{cards}</div>', acc)
 
 
 @app.post("/subscribe")
@@ -107,12 +114,12 @@ def subscribe(request: Request, plan: str = Form("")):
 
 # ---------- accounts ----------
 
-SIGNUP = """{msg}<form method="post" action="/signup" class="stack card"><label>Full name <input name="name" value="{name}" required></label>
+SIGNUP = """{msg}<form method="post" action="/signup" class="stack card narrow"><label>Full name <input name="name" value="{name}" required></label>
 <label>Email <input name="email" type="email" value="{email}" required></label>
 <label>Password <input name="password" type="password" required></label>
 <p class="muted">At least 8 characters with a number.</p><button class="btn">Create account</button></form>
 <p>Already have an account? <a href="/login">Log in</a></p>"""
-LOGIN = """{msg}<form method="post" action="/login" class="stack card"><input type="hidden" name="next" value="{next}">
+LOGIN = """{msg}<form method="post" action="/login" class="stack card narrow"><input type="hidden" name="next" value="{next}">
 <label>Email <input name="email" type="email" required></label><label>Password <input name="password" type="password" required></label>
 <button class="btn">Log in</button></form><p>New here? <a href="/signup">Create an account</a></p>"""
 
@@ -152,7 +159,7 @@ def logout(request: Request):
 
 
 @app.get("/account", response_class=HTMLResponse)
-def account_page(request: Request, note: str = ""):
+def account_page(request: Request, note: str = "", error: str = ""):
     acc = account(request)
     if not acc:
         return need_login("/account")
@@ -160,45 +167,110 @@ def account_page(request: Request, note: str = ""):
                    f'<td>{money(o["total"])}</td></tr>' for o in acc.orders)
     orders = (f'<table aria-label="Orders"><thead><tr><th>Order</th><th>Status</th><th>Items</th><th>Total</th></tr></thead>'
               f'<tbody>{rows}</tbody></table>' if acc.orders else '<p id="no-orders" class="muted">No orders yet</p>')
-    return page("Your account", message(NOTES.get(note), ok=True) + f"""<div class="grid">
-<div class="card"><h2>Profile</h2><p id="profile-name">{e(acc.name)}</p><p class="muted">{e(acc.email)}</p></div>
+    return page("Your account", message(NOTES.get(note), ok=True) + message(error) + f"""<div class="grid three">
+<div class="card"><h2>Profile</h2><p id="profile-name">{e(acc.name)}</p><p class="muted">{e(acc.email)}</p>
+<form method="post" action="/account/profile" class="stack"><label>Display name <input name="name" value="{e(acc.name)}" required></label>
+<button class="btn ghost">Save name</button></form></div>
+<div class="card"><h2>Password</h2><form method="post" action="/account/password" class="stack">
+<label>Current password <input name="current" type="password" autocomplete="current-password" required></label>
+<label>New password <input name="new" type="password" autocomplete="new-password" required></label>
+<button class="btn ghost">Change password</button></form></div>
 <div class="card"><h2>Plan</h2><p id="plan">{PLANS[acc.plan][0]}</p><a href="/pricing">Change plan</a></div></div>
-<section><h2>Orders</h2>{orders}</section>""", acc)
+<section><h2>Orders</h2><div class="card wide-table">{orders}</div></section>""", acc)
+
+
+@app.post("/account/profile")
+def account_profile(request: Request, name: str = Form("")):
+    acc = account(request)
+    if not acc:
+        return need_login("/account")
+    problem = store.rename(acc, name)
+    return go(f"/account?error={problem}" if problem else "/account?note=profile")
+
+
+@app.post("/account/password")
+def account_password(request: Request, current: str = Form(""), new: str = Form("")):
+    acc = account(request)
+    if not acc:
+        return need_login("/account")
+    problem = store.change_password(acc, current, new)
+    return go(f"/account?error={problem}" if problem else "/account?note=password")
 
 
 @app.get("/orders/{order_id}", response_class=HTMLResponse)
-def order_page(request: Request, order_id: str):
+def order_page(request: Request, order_id: str, error: str = ""):
     acc = account(request)
     if not acc:
         return need_login(f"/orders/{order_id}")
     o = next((o for o in acc.orders if o["id"] == order_id), None)
     if not o:
         return page("Order not found", '<p>We could not find that order on your account.</p>', acc, 404)
-    items = "".join(f'<tr><td>{e(i["name"])}</td><td>{i["quantity"]}</td><td>{money(i["line_total"])}</td></tr>' for i in o["items"])
-    return page(f"Order {o['id']}", f"""<p class="notice" role="status">Thank you! Your order is {o["status"].lower()}.</p>
-<table aria-label="Items"><tbody>{items}</tbody></table>{summary(o)}
+    items = "".join(f'<tr><td>{order_item(i)}</td><td>{i["quantity"]}</td><td>{money(i["line_total"])}</td></tr>' for i in o["items"])
+    open_ = o["status"] == "Processing"
+    top = (message("Thank you! Your order is processing.", ok=True) + '<ol class="track" aria-label="Progress"><li class="done">Order placed</li>'
+           '<li>Packed</li><li>On its way</li><li>Delivered</li></ol>' if open_ else message(f"This order is {o['status'].lower()}.", ok=True))
+    cancel = f'<form method="post" action="/orders/{o["id"]}/cancel"><button class="btn danger">Cancel order</button></form>' if open_ else ""
+    return page(f"Order {o['id']}", message(error) + top + f"""<div class="two"><div class="card"><h2>Items</h2>
+<table aria-label="Items"><tbody>{items}</tbody></table></div><div class="card">{summary(o)}
 <p class="muted">Shipping to {e(o["address"]["full_name"])}, {e(o["address"]["line1"])}, {e(o["address"]["city"])}</p>
-<a href="/account">All orders</a>""", acc)
+<div class="row"><form method="post" action="/orders/{o["id"]}/again"><button class="btn">Buy again</button></form>{cancel}</div></div></div>
+<p><a href="/account">All orders</a></p>""", acc)
+
+
+def order_item(i: dict) -> str:
+    found = line(i["key"])
+    return item_cell(found) if found else e(i["name"])
+
+
+@app.post("/orders/{order_id}/{action}")
+def order_action(request: Request, order_id: str, action: str):
+    acc = account(request)
+    if not acc:
+        return need_login(f"/orders/{order_id}")
+    o = next((o for o in acc.orders if o["id"] == order_id), None)
+    if not o or action not in ("cancel", "again"):
+        return page("Order not found", '<p>We could not find that order on your account.</p>', acc, 404)
+    if action == "again":
+        problem = store.buy_again(acc, o)
+        return go(f"/cart?error={problem}" if problem else "/cart?note=again")
+    problem = store.cancel_order(o)
+    return go(f"/orders/{order_id}" + (f"?error={problem}" if problem else ""))
 
 
 # ---------- shop ----------
 
+def price_limit(text: str) -> float | None:
+    """The form sends an empty box as "". Anything that is not an amount means no limit."""
+    try:
+        n = float(text)
+    except ValueError:
+        return None
+    return n if math.isfinite(n) and n >= 0 else None
+
+
 @app.get("/shop", response_class=HTMLResponse)
-def shop(request: Request, q: str = "", category: str = "", sort: str = "featured", page_no: int = 1, note: str = ""):
+def shop(request: Request, q: str = "", category: str = "", sort: str = "featured", page_no: int = 1, note: str = "",
+         max_price: str = "", in_stock: str = ""):
     acc = account(request)
-    found = store.search(q, category if category in CATEGORIES else "", sort)
+    limit = price_limit(max_price)
+    found = store.search(q, category if category in CATEGORIES else "", sort, limit, in_stock == "1")
     items, page_no, pages = store.paginate(found, page_no, PER_PAGE)
-    query = f"q={e(q)}&category={e(category)}&sort={e(sort)}"
+    query = urlencode({"q": q, "category": category, "sort": sort} | ({"max_price": f"{limit:g}"} if limit is not None else {})
+                      | ({"in_stock": 1} if in_stock == "1" else {}))
     nav = "".join(f'<a href="/shop?{query}&page_no={n}"{" aria-current=page" if n == page_no else ""}>{n}</a> '
                   for n in range(1, pages + 1))
     cats = '<option value="">All categories</option>' + "".join(
         f'<option value="{k}"{" selected" if k == category else ""}>{v}</option>' for k, v in CATEGORIES.items())
     sorts = "".join(f'<option value="{k}"{" selected" if k == sort else ""}>{v}</option>' for k, v in SORTS.items())
-    grid = (f'<div class="grid">{"".join(product_card(p) for p in items)}</div>' if items
-            else f'<p id="no-results">No products match "{e(q)}"</p>')
-    return page("Shop", message(NOTES.get(note), ok=True) + f"""<form method="get" action="/shop" class="row card" role="search">
+    grid = (f'<div class="grid three">{"".join(product_card(p) for p in items)}</div>' if items
+            else '<div class="card empty">' + (f'<p id="no-results">No products match "{e(q)}"</p>' if q.strip() else
+            '<p id="no-results">No products match these filters</p>') + '<a class="btn ghost" href="/shop">Clear filters</a></div>')
+    return page("Shop", message(NOTES.get(note), ok=True) + f"""<form method="get" action="/shop" class="filters card" role="search">
 <label>Search <input name="q" type="search" value="{e(q)}"></label><label>Category <select name="category">{cats}</select></label>
-<label>Sort by <select name="sort">{sorts}</select></label><button class="btn">Apply</button></form>
+<label>Sort by <select name="sort">{sorts}</select></label>
+<label>Up to $ <input name="max_price" type="number" min="0" step="any" value="{f"{limit:g}" if limit is not None else ""}"></label>
+<div class="last"><label class="check"><input name="in_stock" type="checkbox" value="1"{" checked" if in_stock == "1" else ""}> In stock only</label>
+<button class="btn">Apply</button></div></form>
 <p class="muted" id="result-count">{len(found)} products</p>{grid}<nav aria-label="Pages" class="row">{nav}</nav>""", acc)
 
 
@@ -208,22 +280,49 @@ def product_page(request: Request, slug: str, note: str = "", error: str = ""):
     p = PRODUCTS.get(slug)
     if not p:
         return page("Product not found", '<p>That product does not exist. <a href="/shop">Back to the shop</a></p>', acc, 404)
-    reviews = "".join(f'<li class="card review"><strong>{e(r["name"])}</strong> · {"★" * r["rating"]}<p>{e(r["text"])}</p></li>'
-                      for r in store.REVIEWS.get(slug, [])) or '<li class="muted">No reviews yet</li>'
-    buy = ('<p class="error">Sold out</p>' if p.stock == 0 else
-           f'<form method="post" action="/cart/add" class="row"><input type="hidden" name="slug" value="{p.slug}">'
-           f'<label>Quantity <input name="quantity" type="number" min="1" max="99" value="1"></label>'
-           f'<button class="btn">Add to cart</button></form>')
-    review_form = (f'<form method="post" action="/shop/{p.slug}/reviews" class="stack"><label>Rating <select name="rating">'
+    all_reviews = store.REVIEWS.get(slug, [])
+    reviews = "".join(f'<li class="card review"><strong>{e(r["name"])}</strong> {stars(r["rating"])}<p>{e(r["text"])}</p></li>'
+                      for r in all_reviews) or '<li class="muted">No reviews yet</li>'
+    share = {n: sum(r["rating"] == n for r in all_reviews) for n in range(5, 0, -1)}
+    bars = "".join(f'<div><span>{n} star</span><b style="background-size:{100 * c // max(1, len(all_reviews))}% 100%"></b><span>{c}</span></div>'
+                   for n, c in share.items())
+    if p.stock == 0:
+        buy = (f'<p class="error">Sold out</p><form method="post" action="/shop/{p.slug}/alert" class="stack"><label>Email me when it is back '
+               f'<input name="email" type="email" value="{e(acc.email) if acc else ""}" required></label><button class="btn ghost">Notify me</button></form>')
+    else:
+        colors = "".join(f'<label><input type="radio" name="color" value="{i}"{" checked" if n == 0 else ""}><span><i style="background:{hex_}"></i>{name}</span></label>'
+                         for n, (i, name, hex_) in enumerate(p.colors))
+        sizes = "".join(f'<label><input type="radio" name="size" value="{i}"{" checked" if n == 0 else ""}><span>{name}<strong>{money(p.price + extra)}</strong></span></label>'
+                        for n, (i, name, extra) in enumerate(p.sizes))
+        buy = (f'<form method="post" action="/cart/add" class="stack"><input type="hidden" name="slug" value="{p.slug}">'
+               + (f'<fieldset><legend>Colour</legend><div class="swatches">{colors}</div></fieldset>' if colors else "")
+               + (f'<fieldset><legend>Size</legend><div class="sizes">{sizes}</div></fieldset>' if sizes else "")
+               + '<div class="row end"><label>Quantity <input name="quantity" type="number" min="1" max="99" value="1"></label>'
+               '<button class="btn" style="flex:1">Add to cart</button></div></form>')
+    review_form = (f'<form method="post" action="/shop/{p.slug}/reviews" class="stack card"><label>Rating <select name="rating">'
                    + "".join(f'<option value="{n}">{n}</option>' for n in range(5, 0, -1)) +
                    '</select></label><label>Your review <textarea name="text" required></textarea></label>'
                    '<button class="btn">Post review</button></form>') if acc else '<p><a href="/login">Log in</a> to write a review.</p>'
+    specs = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in p.details)
     related = "".join(product_card(o) for o in PRODUCTS.values() if o.category == p.category and o.slug != slug)
-    return page(p.name, message(NOTES.get(note), ok=True) + message(error) + f"""<div class="grid"><div class="card">
-<p class="price" id="price">{money(p.price)}</p><p>{e(p.blurb)}</p><p class="muted">Rated <span id="rating">{store.average(slug)}</span>
-· <span id="stock">{"Sold out" if p.stock == 0 else f"{p.stock} in stock"}</span></p>{buy}</div></div>
-<section><h2>Reviews</h2><ul style="padding:0">{reviews}</ul>{review_form}</section>
-<section><h2>You may also like</h2><div class="grid">{related}</div></section>""", acc)
+    return page(p.name, picker_css(p) + f"""<nav class="crumbs" aria-label="Breadcrumb"><a href="/shop">All products</a> <span aria-hidden="true">/</span>
+<a href="/shop?category={p.category}">{CATEGORIES[p.category]}</a></nav>{message(NOTES.get(note), ok=True)}{message(error)}<div class="pdp">{gallery(p)}
+<div class="buy"><div><h1>{e(p.name)}</h1><p class="muted">{e(p.blurb)}</p></div>
+<p>{stars(store.average(slug))} <span id="rating">{store.average(slug)}</span> <a href="#reviews">{len(all_reviews)} reviews</a></p>
+<p class="price big" id="price">{"From " if p.sizes else ""}{money(p.price)}</p>{buy}
+<p class="muted"><span id="stock">{"Sold out" if p.stock == 0 else f"{p.stock} in stock"}</span></p>
+<ul class="plain ticks"><li>Free standard shipping from $75</li><li>30 days to send it back</li></ul></div></div>
+{f'<section><h2>Details</h2><div class="card"><table aria-label="Details"><tbody>{specs}</tbody></table></div></section>' if specs else ""}
+<section id="reviews"><h2>Reviews</h2><div class="reviews"><div class="stack plain"><div class="card bars">{bars}</div>{review_form}</div><ul class="plain">{reviews}</ul></div></section>
+<section><h2>You may also like</h2><div class="grid">{related}</div></section>""", acc, heading=False)
+
+
+@app.post("/shop/{slug}/alert")
+def stock_alert(slug: str, email: str = Form("")):
+    if slug not in PRODUCTS:
+        return go("/shop")
+    problem = store.add_alert(slug, email)
+    return go(f"/shop/{slug}?error={problem}" if problem else f"/shop/{slug}?note=alert")
 
 
 @app.post("/shop/{slug}/reviews")
@@ -240,11 +339,14 @@ def post_review(request: Request, slug: str, rating: int = Form(0), text: str = 
 # ---------- cart ----------
 
 @app.post("/cart/add")
-def cart_add(request: Request, slug: str = Form(""), quantity: int = Form(1)):
+def cart_add(request: Request, slug: str = Form(""), quantity: int = Form(1), color: str = Form(""), size: str = Form("")):
     acc = account(request)
     if not acc:
         return need_login(f"/shop/{slug}" if slug in PRODUCTS else "/shop")
-    problem = store.set_quantity(acc, slug, quantity, add=True) if quantity > 0 else "Choose a quantity of at least 1"
+    key = store.line_key(slug, color, size)
+    if not key:
+        return go(f"/shop/{slug}?error=Choose one of the options shown" if slug in PRODUCTS else "/shop")
+    problem = store.set_quantity(acc, key, quantity, add=True) if quantity > 0 else "Choose a quantity of at least 1"
     return go(f"/shop/{slug}?error={problem}" if problem else "/cart?note=added")
 
 
@@ -255,6 +357,33 @@ def cart_update(request: Request, slug: str = Form(""), quantity: int = Form(0))
         return need_login("/cart")
     problem = store.set_quantity(acc, slug, quantity)
     return go(f"/cart?error={problem}" if problem else ("/cart?note=removed" if quantity <= 0 else "/cart"))
+
+
+@app.post("/cart/save")
+def cart_save(request: Request, slug: str = Form("")):
+    acc = account(request)
+    if not acc:
+        return need_login("/cart")
+    problem = store.save_for_later(acc, slug)
+    return go(f"/cart?error={problem}" if problem else "/cart?note=saved")
+
+
+@app.post("/cart/move")
+def cart_move(request: Request, slug: str = Form("")):
+    acc = account(request)
+    if not acc:
+        return need_login("/cart")
+    problem = store.move_to_cart(acc, slug)
+    return go(f"/cart?error={problem}" if problem else "/cart?note=moved")
+
+
+@app.post("/cart/coupon/remove")
+def cart_coupon_remove(request: Request):
+    acc = account(request)
+    if not acc:
+        return need_login("/cart")
+    acc.coupon = ""
+    return go("/cart?note=nocoupon")
 
 
 @app.post("/cart/coupon")
@@ -283,25 +412,38 @@ def cart_page(request: Request, note: str = "", error: str = ""):
     if not acc:
         return need_login("/cart")
     top = message(NOTES.get(note), ok=True) + message(error)
+    saved = "".join(
+        f'<li class="row">{item_cell(n)}<span class="price">{money(n.price)}</span><form method="post" action="/cart/move">'
+        f'<input type="hidden" name="slug" value="{k}"><button class="btn ghost small" aria-label="Move {e(n.product.name)} to cart">Move to cart</button></form></li>'
+        for k in acc.saved if (n := line(k)))
+    later = f'<section aria-labelledby="later"><h2 id="later">Saved for later</h2><ul class="plain card" id="saved">{saved}</ul></section>' if saved else ""
     if not acc.cart:
-        return page("Your cart", top + '<p id="empty">Your cart is empty. <a href="/shop">Find something you like</a></p>', acc)
+        return page("Your cart", top + '<div class="card empty"><p id="empty">Your cart is empty. <a href="/shop">Find something you like</a></p></div>' + later, acc)
     rows = "".join(
-        f'<tr data-slug="{s}"><td><a href="/shop/{s}">{e(PRODUCTS[s].name)}</a></td><td>{money(PRODUCTS[s].price)}</td><td>'
-        f'<form method="post" action="/cart/update" class="row"><input type="hidden" name="slug" value="{s}">'
-        f'<input name="quantity" type="number" min="0" max="99" value="{q}" aria-label="Quantity of {e(PRODUCTS[s].name)}">'
-        f'<button class="btn ghost">Update</button></form></td><td>{money(PRODUCTS[s].price * q)}</td><td>'
-        f'<form method="post" action="/cart/update"><input type="hidden" name="slug" value="{s}"><input type="hidden" name="quantity" value="0">'
-        f'<button class="btn ghost" aria-label="Remove {e(PRODUCTS[s].name)}">Remove</button></form></td></tr>'
-        for s, q in acc.cart.items())
-    coupon = (f'<p>Coupon <strong id="coupon">{acc.coupon}</strong>: {COUPONS[acc.coupon]}</p>' if acc.coupon else
-              '<form method="post" action="/cart/coupon" class="row"><label>Coupon code <input name="code"></label>'
+        f'<tr data-slug="{k}"><td>{item_cell(n)}</td><td>{money(n.price)}</td><td>'
+        f'<form method="post" action="/cart/update" class="row" style="flex-wrap:nowrap"><input type="hidden" name="slug" value="{k}">'
+        f'<input name="quantity" type="number" min="0" max="99" value="{q}" aria-label="Quantity of {e(n.product.name)}">'
+        f'<button class="btn ghost small">Update</button></form></td><td>{money(n.price * q)}</td><td>'
+        f'<form method="post" action="/cart/update"><input type="hidden" name="slug" value="{k}"><input type="hidden" name="quantity" value="0">'
+        f'<button class="btn ghost small" aria-label="Remove {e(n.product.name)}">Remove</button></form>'
+        f'<form method="post" action="/cart/save" style="margin-top:6px"><input type="hidden" name="slug" value="{k}">'
+        f'<button class="btn ghost small" aria-label="Save {e(n.product.name)} for later">Save</button></form></td></tr>'
+        for k, q in acc.cart.items() if (n := line(k)))
+    coupon = (f'<form method="post" action="/cart/coupon/remove" class="row"><span>Coupon <strong id="coupon">{acc.coupon}</strong>: {COUPONS[acc.coupon]}</span>'
+              '<button class="btn ghost small">Remove coupon</button></form>' if acc.coupon else
+              '<form method="post" action="/cart/coupon" class="row end" style="flex-wrap:nowrap"><label>Coupon code <input name="code"></label>'
               '<button class="btn ghost">Apply</button></form>')
     t = store.totals(acc)
-    return page("Your cart", top + f"""<table aria-label="Cart"><thead><tr><th>Product</th><th>Price</th><th>Quantity</th>
-<th>Line total</th><th></th></tr></thead><tbody>{rows}</tbody></table><div class="grid" style="margin-top:20px"><div>{coupon}</div>
-<div class="card">{summary({"subtotal": t["subtotal"], "discount": t["discount"]})}
-<p class="muted">Shipping and tax are added at checkout. Free standard shipping from $75.</p>
-<a class="btn" href="/checkout">Checkout</a></div></div>""", acc)
+    return page("Your cart", top + f"""<div class="two"><div class="card wide-table"><table aria-label="Cart"><thead><tr><th>Product</th><th>Price</th><th>Quantity</th>
+<th>Line total</th><th><span class="muted">Change</span></th></tr></thead><tbody>{rows}</tbody></table></div>
+<div class="card">{coupon}{summary({"subtotal": t["subtotal"], "discount": t["discount"]})}
+<p class="muted s">Shipping and tax are added at checkout. Free standard shipping from $75.</p>
+<a class="btn wide" href="/checkout">Checkout</a></div></div>{later}""", acc)
+
+
+def item_cell(n: store.Line) -> str:
+    options = f'<br><span class="muted s">{e(n.options)}</span>' if n.options else ""
+    return (f'<div class="item">{picture(n.product, n.color)}<span><a href="/shop/{n.product.slug}">{e(n.product.name)}</a>{options}</span></div>')
 
 
 # ---------- checkout: 1 address and shipping, 2 review, 3 confirmation (the order page) ----------
@@ -321,15 +463,20 @@ def checkout_page(request: Request, error: str = ""):
     a = acc.pending.get("address") or acc.address
     countries = "".join(f'<option value="{c}"{" selected" if a.get("country") == c else ""}>{n}</option>'
                         for c, n in (("AE", "United Arab Emirates"), ("PK", "Pakistan"), ("GB", "United Kingdom"), ("US", "United States")))
-    methods = "".join(f'<label class="row" style="font-weight:500"><input type="radio" name="shipping" value="{k}"'
+    methods = "".join(f'<label class="check" style="font-weight:500;margin:8px 0"><input type="radio" name="shipping" value="{k}"'
                       f'{" checked" if k == acc.pending.get("shipping", "standard") else ""}> {n}: '
                       f'{money(store.shipping_cost(acc, k))}</label>' for k, (n, _) in SHIPPING.items())
-    return page("Checkout", steps(1) + message(error) + f"""<form method="post" action="/checkout" class="stack card">
+    return page("Checkout", steps(1) + message(error) + f"""<div class="two"><form method="post" action="/checkout" class="stack card">
 <label>Full name <input name="full_name" value="{e(a.get("full_name", ""))}"></label>
 <label>Address <input name="line1" value="{e(a.get("line1", ""))}"></label><label>City <input name="city" value="{e(a.get("city", ""))}"></label>
 <label>Postal code <input name="postal_code" value="{e(a.get("postal_code", ""))}"></label>
 <label>Country <select name="country">{countries}</select></label><fieldset><legend>Shipping</legend>{methods}</fieldset>
-<button class="btn">Continue to review</button></form>""", acc)
+<button class="btn">Continue to review</button></form><div class="card"><h2>In your cart</h2><table>{mini(acc)}</table></div></div>""", acc)
+
+
+def mini(acc: Account) -> str:
+    return "".join(f'<tr><td>{e(n.product.name)} × {q}{f"<br><small class=muted>{e(n.options)}</small>" if n.options else ""}</td><td>{money(n.price * q)}</td></tr>'
+                   for k, q in acc.cart.items() if (n := line(k)))
 
 
 @app.post("/checkout")
@@ -352,11 +499,10 @@ def checkout_review(request: Request):
     if not acc.cart or not acc.pending or store.address_problem(acc.pending["address"]):
         return go("/checkout")
     a, method = acc.pending["address"], acc.pending["shipping"]
-    items = "".join(f'<tr><td>{e(PRODUCTS[s].name)} × {q}</td><td>{money(PRODUCTS[s].price * q)}</td></tr>' for s, q in acc.cart.items())
-    return page("Review your order", steps(2) + f"""<div class="grid"><div class="card"><h2>Items</h2><table>{items}</table>
+    return page("Review your order", steps(2) + f"""<div class="two"><div class="card"><h2>Items</h2><table>{mini(acc)}</table>
 <p>Ship to {e(a["full_name"])}, {e(a["line1"])}, {e(a["city"])} {e(a["postal_code"])}, {e(a["country"])}<br>{SHIPPING[method][0]}
 <a href="/checkout">Change</a></p></div><div class="card">{summary(store.totals(acc, method))}
-<form method="post" action="/checkout/place"><button class="btn">Place order</button></form></div></div>""", acc)
+<form method="post" action="/checkout/place"><button class="btn wide">Place order</button></form></div></div>""", acc)
 
 
 @app.post("/checkout/place")
@@ -368,6 +514,26 @@ def checkout_place(request: Request):
         return go("/cart")
     order = store.place_order(acc, acc.pending["address"], acc.pending["shipping"])
     return go(f"/orders/{order['id']}")
+
+
+# ---------- help ----------
+
+@app.get("/support", response_class=HTMLResponse)
+def support(request: Request, ref: str = "", error: str = ""):
+    acc = account(request)
+    sent = next((m["ref"] for m in store.MESSAGES if m["ref"] == ref), "")
+    topics = "".join(f'<option value="{k}">{v}</option>' for k, v in TOPICS.items())
+    return page("How can we help?", message(f"Thanks, we got your message. Your reference is {sent}." if sent else None, ok=True) + message(error) + f"""
+<div class="two"><form method="post" action="/support" class="stack card"><label>Email <input name="email" type="email" value="{e(acc.email) if acc else ""}" required></label>
+<label>Topic <select name="topic">{topics}</select></label><label>Message <textarea name="text" required></textarea></label><button class="btn">Send message</button></form>
+<div class="card"><h2>Quick answers</h2><ul class="plain"><li><a href="/account">Cancel an order</a> while it is still processing.</li>
+<li>Free standard shipping from $75.</li><li>30 days to send something back, unused and in its box.</li></ul></div></div>""", acc)
+
+
+@app.post("/support")
+def support_send(email: str = Form(""), topic: str = Form(""), text: str = Form("")):
+    problem, ref = store.send_message(email, topic, text)
+    return go(f"/support?error={problem}" if problem else f"/support?ref={ref}")
 
 
 # ---------- API (the Postman collection) ----------
@@ -397,7 +563,8 @@ def health():
 @app.get("/api/version")
 def version():
     return {"app": "fernway", "environment": "staging", "commit": os.environ.get("SHOP_COMMIT", "local"),
-            "features": ["auth", "catalog", "reviews", "cart", "coupons", "checkout", "orders", "plans", "newsletter"]}
+            "features": ["auth", "catalog", "reviews", "cart", "coupons", "checkout", "orders", "plans", "newsletter",
+                         "options", "filters", "saved items", "order cancel", "buy again", "profile", "stock alerts", "help"]}
 
 
 @app.get("/api/categories")
@@ -406,12 +573,13 @@ def api_categories():
 
 
 @app.get("/api/products")
-def api_products(q: str = "", category: str = "", sort: str = "featured", page: int = 1, per_page: int = 6):
+def api_products(q: str = "", category: str = "", sort: str = "featured", page: int = 1, per_page: int = 6,
+                 max_price: float | None = None, in_stock: bool = False):
     if category and category not in CATEGORIES:
         return err("No such category", 404)
     if sort not in SORTS or not 1 <= per_page <= 50:
         return err("sort must be one of " + ", ".join(SORTS) + "; per_page 1 to 50", 422)
-    found = store.search(q, category, sort)
+    found = store.search(q, category, sort, max_price, in_stock)
     items, page, pages = store.paginate(found, page, per_page)
     return {"items": [product_json(p) for p in items], "page": page, "pages": pages, "total": len(found)}
 
@@ -419,7 +587,8 @@ def api_products(q: str = "", category: str = "", sort: str = "featured", page: 
 @app.get("/api/products/{slug}")
 def api_product(slug: str):
     p = PRODUCTS.get(slug)
-    return {**product_json(p), "description": p.blurb, "reviews": store.REVIEWS.get(slug, [])} if p else err("No such product", 404)
+    return {**product_json(p), "description": p.blurb, "reviews": store.REVIEWS.get(slug, []),
+            "colors": [c[0] for c in p.colors], "sizes": [{"id": z[0], "name": z[1], "price": p.price + z[2]} for z in p.sizes]} if p else err("No such product", 404)
 
 
 @app.post("/api/auth/signup")
@@ -462,13 +631,13 @@ async def cart_change(request: Request, slug: str | None, add: bool):
     b = await body_of(request)
     if b is None:
         return err("Send a JSON object", 400)
-    slug = slug or b.get("slug")
+    key = slug or store.line_key(*(str(b.get(k) or "") for k in ("slug", "color", "size")))
     qty = b.get("quantity", 1)
-    if not isinstance(slug, str) or slug not in PRODUCTS:
-        return err("No such product", 404)
+    if not key or not line(key):
+        return err("No such product or option", 404)
     if type(qty) is not int or qty < (1 if add else 0):  # type(): true is not 1
         return err("quantity must be a whole number" + (" of at least 1" if add else ""), 422)
-    problem = store.set_quantity(acc, slug, qty, add=add)
+    problem = store.set_quantity(acc, key, qty, add=add)
     return err(problem, 409) if problem else store.cart_json(acc)
 
 
@@ -507,6 +676,40 @@ async def api_coupon(request: Request):
     return store.cart_json(acc)
 
 
+@app.delete("/api/cart/coupon")
+def api_coupon_remove(request: Request):
+    acc = account(request)
+    if not acc:
+        return err("Log in first", 401)
+    acc.coupon = ""
+    return store.cart_json(acc)
+
+
+@app.get("/api/saved")
+def api_saved(request: Request):
+    acc = account(request)
+    return [{"key": k, "name": n.product.name, "options": n.options or None, "price": n.price} for k in acc.saved
+            if (n := line(k))] if acc else err("Log in first", 401)
+
+
+@app.post("/api/cart/items/{key}/save")
+def api_save(request: Request, key: str):
+    acc = account(request)
+    if not acc:
+        return err("Log in first", 401)
+    problem = store.save_for_later(acc, key)
+    return err(problem, 404) if problem else store.cart_json(acc)
+
+
+@app.post("/api/saved/{key}/move")
+def api_move(request: Request, key: str):
+    acc = account(request)
+    if not acc:
+        return err("Log in first", 401)
+    problem = store.move_to_cart(acc, key)
+    return err(problem, 404 if "not saved" in problem else 409) if problem else store.cart_json(acc)
+
+
 @app.post("/api/checkout")
 async def api_checkout(request: Request):
     acc = account(request)
@@ -538,6 +741,46 @@ def api_order(request: Request, order_id: str):
         return err("Log in first", 401)
     o = next((o for o in acc.orders if o["id"] == order_id), None)  # another account's order is not found, never shown
     return o or err("No such order", 404)
+
+
+@app.post("/api/orders/{order_id}/{action}")
+def api_order_action(request: Request, order_id: str, action: str):
+    acc = account(request)
+    if not acc:
+        return err("Log in first", 401)
+    o = next((o for o in acc.orders if o["id"] == order_id), None)
+    if not o or action not in ("cancel", "again"):
+        return err("No such order", 404)
+    problem = store.cancel_order(o) if action == "cancel" else store.buy_again(acc, o)
+    return err(problem, 409) if problem else (o if action == "cancel" else store.cart_json(acc))
+
+
+@app.patch("/api/me")
+async def api_me_change(request: Request):
+    acc = account(request)
+    if not acc:
+        return err("Log in first", 401)
+    b = await body_of(request)
+    if b is None:
+        return err("Send a JSON object", 400)
+    problem = store.rename(acc, str(b.get("name", "")))
+    return err(problem, 422) if problem else api_me(request)
+
+
+@app.post("/api/products/{slug}/back-in-stock")
+async def api_alert(request: Request, slug: str):
+    if slug not in PRODUCTS:
+        return err("No such product", 404)
+    b = await body_of(request)
+    problem = store.add_alert(slug, str((b or {}).get("email", "")))
+    return err(problem, 409 if "in stock" in problem else 422) if problem else JSONResponse({"alert": slug}, 201)
+
+
+@app.post("/api/support")
+async def api_support(request: Request):
+    b = await body_of(request) or {}
+    problem, ref = store.send_message(*(str(b.get(k, "")) for k in ("email", "topic", "text")))
+    return err(problem, 422) if problem else JSONResponse({"reference": ref}, 201)
 
 
 @app.post("/api/subscribe")

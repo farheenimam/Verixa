@@ -16,6 +16,10 @@
   {
    "key": "token",
    "value": ""
+  },
+  {
+   "key": "orderId",
+   "value": ""
   }
  ],
  "item": [
@@ -586,6 +590,388 @@
         "exec": [
          "pm.test('status 200', () => pm.response.to.have.status(200));",
          "pm.test('plan is pro', () => pm.expect(pm.response.json().plan).to.eql('pro'));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Variants, saved items and orders",
+   "item": [
+    {
+     "name": "Products up to 22 dollars",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/products?max_price=22",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('nothing dearer', () => { const b = pm.response.json(); pm.expect(b.total).to.eql(3); b.items.forEach(p => pm.expect(p.price).to.be.at.most(22)); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "In stock only",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/products?in_stock=true&per_page=50",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('nothing sold out', () => { const b = pm.response.json(); b.items.forEach(p => pm.expect(p.stock).to.be.above(0)); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Add a large sand desk mat",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"slug\": \"felt-desk-mat\", \"color\": \"sand\", \"size\": \"l\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('the larger size costs more', () => { const b = pm.response.json(); pm.expect(b.total).to.eql(39); pm.expect(b.items[0].key).to.eql('felt-desk-mat:sand:l'); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "A colour that does not exist",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"slug\": \"felt-desk-mat\", \"color\": \"plaid\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', () => pm.response.to.have.status(404));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Save the desk mat for later",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items/felt-desk-mat:sand:l/save",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ]
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('the cart is empty', () => { const b = pm.response.json(); pm.expect(b.items).to.have.length(0); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Saved items list it",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/saved",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ]
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('one saved item', () => { const b = pm.response.json(); pm.expect(b).to.have.length(1); pm.expect(b[0].name).to.eql('Felt Desk Mat'); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Move it back to the cart",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/saved/felt-desk-mat:sand:l/move",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ]
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('back in the cart', () => { const b = pm.response.json(); pm.expect(b.items).to.have.length(1); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Order the desk mat",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/checkout",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"address\": {\"full_name\": \"Sana Tester\", \"line1\": \"7 Garden Street\", \"city\": \"Karachi\", \"postal_code\": \"54000\", \"country\": \"PK\"}, \"shipping\": \"standard\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set('orderId', pm.response.json().id);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Cancel the order",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/orders/{{orderId}}/cancel",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ]
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('cancelled', () => { const b = pm.response.json(); pm.expect(b.status).to.eql('Cancelled'); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "An order cannot be cancelled twice",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/orders/{{orderId}}/cancel",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ]
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 409', () => pm.response.to.have.status(409));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Buy it again",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/orders/{{orderId}}/again",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ]
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('the same variant is in the cart', () => { const b = pm.response.json(); pm.expect(b.items[0].key).to.eql('felt-desk-mat:sand:l'); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Change my name",
+     "request": {
+      "method": "PATCH",
+      "url": "{{baseUrl}}/api/me",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"name\": \"Sana Renamed\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "pm.test('the new name', () => { const b = pm.response.json(); pm.expect(b.name).to.eql('Sana Renamed'); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Email me when it is back",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/products/clip-reading-light/back-in-stock",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"reader@example.com\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Send a help message",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/support",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"reader@example.com\", \"topic\": \"order\", \"text\": \"Where is my order please?\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));",
+         "pm.test('a reference', () => { const b = pm.response.json(); pm.expect(b.reference).to.match(/^HELP-\\d+$/); });"
         ]
        }
       }
