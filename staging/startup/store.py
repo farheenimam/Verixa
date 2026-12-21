@@ -72,6 +72,10 @@ REVIEWS: dict[str, list[dict]] = {
                           {"name": "Lina", "rating": 4, "text": "Great sound, a bit tight at first."}],
 }
 TOPICS = {"order": "An order", "product": "A product", "account": "My account", "other": "Something else"}
+QUESTIONS: dict[str, list[dict]] = {"felt-desk-mat": [
+    {"name": "Hana", "text": "Does an optical mouse work on it?", "answer": "Yes. The felt is dense enough for optical and laser mice."},
+    {"name": "Yusuf", "text": "Can I cut it to fit my desk?", "answer": "You can, with a sharp knife, but the stitched edge will be gone on that side."}]}
+DESK_SET = ("felt-desk-mat", "oak-monitor-stand", "cable-tidy-kit")
 COUPONS = {"WELCOME10": "10% off your order", "SAVE15": "$15 off orders of $100 or more"}
 
 
@@ -202,6 +206,13 @@ def add_review(slug: str, name: str, rating: int, text: str) -> str | None:
     if not 3 <= len(text.strip()) <= 500:
         return "Write 3 to 500 characters"
     REVIEWS.setdefault(slug, []).append({"name": name, "rating": rating, "text": text.strip()})
+    return None
+
+
+def add_question(slug: str, name: str, text: str) -> str | None:
+    if not 5 <= len(text.strip()) <= 300:
+        return "Write a question of 5 to 300 characters"
+    QUESTIONS.setdefault(slug, []).insert(0, {"name": name, "text": text.strip(), "answer": None})
     return None
 
 

@@ -9,14 +9,14 @@ Asserts:
      is 404; a bad sort or page size is 422; a body that is not a JSON object is 400 (never a 500 that would look like a
      bug); an empty cart cannot check out (400); another account's order is not found (404); log in never redirects
      off the site (//evil.example).
-  2. The test content passes Verixa's own Test Library checks (backend/validators.py): the 13 Playwright specs
-     (TypeScript, 44 journeys) and the Postman collection (36 requests, every one with a test script).
+  2. The test content passes Verixa's own Test Library checks (backend/validators.py): the 14 Playwright specs
+     (TypeScript, 49 journeys) and the Postman collection (38 requests, every one with a test script).
   3. The collection runs through Verixa's Newman runner (backend/newman_runner.py, T-042) against the clean store:
-     36 requests, all pass, with evidence per request.
-  4. The 44 Playwright journeys run through Verixa's Playwright runner (backend/playwright_runner.py, T-041) and all
+     38 requests, all pass, with evidence per request.
+  4. The 49 Playwright journeys run through Verixa's Playwright runner (backend/playwright_runner.py, T-041) and all
      pass on the clean store, each with screenshots and a trace.
   5. Negative: with the known bugs switched on (SHOP_BUGS=coupon_twice,search_case,stock_oversell,checkout_500,
-     option_price,filter_stock) exactly the 10 journeys those bugs break fail and the other 34 pass; cancel_stock is run
+     option_price,filter_stock) exactly the 10 journeys those bugs break fail and the other 39 pass; cancel_stock is run
      by itself, because checkout_500 stops an order from being placed; Verixa's failure classification (T-044)
      calls every one a real_bug by a rule that cites its evidence (a 500 answer for checkout, the failed assertion
      for the rest), with no model asked. The collection's matching requests fail the same way.
@@ -198,24 +198,24 @@ try:
         res = validate_spec(name, text)
         check(f"Test Library accepts {name}", not res["errors"] and not res["warnings"], str(res["errors"] + res["warnings"]))
         journeys += len(res["tests"])
-    check("the specs hold 44 journeys", journeys == 44, str(journeys))
+    check("the specs hold 49 journeys", journeys == 49, str(journeys))
     col_text = COLLECTION.read_text(encoding="utf-8")
     res = validate_collection(COLLECTION.name, col_text)
-    check("Test Library accepts the Postman collection: 36 requests, each with a test script",
-          not res.get("errors") and len(res["requests"]) == 36 and all(r["has_tests"] for r in res["requests"]), str(res.get("errors")))
+    check("Test Library accepts the Postman collection: 38 requests, each with a test script",
+          not res.get("errors") and len(res["requests"]) == 38 and all(r["has_tests"] for r in res["requests"]), str(res.get("errors")))
 
     # ---------- 3. Newman runner, clean store ----------
     run = run_newman(COLLECTION.name, col_text, base, run_id="fernway-newman-clean", evidence_root=EVIDENCE)
     bad = [f"{t.title}: {t.error}" for t in run.tests if t.status != TestStatus.passed]
-    check("Verixa's Newman runner: all 36 requests pass on the clean store",
-          run.status == RunStatus.completed and len(run.tests) == 36 and not bad, f"{run.status} {run.reason} {bad[:3]}")
-    check("Newman evidence: one request/response file per request", len(run.evidence()) >= 36, str(len(run.evidence())))
+    check("Verixa's Newman runner: all 38 requests pass on the clean store",
+          run.status == RunStatus.completed and len(run.tests) == 38 and not bad, f"{run.status} {run.reason} {bad[:3]}")
+    check("Newman evidence: one request/response file per request", len(run.evidence()) >= 38, str(len(run.evidence())))
 
     # ---------- 4. Playwright runner, clean store ----------
     run = run_playwright(specs(), base, run_id="fernway-clean", evidence_root=EVIDENCE, timeout_s=900)
     bad = [f"{t.title}: {(t.error or '')[:120]}" for t in run.tests if t.status != TestStatus.passed]
-    check("Verixa's Playwright runner: all 44 journeys pass on the clean store",
-          run.status == RunStatus.completed and run.count(TestStatus.passed) == 44 and not bad, f"{run.status} {run.reason} {bad[:3]}")
+    check("Verixa's Playwright runner: all 49 journeys pass on the clean store",
+          run.status == RunStatus.completed and run.count(TestStatus.passed) == 49 and not bad, f"{run.status} {run.reason} {bad[:3]}")
     kinds = {k for _, k, _ in run.evidence()}
     check("Playwright evidence: screenshots and a trace for every journey",
           {"screenshot", "trace"} <= kinds and all(t.screenshots and t.trace for t in run.tests), str(kinds))
@@ -240,8 +240,8 @@ try:
     run = run_playwright(specs(), base, run_id="fernway-bugs", evidence_root=EVIDENCE, timeout_s=900)
     run = asyncio.run(classify_run(run))
     failed = {t.title: t for t in run.tests if t.status != TestStatus.passed}
-    check("with the bugs on, exactly the 10 journeys they break fail and the other 34 pass",
-          set(failed) == set(BROKEN) and run.count(TestStatus.passed) == 34,
+    check("with the bugs on, exactly the 10 journeys they break fail and the other 39 pass",
+          set(failed) == set(BROKEN) and run.count(TestStatus.passed) == 39,
           f"failed={sorted(failed)} passed={run.count(TestStatus.passed)}")
     notes = {title: (t.classification, t.note or "") for title, t in failed.items()}
     check("every failure is a real_bug decided by a rule (no model asked)",
@@ -257,8 +257,8 @@ try:
     run = run_newman(COLLECTION.name, COLLECTION.read_text(encoding="utf-8"), base, run_id="fernway-newman-bugs", evidence_root=EVIDENCE)
     run = asyncio.run(classify_run(run))
     bad = {t.title: t for t in run.tests if t.status != TestStatus.passed}
-    check("with the bugs on, the collection's matching requests fail and the other 23 pass",
-          set(bad) == BROKEN_REQUESTS and run.count(TestStatus.passed) == 23, f"failed={sorted(bad)}")
+    check("with the bugs on, the collection's matching requests fail and the other 25 pass",
+          set(bad) == BROKEN_REQUESTS and run.count(TestStatus.passed) == 25, f"failed={sorted(bad)}")
     check("negative: the API checkout answers 500 and is a real_bug by rule server_error",
           (t := bad.get("Cart and checkout / Check out")) is not None and t.classification == Classification.real_bug
           and (t.note or "").startswith("rule server_error:"), str(t.note if t else None))

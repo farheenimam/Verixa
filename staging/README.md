@@ -31,7 +31,8 @@ journeys a customer actually takes. The Demo Shop above stays the runners' small
   restart starts clean), `startup/ui.py` (server-rendered HTML, no scripts: every journey works with plain links and forms).
 - Product options: colour and size on the desk mat, sleeve, headphones and backpack. The picture follows the choice, a larger size
   costs more, and each option is its own cart line. Product pictures are SVG drawn in `startup/ui.py`.
-- Also: price and stock filters, save for later, remove a coupon, cancel an order (its stock comes back), buy again, change name and
+- Desk mat page: the price follows the size, a three-product desk set, reviews sorted by rating, questions and answers.
+- Also: free shipping progress in the cart, price and stock filters, save for later, remove a coupon, cancel an order (its stock comes back), buy again, change name and
   password, an email when a sold out product is back, and a help form with a reference.
 - Pages: landing (hero, categories, featured, testimonials, FAQ, newsletter), pricing (Free, Pro, Team), sign up, log in,
   shop (search, category, sort, pages of six), product pages with reviews, cart with coupons (`WELCOME10` 10% off,
@@ -41,8 +42,8 @@ journeys a customer actually takes. The Demo Shop above stays the runners' small
   me, cart items, coupon, saved, checkout, orders (cancel, again), back-in-stock, support, subscribe, newsletter. A token from login or signup goes in
   `Authorization: Bearer ...`. Another account's order is never shown (404).
 - Demo account (staging only, not a secret): `demo@fernway.test` / `fernway-demo-1`.
-- Tests: `startup/tests/playwright/*.spec.ts` hold 44 TypeScript journeys; `startup/tests/postman/fernway.postman_collection.json`
-  holds 36 API requests, each with a test script. Every run signs up its own shopper, so runs never share a cart. Both
+- Tests: `startup/tests/playwright/*.spec.ts` hold 49 TypeScript journeys; `startup/tests/postman/fernway.postman_collection.json`
+  holds 38 API requests, each with a test script. Every run signs up its own shopper, so runs never share a cart. Both
   pass Verixa's Test Library checks and can be uploaded as they are.
 
 Run Fernway:
@@ -53,7 +54,7 @@ Settings: `SHOP_COMMIT` is the commit `/api/version` reports (deployment_pending
 `SHOP_BUGS=coupon_twice,search_case,stock_oversell,checkout_500,option_price,filter_stock,cancel_stock` switches on known bugs: the coupon is taken off twice,
 search only matches the exact case, the cart accepts more than is in stock, placing an order answers 500, a larger
 size is charged at the small price, "In stock only" still lists sold out products, and a cancelled order does not give its stock
-back. With the first six on, exactly 10 of the 44 journeys and 13 of the 36 requests fail, and Verixa classifies each as a real bug by a rule.
+back. With the first six on, exactly 10 of the 49 journeys and 13 of the 38 requests fail, and Verixa classifies each as a real bug by a rule.
 
 Verified by `scripts/verify/T-087.py`: the pages and API with their negative cases, the Test Library checks, the
 collection through Verixa's Newman runner, the journeys through Verixa's Playwright runner, the known bugs caught and

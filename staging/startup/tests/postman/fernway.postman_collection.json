@@ -976,6 +976,71 @@
        }
       }
      ]
+    },
+    {
+     "name": "Ask about the desk mat",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/products/felt-desk-mat/questions",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"text\": \"Is it washable?\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));",
+         "pm.test('waits for an answer', () => pm.expect(pm.response.json().answer).to.eql(null));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "A question that is too short",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/products/felt-desk-mat/questions",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"text\": \"Hm\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 422', () => pm.response.to.have.status(422));"
+        ]
+       }
+      }
+     ]
     }
    ]
   }

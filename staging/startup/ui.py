@@ -67,7 +67,13 @@ details{background:#fff;border:1px solid var(--line);border-radius:10px;padding:
 nav[aria-label=Pages]{margin-top:28px;justify-content:center}nav[aria-label=Pages] a{min-width:42px;text-align:center;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:#fff}nav[aria-label=Pages] a[aria-current]{background:var(--brand);color:#fff;border-color:var(--brand)}
 .empty{text-align:center;padding:48px 20px}
 body>footer{border-top:1px solid var(--line);background:#fff;color:var(--muted);font-size:14px}body>footer>div{max-width:1160px;margin:auto;padding:28px 20px;display:flex;gap:16px 40px;flex-wrap:wrap;justify-content:space-between}
-@media(max-width:880px){.three{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.hero,.pdp,.two,.reviews{grid-template-columns:minmax(0,1fr)}.hero>div{padding:36px 24px}.tiles{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr 1fr}.bar{flex-wrap:wrap}header{position:static}header nav{margin-left:0}section{margin-top:44px}}
+.pdp .buy{position:sticky;top:84px}.feature{display:grid;grid-template-columns:64px 1fr;gap:16px;align-items:start}.feature svg{width:64px;height:64px}.feature p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.set{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 240px;gap:20px;align-items:center}.set .pic{border-radius:10px;overflow:hidden}.set a{font-weight:600}
+.sort{display:flex;gap:14px;font-size:14px;margin-bottom:12px}.sort a[aria-current]{color:var(--ink);font-weight:700;text-decoration:none}
+.meter{height:8px;border-radius:4px;background:#e6ebe7;overflow:hidden;margin:6px 0 16px}.meter i{display:block;height:100%;background:var(--brand)}.freeship{font-size:14px;font-weight:600;margin:0}
+.qa dt{font-weight:600}.qa dd{margin:4px 0 0;color:var(--muted)}.qa div+div{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}.qa{margin:0}
+@media(max-width:640px){.cart thead{display:none}.cart,.cart tbody{display:block}.cart tr{display:grid;grid-template-columns:1fr auto;gap:10px 12px;padding:16px 0;border-bottom:1px solid var(--line)}.cart tr:last-child{border-bottom:0}.cart td{border:0;padding:0}.cart td:first-child{grid-column:1/-1}.cart td:nth-child(2){display:none}.cart td:nth-child(4){font-weight:700;align-self:center}.cart td:last-child{grid-column:1/-1;display:flex;gap:10px}.cart td:last-child form{margin:0!important}}
+@media(max-width:880px){.pdp .buy{position:static}.set{grid-template-columns:1fr 1fr}.three{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.hero,.pdp,.two,.reviews{grid-template-columns:minmax(0,1fr)}.hero>div{padding:36px 24px}.tiles{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr 1fr}.bar{flex-wrap:wrap}header{position:static}header nav{margin-left:0}section{margin-top:44px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 """
 TINTS = {"desk": "#e8ece4", "lighting": "#f7eed8", "audio": "#e6eaf0", "carry": "#efe8e0"}
@@ -102,6 +108,21 @@ ART = {
 FELT = ('<svg viewBox="0 0 400 300" role="img" aria-label="Close view of the wool felt and cork base"><defs><pattern id="felt" width="22" height="22" patternUnits="userSpaceOnUse">'
         '<path d="M2 5l7 3M13 3l5-2M4 16l5-4M14 13l6 4M10 20l4-1" stroke="#fff" stroke-opacity=".3" stroke-width="1.4"/><path d="M8 2l3 5M17 8l-4 3M2 11l3 2" stroke="#000" stroke-opacity=".2" stroke-width="1.4"/></pattern></defs>'
         '<rect width="400" height="300" fill="#c99b63"/><path d="M0 0h400v170L0 250z" fill="var(--tone)"/><path d="M0 0h400v170L0 250z" fill="url(#felt)"/><path d="M0 236l400-80" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-dasharray="11 8"/></svg>')
+
+
+FEATURES = [  # the desk mat's three reasons, each with a small drawing
+    ("Quieter typing", "Dense felt takes the knock out of every key press.",
+     '<rect x="12" y="26" width="40" height="18" rx="4" fill="#1d5c42"/><path d="M18 32h28M18 38h28" stroke="#fff" stroke-width="3" stroke-dasharray="4 3"/><path d="M24 18q8-7 16 0" stroke="#f2b441" stroke-width="3" fill="none" stroke-linecap="round"/>'),
+    ("Warm on your wrists", "Wool stays comfortable on a cold desk, all year.",
+     '<path d="M16 46V30q0-14 16-14t16 14v16z" fill="#b0593a"/><path d="M24 12q-4-4 0-8M32 12q-4-4 0-8M40 12q-4-4 0-8" stroke="#f2b441" stroke-width="3" fill="none" stroke-linecap="round"/>'),
+    ("Stays where you put it", "A natural cork base grips the desk without glue.",
+     '<rect x="8" y="24" width="48" height="9" rx="3" fill="#6f8463"/><rect x="8" y="33" width="48" height="9" rx="3" fill="#c99b63"/><path d="M4 48h56" stroke="#1d5c42" stroke-width="4" stroke-linecap="round"/>')]
+
+
+def features() -> str:
+    return '<section><h2>Why felt</h2><div class="grid three">' + "".join(
+        f'<div class="card feature"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#e4efe8"/>{art}</svg><div><h3>{t}</h3><p>{d}</p></div></div>'
+        for t, d, art in FEATURES) + "</div></section>"
 
 
 def e(value: object) -> str:
@@ -143,7 +164,9 @@ def picker_css(p: Product) -> str:
     rules = f".pdp{{--pick:{p.colors[0][2]};--tone:var(--pick)}}" + "".join(
         f".pdp:has([name=color][value={i}]:checked){{--pick:{hex_}}}" for i, _, hex_ in p.colors)
     return "<style>" + rules + "".join(
-        f".pdp:has([name=size][value='{i}']:checked) .z-{i}{{fill:var(--pick);fill-opacity:.55}}" for i, _, _ in p.sizes) + "</style>"
+        f".pdp:has([name=size][value='{i}']:checked) .z-{i}{{fill:var(--pick);fill-opacity:.55}}" for i, _, _ in p.sizes) + "".join(  # the headline price follows the size
+        f"{'' if n == 0 else '.p-' + i + '{display:none}'}.pdp:has([name=size][value='{i}']:checked) [class^=p-]:not(.p-{i}){{display:none}}"
+        f".pdp:has([name=size][value='{i}']:checked) .p-{i}{{display:inline}}" for n, (i, _, _) in enumerate(p.sizes)) + "</style>"
 
 
 def page(title: str, body: str, acc: Account | None = None, status: int = 200, heading: bool = True) -> HTMLResponse:
