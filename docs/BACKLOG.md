@@ -2,9 +2,9 @@
 
 Single source of truth for tasks. Status: TODO | IN PROGRESS | IN REVIEW | BLOCKED | DONE.
 DONE = merged, tests pass, docs updated (see CONTRIBUTING.md). Update with /end-session.
-Dep = task that must be DONE **and verified** first. Kiro blocks work on a task whose Dep is unfinished (see KIRO.md, dependency gate).
+Dep = task that must be DONE **and verified** first. Do not start a task whose Dep is unfinished (see CONTRIBUTING.md, dependency gate).
 Never set DONE by hand: use /finish-task after a PASS in docs/VERIFICATION.md.
-**Version 1.0 = FYP-1 COMPLETE** = every FYP-1 task (T-001 to T-092) DONE and verified. T-093 is RECURRING and does not count. FYP-2 tasks (T-100+) stay locked until v1.0. Progress: `python3 .kiro/hooks/version_status.py` or /version.
+**Version 1.0 = FYP-1 COMPLETE** = every FYP-1 task (T-001 to T-092) DONE and verified. T-093 is RECURRING and does not count. FYP-2 tasks (T-100+) stay locked until v1.0.
 
 Last updated: 2026-12-14
 Weights used for the fairness check are in CONTRIBUTIONS.md.

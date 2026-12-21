@@ -39,8 +39,7 @@ FastAPI exposes REST + WebSocket. One backend, one run object, one evidence stor
 ## Repo layout
 ```
 verixa/
-  KIRO.md  README.md  CONTRIBUTING.md  CHANGELOG.md  .env.example
-  .kiro/        settings.json, commands/, agents/
+  README.md  CONTRIBUTING.md  CHANGELOG.md  .env.example
   docs/           all project docs, sessions/
   backend/
     agents/        manager.py analysis.py test.py report.py

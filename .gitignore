@@ -29,7 +29,3 @@ tests.txt
 frontend/dist/
 # browser screenshots from Playwright MCP
 .playwright-mcp/
-# Kiro local state (not committed)
-.kiro/active_task
-.kiro/version_seen
-KIRO.local.md

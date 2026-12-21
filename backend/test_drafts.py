@@ -1,6 +1,6 @@
 """T-048 Draft tests for coverage gaps (T-047), each checked before a person sees it (gate 2 is T-049).
 
-    ui gap   -> a Playwright spec in TypeScript (uploaded specs must be TypeScript, KIRO.md)
+    ui gap   -> a Playwright spec in TypeScript (uploaded specs must be TypeScript, project rules)
     api gap  -> one Postman request, as a Collection v2.1 with a single item
 
 How a draft is made

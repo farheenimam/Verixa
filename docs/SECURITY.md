@@ -2,7 +2,7 @@
 
 ## Secrets
 - All keys in .env, never committed. .env.example lists names only.
-- Kiro is denied reading .env (see .kiro/settings.json).
+- Coding assistants must never read .env.
 - Rotate any key that ever appears in a commit, log, or chat.
 
 ## Redaction (evidence/redaction.py)

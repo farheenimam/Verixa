@@ -9,12 +9,12 @@
 ## Pull requests
 - Lead opens the PR, Support reviews. Both approve shared-schema changes.
 - PR must: link the task ID, pass lint and tests, update docs/STATUS.md if a feature state changed.
-- Use /review in Kiro before asking for human review.
+- Review your own diff before asking for human review.
 
 ## Order of work (dependency gate)
 - You may only start a task when everything in its Dep column is DONE and verified.
-- If you need the other person's unfinished work, do not work around it. Tell them, take a different unblocked task (/next-task), and come back.
-- The gate is enforced by a Kiro hook (`.kiro/hooks/`). Do not bypass or edit it. Changes to the gate need both of you and a DECISIONS.md entry.
+- If you need the other person's unfinished work, do not work around it. Tell them, take a different unblocked task, and come back.
+- The gate is checked by hand in review. Changes to it need both of you and a DECISIONS.md entry.
 
 ## Definition of Done
 A task is DONE only when:

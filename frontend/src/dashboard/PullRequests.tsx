@@ -17,7 +17,7 @@ export interface LiveRun { pr: number; messages: LiveEvent[]; done: boolean; fin
 
 const STATE: Record<RepoPull['state'], string> = { open: 'Open', closed: 'Closed', merged: 'Merged' };
 
-// Initials, not GitHub's avatar image: the page loads nothing from GitHub itself (frontend/KIRO.md, the CSP)
+// Initials, not GitHub's avatar image: the page loads nothing from GitHub itself (the CSP)
 function Avatar({ pull }: { pull: RepoPull }) {
   return <span className="rpr-avatar" style={{ background: `hsl(${hue(pull.author)} 55% 45%)` }} aria-hidden="true">{initials(pull.author)}</span>;
 }

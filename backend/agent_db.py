@@ -180,7 +180,7 @@ class Approval(AgentBase):
 
 class TestRun(AgentBase):
     """T-061: one Playwright or Newman run (backend/playwright_runner.py, backend/newman_runner.py). The evidence files
-    stay on disk in evidence_dir; only their paths are in the database (KIRO.md)."""
+    stay on disk in evidence_dir; only their paths are in the database (project rules)."""
     __tablename__ = "test_runs"
     __test__ = False  # not a test class, for pytest
     __table_args__ = (Index("ix_test_runs_pr", "project_id", "pr_number", "created_at"),)

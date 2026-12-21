@@ -3,8 +3,7 @@
 **VERSION 1.0 = FYP-1 COMPLETE.** Everything planned for FYP-1 is DONE and verified. FYP-2 work (T-100 onward) is locked until then.
 **VERSION 2.0 = FYP-2 COMPLETE.**
 
-Versions are computed from BACKLOG.md + VERIFICATION.md by `.kiro/hooks/version_status.py`. Do not claim a version by hand.
-Check any time: `python3 .kiro/hooks/version_status.py` or /version.
+Versions follow from BACKLOG.md + VERIFICATION.md. Do not claim a version by hand.
 
 ## Scheme
 | Version | Meaning | Tasks |

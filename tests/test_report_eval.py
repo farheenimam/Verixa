@@ -1,6 +1,6 @@
 """T-075: the Report Agent eval set. Labelled cases scored by the real code, with a recorded accuracy.
 
-Two parts, both what decides whether a claim can reach a ticket (KIRO.md "every claim in a ticket cites a log line"):
+Two parts, both what decides whether a claim can reach a ticket (project rules "every claim in a ticket cites a log line"):
   VALIDATE  a root cause answer as a model could write it, and whether the Report Agent's checks must accept or reject
             it (agents/report.py validate: schema, citations that exist, at least one log line per claim)
   TICKET    a real bug's evidence bundle and what its evidence-only ticket must say (agents/ticket.py draft): severity,

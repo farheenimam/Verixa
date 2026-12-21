@@ -1,7 +1,7 @@
 """Report Agent, part 2 (T-072): the Jira ticket draft for one real bug, built from its evidence bundle (T-064) and the
 Report Agent's root cause (T-071, agents/report.py).
 
-Rules the draft keeps (KIRO.md, SECURITY.md):
+Rules the draft keeps (project rules, SECURITY.md):
   - every claim cites the evidence line it rests on, and every citation exists in the bundle (checked here, again,
     whatever wrote the claim);
   - secrets and personal data are hidden in every field (redact), even though the bundle is already clean;

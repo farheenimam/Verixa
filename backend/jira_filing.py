@@ -8,7 +8,7 @@
     filer_for(db, user)          the account's Atlassian link when it has one, else the fallback when it is configured
 
 file_approved() is the only way in from the app. It files nothing unless the approval is gate 3 ("ticket") and
-approved (KIRO.md: nothing is filed without approval; the approval itself is T-074), hides secrets in the summary and
+approved (project rules: nothing is filed without approval; the approval itself is T-074), hides secrets in the summary and
 description first (SECURITY.md), and returns the Jira key, which the caller stores. The ticket's own schema and draft
 are T-072; this module takes the Jira fields only.
 

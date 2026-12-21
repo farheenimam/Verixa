@@ -8,7 +8,7 @@ To install Verixa for a team, see [DEPLOYMENT.md](DEPLOYMENT.md). This page is f
    (see staging/README.md). `start.bat` starts everything on Windows.
 4. Checks, as CI runs them: `ruff check .`, `mypy`, `python -m unittest discover -s tests -t .`, and in `frontend`
    `npm run typecheck && npm run build`. Browser tests: `cd tests/e2e && npx playwright test --project=<name>`.
-5. Before editing code: `python .kiro/hooks/dependency_gate.py --activate T-xxx`. A task's proof:
+5. A task's proof:
    `python scripts/verify/run.py T-xxx`.
 
 Accounts you need: GitHub (OAuth app and a test repository), Atlassian Cloud (a Jira project and an API token), and one of Groq,
