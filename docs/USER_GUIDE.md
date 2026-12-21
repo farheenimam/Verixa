@@ -7,7 +7,7 @@ Verixa does the routine work around a pull request. Three decisions always stay 
 |---|---|---|
 | 1 | Test Runs > Test runs | press **Run Now** |
 | 2 | Test Runs > Drafted tests | approve a drafted test |
-| 3 | Test Runs > Tickets | approve a ticket |
+| 3 | Test Runs > Tickets | approve a ticket, or allow automatic filing on the Jira Board |
 
 ## First day
 1. **Create an account** and confirm your email. Turn on two-step login on the Security page.
@@ -70,6 +70,42 @@ compiles can still check the wrong thing: read it, correct it if needed, then ap
 Each real bug gets a ticket draft: expected and actual, steps, severity, likely cause and the log lines that support it.
 You can correct the title and summary. **Approve and file in Jira** creates the ticket. If Jira is down, your approval is
 kept and **Try filing again** files it once.
+
+## Jira Board
+1. Choose **Kanban** or **Scrum**, and whether Verixa may file bugs and move finished tasks by itself. Press **Connect**.
+2. Every task of the Jira project appears in its real status. After each test run, a task says what its tests showed:
+
+| On the card | Means | In Jira |
+|---|---|---|
+| Tests passed | every related test ran and passed | moved to Done, with a comment, if you allowed it |
+| Tests failed | at least one related test failed | stays where it is, with a comment |
+| Not proven yet | a related test did not run, or no test mentions part of the title | stays where it is |
+
+A task and a test belong together when their names share words: "Discount Module" matches "discount code lowers the total". If the
+wrong tests are matched, open the card and type the words that describe the task. Real bugs are filed in the first status (in
+Scrum, in the active sprint) for the project manager to assign. Epics are never moved.
+
+## Roles and permissions
+The account that connected the project is its **admin**. On **Team**, the admin adds people by email or GitHub username, picks a role
+(developer, tester, project manager, viewer) and can switch each permission on or off under **Permissions**. Verixa sends no email:
+the person signs in, sees the invitation at the top of the page and presses **Join project**. Removing somebody ends their access at once.
+
+## The tutorial
+The character in the corner explains each page on the first visit. **Skip tutorial** ends it for every page; click the character to see it again.
+
+## Team
+Everybody on the connected GitHub repository and in the Jira project, as one list with their roles in both. It is read
+again while the page is open, and at once when GitHub reports a collaborator change (projects connected before this
+feature: press Connect again in Integrations once, so the webhook includes it). Refresh reads it now.
+
+- A person is shown once when their two accounts can be matched: the account that connected the project, or the same full
+  name on both sides, marked **Matched by name**. Otherwise they appear once per source.
+- A Jira group is shown as one entry, so somebody who is in the project only through a group is not listed in Jira by name.
+- Jira's roles need a Jira project administrator. Without that right, the people who can be assigned work are shown.
+- If GitHub or Jira cannot be read, the last list stays and the page says why.
+
+**Send ship check to Jira** puts pull request titles, authors, risk, test counts, and team names with roles into the Jira
+project, for the Verixa Ship Check app. Everybody who can open that Jira project can read them. Nothing is sent without the press.
 
 ## When something looks wrong
 | You see | Reason | Do this |

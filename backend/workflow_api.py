@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .agent_db import AgentStep, Approval, RiskAssessment, TestDraft, Ticket, TestRun, _iso
-from .api import current_user, project_of
+from .api import can, project_of
 from .db import User, get_db
 from . import test_service
 
@@ -149,7 +149,7 @@ def build(db: Session, project_id: int, repo: str, pr_number: int) -> dict:
 
 
 @router.get("")
-def workflow(pr_number: int = Query(ge=1, le=10_000_000), user: User = Depends(current_user), db: Session = Depends(get_db)):
+def workflow(pr_number: int = Query(ge=1, le=10_000_000), user: User = Depends(can("view_analysis")), db: Session = Depends(get_db)):
     project = project_of(db, user)
     if not project:
         raise HTTPException(409, "Connect a repository first")

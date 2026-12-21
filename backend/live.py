@@ -14,10 +14,10 @@ import time
 import urllib.parse as up
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
-from .db import Project, SessionLocal, User
+from .access import permissions_of, project_of
+from .db import SessionLocal, User
 from .settings import settings
 
 router = APIRouter()
@@ -183,8 +183,8 @@ def _watched_repo(session: dict) -> str | None:
         user = db.get(User, uid)
         if not user or session.get("ver", 0) != user.session_version:
             return None
-        project = db.scalar(select(Project).where(Project.user_id == user.id))
-        return project.repo if project else ""
+        project = project_of(db, user)
+        return project.repo if project and "view_analysis" in permissions_of(db, user) else ""
 
 
 def _same_site(ws: WebSocket) -> bool:
@@ -221,6 +221,9 @@ async def live(ws: WebSocket):
     try:
         while True:
             await ws.receive_text()  # the page pings to keep tunnels open; a close ends this loop
+            if await run_in_threadpool(_watched_repo, dict(ws.session)) != repo:  # removed from the project meanwhile
+                await ws.close()  # the page connects again and gets what it may see now
+                break
     except WebSocketDisconnect:
         pass
     except RuntimeError:  # the socket closed while the server was sending

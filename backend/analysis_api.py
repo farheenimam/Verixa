@@ -25,7 +25,8 @@ from starlette.concurrency import run_in_threadpool
 
 from .agent_db import STATES, AgentStep, PrFileSnapshot, RiskAssessment, _iso, _load, to_json
 from .analysis_service import AgentUnavailable, analyse_now
-from .api import MAX_INT, current_user, project_of
+from .access import owner_of
+from .api import MAX_INT, can, project_of
 from .auth import _check_origin
 from .db import User, get_db
 from .integrations import github_access_token
@@ -44,7 +45,7 @@ forced_lists = Throttle(limit=6, window=60)  # T-096: "Refresh from GitHub" cann
 
 @router.get("/pull-requests")
 def pull_requests(limit: int = Query(50, ge=1, le=200),
-                  user: User = Depends(current_user), db: Session = Depends(get_db)):
+                  user: User = Depends(can("view_analysis")), db: Session = Depends(get_db)):
     """Every pull request the agent has looked at for this account's project, newest first.
 
     No project connected is not an error: the screen shows its own "connect a repository first"
@@ -97,7 +98,7 @@ def _utc(at: datetime) -> datetime:
 
 
 @router.get("/overview")
-def overview(days: int = Query(30), user: User = Depends(current_user), db: Session = Depends(get_db)):
+def overview(days: int = Query(30), user: User = Depends(can("view_analysis")), db: Session = Depends(get_db)):
     """T-084: the Overview's analytics in one answer, from saved analyses only (no GitHub or model call).
 
     "Now" sections (developers, modules, files, score spread, leaderboard) use each pull request's latest analysis of
@@ -171,7 +172,7 @@ def overview(days: int = Query(30), user: User = Depends(current_user), db: Sess
 
 
 @router.get("/pull-requests/{assessment_id}")
-def one_assessment(assessment_id: int = Path(ge=1, le=MAX_INT), user: User = Depends(current_user),
+def one_assessment(assessment_id: int = Path(ge=1, le=MAX_INT), user: User = Depends(can("view_analysis")),
                    db: Session = Depends(get_db)):
     """One assessment in full. 404 for a row that belongs to somebody else, never 403, so the id
     space of another account cannot be probed."""
@@ -191,7 +192,7 @@ def _own_row(db: Session, user: User, assessment_id: int) -> RiskAssessment:
 
 
 @router.get("/pull-requests/{assessment_id}/files")
-async def changed_files(assessment_id: int = Path(ge=1, le=MAX_INT), user: User = Depends(current_user),
+async def changed_files(assessment_id: int = Path(ge=1, le=MAX_INT), user: User = Depends(can("view_analysis")),
                         db: Session = Depends(get_db)):
     """T-038: the pull request's changed files with a risk each and the imports between them, read from GitHub now."""
     row = _own_row(db, user, assessment_id)
@@ -201,10 +202,11 @@ async def changed_files(assessment_id: int = Path(ge=1, le=MAX_INT), user: User 
     cached = json.loads(saved.data) if saved else None
     if cached and cached.get("version") == SNAPSHOT_VERSION:  # older rules: read again and replace
         return {**cached, "cached": True}
-    if not user.github_token:
+    owner = owner_of(db, user)  # GitHub is read through the link of the project's admin
+    if not owner.github_token:
         raise HTTPException(409, "Link GitHub first, so Verixa can read the pull request")
     try:
-        token = await run_in_threadpool(github_access_token, db, user)
+        token = await run_in_threadpool(github_access_token, db, owner)
     except InvalidToken:
         raise HTTPException(409, "Your stored GitHub token could not be read. Link GitHub again")
     try:
@@ -230,7 +232,7 @@ async def changed_files(assessment_id: int = Path(ge=1, le=MAX_INT), user: User 
 
 
 @router.get("/pull-requests/{assessment_id}/log")
-def past_log(assessment_id: int = Path(ge=1, le=MAX_INT), user: User = Depends(current_user),
+def past_log(assessment_id: int = Path(ge=1, le=MAX_INT), user: User = Depends(can("view_analysis")),
              db: Session = Depends(get_db)):
     """Every saved run of this pull request, newest first: from agent_steps (T-094), or from the trace log for runs
     from before agent_steps existed."""
@@ -249,7 +251,7 @@ class AnalyseIn(BaseModel):
 
 
 @router.get("/repo-pulls")
-def repo_pull_list(branch: str | None = Query(None, max_length=255), user: User = Depends(current_user),
+def repo_pull_list(branch: str | None = Query(None, max_length=255), user: User = Depends(can("view_analysis")),
                    db: Session = Depends(get_db)):
     """T-096: every saved pull request of the connected repository with its author, newest activity first. Reads the
     database only; `stale` tells the screen to ask for a refresh (POST /repo-pulls/sync) in the background.
@@ -262,7 +264,7 @@ def repo_pull_list(branch: str | None = Query(None, max_length=255), user: User 
 
 @router.post("/repo-pulls/sync")
 async def repo_pull_sync(request: Request, force: bool = Query(False), branch: str | None = Query(None, max_length=255),
-                         user: User = Depends(current_user),
+                         user: User = Depends(can("view_analysis")),
                          db: Session = Depends(get_db)):
     """Reads GitHub's pull request list and saves it, unless the saved one is still fresh and no refresh was forced."""
     _check_origin(request)
@@ -275,10 +277,11 @@ async def repo_pull_sync(request: Request, force: bool = Query(False), branch: s
         if wait := forced_lists.retry_after(str(user.id)):
             raise HTTPException(429, f"Refreshed too often. Try again in {wait} seconds")
         forced_lists.fail(str(user.id))
-    if not user.github_token:
+    owner = owner_of(db, user)  # GitHub is read through the link of the project's admin
+    if not owner.github_token:
         raise HTTPException(409, "Link GitHub first, so Verixa can list the pull requests")
     try:
-        token = await run_in_threadpool(github_access_token, db, user)
+        token = await run_in_threadpool(github_access_token, db, owner)
     except InvalidToken:
         raise HTTPException(409, "Your stored GitHub token could not be read. Link GitHub again")
     try:
@@ -300,7 +303,7 @@ _analysing: set[tuple[int, int]] = set()
 
 
 @router.post("/analyse")
-async def analyse(body: AnalyseIn, request: Request, user: User = Depends(current_user),
+async def analyse(body: AnalyseIn, request: Request, user: User = Depends(can("run_analysis")),
                   db: Session = Depends(get_db)):
     """Scores a pull request now, instead of waiting for GitHub to deliver an event.
 
@@ -312,11 +315,12 @@ async def analyse(body: AnalyseIn, request: Request, user: User = Depends(curren
     project = project_of(db, user)
     if not project:
         raise HTTPException(409, "Connect a repository first")
-    if not user.github_token:
+    owner = owner_of(db, user)  # GitHub is read through the link of the project's admin
+    if not owner.github_token:
         raise HTTPException(409, "Link GitHub first, so Verixa can read the pull request")
 
     try:
-        token = await run_in_threadpool(github_access_token, db, user)
+        token = await run_in_threadpool(github_access_token, db, owner)
     except InvalidToken:
         raise HTTPException(409, "Your stored GitHub token could not be read. Link GitHub again")
 

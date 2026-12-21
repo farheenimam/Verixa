@@ -1,0 +1,37 @@
+/* T-101 Team page. Cards, tables and buttons are the shared ones; this is only what the list adds. */
+.team-actions{display:flex;flex-wrap:wrap;gap:10px;}
+.team-note{margin:0;padding:12px 16px;border-radius:12px;border:1px solid rgba(227,164,88,.4);background:rgba(201,122,31,.1);font-size:13.5px;}
+.team-scroll{overflow-x:auto;}
+.team-table{width:100%;min-width:640px;border-collapse:collapse;font-size:13.5px;text-align:left;}
+.team-table th,.team-table td{padding:12px 18px;border-top:1px solid var(--hair);vertical-align:middle;}
+.team-table thead th{font-size:12px;font-weight:600;color:hsl(var(--muted-foreground));}
+.team-table tbody th{font-weight:500;}
+.team-who{display:flex;align-items:center;gap:12px;}
+.team-face{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:12px;font-weight:600;background:hsl(var(--accent)/.16);color:hsl(var(--accent));}
+.team-face svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;}
+.team-name{overflow-wrap:anywhere;}
+.team-name small{margin-left:8px;padding:2px 8px;border-radius:8px;border:1px solid var(--hair);font-size:11px;font-weight:500;color:hsl(var(--muted-foreground));white-space:nowrap;}
+.team-role{display:inline-block;margin:2px 6px 2px 0;padding:3px 9px;border-radius:8px;border:1px solid var(--hair);background:var(--soft);font-size:12px;}
+.team-none{color:hsl(var(--muted-foreground));}
+:root[data-theme="light"] .team-face{color:hsl(249 60% 38%);}
+/* T-103 access: the bar with invitations and projects, and the list of members with their permissions */
+.wsbar{display:grid;gap:8px;max-width:1280px;margin:0 auto;padding:18px 28px 0;font-size:13.5px;}
+.wsbar-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px;border-radius:12px;border:1px solid var(--hair);background:var(--soft);}
+.wsbar-acts{display:flex;gap:8px;margin-left:auto;}
+.access-lead{margin:0;padding:0 18px 14px;font-size:13.5px;color:hsl(var(--muted-foreground));}
+.access-add{display:flex;flex-wrap:wrap;gap:10px;padding:0 18px 16px;}
+.access-add .prs-search{flex:1 1 220px;max-width:340px;height:36px;}
+.access .rg-select,.wsbar .rg-select{height:36px;margin:0;}
+.access-list{margin:0;padding:0;list-style:none;}
+.access-list li{border-top:1px solid var(--hair);padding:12px 18px;}
+.access-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
+.access-name{flex:1 1 180px;min-width:0;overflow-wrap:anywhere;font-size:14px;}
+.access-name small{margin-left:8px;padding:2px 8px;border-radius:8px;border:1px solid var(--hair);font-size:11px;color:hsl(var(--muted-foreground));}
+.access-name i{display:block;font-style:normal;font-size:12.5px;color:hsl(var(--muted-foreground));}
+.access-none{font-size:13.5px;color:hsl(var(--muted-foreground));}
+.access-perms{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;padding:14px 0 4px;}
+.access-perms fieldset{margin:0;padding:0;border:0;min-width:0;}
+.access-perms legend{padding:0 0 6px;font-size:12.5px;font-weight:600;}
+.access-perms label{display:flex;gap:8px;padding:4px 0;font-size:13px;line-height:1.4;}
+.access-perms input{flex:none;width:16px;height:16px;margin:1px 0 0;accent-color:hsl(var(--accent));}
+@media(max-width:760px){.wsbar{padding:14px 14px 0;}}

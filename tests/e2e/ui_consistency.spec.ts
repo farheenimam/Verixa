@@ -28,7 +28,7 @@ test('the dashboard speaks the landing page\'s words and wears its card surface,
 
   await page.getByRole('tab', { name: 'Overview', exact: true }).click();
   const overview = page.getByRole('tabpanel', { name: 'Overview' });
-  await expect(overview.locator('section.rtable thead th')).toHaveText(['Pull request', 'Risk', 'Score', 'Status', 'Analysed']);
+  await expect(overview.locator('section.rtable thead th')).toHaveText(['Pull request', 'Risk', 'Status', 'Analysed']);
 
   // one surface: the dashboard cards are filled exactly like the landing page's cards, and all share one shadow
   await expect.poll(() => style(page, '[aria-label="Overview"] .rchart', 'background-image')).toBe(landingFill);

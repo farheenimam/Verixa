@@ -4,6 +4,7 @@
  * /api/drafts.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { useCan } from './access';
 import { ApiError, api, type GapReport, type TestDraftItem } from './api';
 import { ago } from './riskParts';
 import { useToast } from './Toast';
@@ -22,6 +23,7 @@ function errorText(e: unknown, fallback: string): string {
 
 function Draft({ d, onDecided }: { d: TestDraftItem; onDecided: (d: TestDraftItem) => void }) {
   const toast = useToast();
+  const can = useCan();
   const [text, setText] = useState(d.content);
   const [why, setWhy] = useState('');
   const [rejecting, setRejecting] = useState(false);
@@ -61,7 +63,7 @@ function Draft({ d, onDecided }: { d: TestDraftItem; onDecided: (d: TestDraftIte
       </label>
       {pending ? (
         <div className="rmeta draft-acts">
-          <button className="btn sm" onClick={approve} disabled={busy}>{busy ? 'Saving…' : edited ? 'Approve my edit' : 'Approve and add to library'}</button>
+          <button className="btn sm" onClick={approve} disabled={busy || !can('manage_tests')}>{busy ? 'Saving…' : edited ? 'Approve my edit' : 'Approve and add to library'}</button>
           {edited && <button className="btn ghost sm" onClick={() => setText(d.content)} disabled={busy}>Undo my edit</button>}
           {rejecting ? (
             <span className="draft-reject">
@@ -70,7 +72,7 @@ function Draft({ d, onDecided }: { d: TestDraftItem; onDecided: (d: TestDraftIte
               <button className="btn ghost sm danger" onClick={reject} disabled={busy}>Reject</button>
               <button className="btn ghost sm" onClick={() => setRejecting(false)} disabled={busy}>Cancel</button>
             </span>
-          ) : <button className="btn ghost sm danger" onClick={() => setRejecting(true)} disabled={busy}>Reject…</button>}
+          ) : <button className="btn ghost sm danger" onClick={() => setRejecting(true)} disabled={busy || !can('manage_tests')}>Reject…</button>}
         </div>
       ) : (
         <p className="muted">{STATE[d.state]}{d.decided_at ? ` ${ago(d.decided_at)}` : ''}{d.note ? `: ${d.note}` : ''}</p>
@@ -81,6 +83,7 @@ function Draft({ d, onDecided }: { d: TestDraftItem; onDecided: (d: TestDraftIte
 
 export default function DraftsPanel({ prs, hidden }: { prs: number[]; hidden: boolean }) {
   const toast = useToast();
+  const can = useCan();
   const [pr, setPr] = useState<number | null>(prs[0] ?? null);
   const [typed, setTyped] = useState('');
   const [gaps, setGaps] = useState<GapReport | null>(null);
@@ -130,7 +133,7 @@ export default function DraftsPanel({ prs, hidden }: { prs: number[]; hidden: bo
             <input value={typed} onChange={e => setTyped(e.target.value.replace(/\D/g, '').slice(0, 7))} placeholder="PR #"
                    aria-label="Pull request number" inputMode="numeric" onKeyDown={e => { if (e.key === 'Enter') choose(); }} />
           </span>
-          <button className="btn sm" onClick={draftNow} disabled={busy || pr === null}>{busy ? 'Drafting…' : 'Draft tests for gaps'}</button>
+          <button className="btn sm" onClick={draftNow} disabled={busy || pr === null || !can('manage_tests')}>{busy ? 'Drafting…' : 'Draft tests for gaps'}</button>
         </div>
       </div>
 

@@ -3,6 +3,7 @@
  * from /api/runs, its saved results and their evidence files.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCan } from './access';
 import { ApiError, api, evidenceUrl, traceViewerUrl, type TestResultItem, type TestRunSummary } from './api';
 import { icons } from './icons';
 import { keep, peek } from './cache';
@@ -126,6 +127,7 @@ function Steps({ run }: { run: TestRunSummary }) {
 
 export default function TestsView({ hidden, link, onGoConnect }: { hidden: boolean; link: Link | null; onGoConnect: () => void }) {
   const toast = useToast();
+  const can = useCan();
   const [runs, setRuns] = useState<TestRunSummary[] | null>(() => peek<TestRunSummary[]>('runs') ?? null);
   const [tab, setTab] = useState<TestTab>(() => peek<TestTab>('testTab') ?? 'runs');
   const go = (next: TestTab) => setTab(keep('testTab', next));
@@ -216,7 +218,7 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
 
   return (
     <section hidden={hidden} className="workspace risk test-runs">
-      <ViewTabs tabs={TABS} label="Test Runs views" tab={tab} go={go} hidden={hidden} />
+      <ViewTabs tabs={can('view_bugs') ? TABS : TABS.filter(([t]) => t !== 'tickets')} label="Test Runs views" tab={tab} go={go} hidden={hidden} />
 
       <header className="rpage-head">
         <div>
@@ -247,9 +249,9 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
           <h2 className="rcard-title">Run Now</h2>
           <div className="risk-ask">
             <input value={prNumber} onChange={e => setPrNumber(e.target.value.replace(/\D/g, '').slice(0, 7))}
-                   onKeyDown={e => { if (e.key === 'Enter' && !busy) runNow(); }}
+                   onKeyDown={e => { if (e.key === 'Enter' && !busy && can('run_tests')) runNow(); }}
                    placeholder="PR #" aria-label="Pull request number to test" inputMode="numeric" disabled={busy} />
-            <button className="btn" onClick={runNow} disabled={busy || !prNumber.trim()}>{busy ? 'Starting…' : 'Run Now'}</button>
+            <button className="btn" onClick={runNow} disabled={busy || !prNumber.trim() || !can('run_tests')}>{busy ? 'Starting…' : 'Run Now'}</button>
             <span className="hint">Runs the UI and API tests on staging for an analysed pull request. Nothing runs without this press.</span>
           </div>
         </section>
@@ -357,7 +359,7 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
       </div>
 
       <div className="rcard rpanel" role="tabpanel" aria-label="Tickets" hidden={tab !== 'tickets'}>
-        {tab === 'tickets' && <TicketsPanel hidden={hidden} />}
+        {tab === 'tickets' && can('view_bugs') && <TicketsPanel hidden={hidden} />}
       </div>
 
       <div className="rcard rpanel" role="tabpanel" aria-label="Run steps" hidden={tab !== 'steps'}>

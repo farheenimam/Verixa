@@ -3,6 +3,7 @@
  * keeps its approval and can be tried again. Every value comes from /api/tickets.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { useCan } from './access';
 import { ApiError, api, evidenceUrl, type TicketItem } from './api';
 import { ago } from './riskParts';
 import { useToast } from './Toast';
@@ -18,6 +19,7 @@ const BASIS = {
 
 function Ticket({ t, onChange }: { t: TicketItem; onChange: (t: TicketItem) => void }) {
   const toast = useToast();
+  const can = useCan();
   const d = t.draft;
   const [title, setTitle] = useState(d.title);
   const [summary, setSummary] = useState(d.summary);
@@ -33,9 +35,11 @@ function Ticket({ t, onChange }: { t: TicketItem; onChange: (t: TicketItem) => v
     catch (e) { toast((e instanceof ApiError ? e.message : 'Something went wrong').slice(0, 240)); }
     finally { setBusy(false); }
   }
-  const approve = () => act(() => api.approveTicket(t.id, {
+  const edits = {
     ...(title.trim() !== d.title ? { title: title.trim() } : {}), ...(summary.trim() !== d.summary ? { summary: summary.trim() } : {}),
-  }), r => r.state === 'filed' ? `Filed as ${r.jira_key}` : 'Approved, but Jira did not take it: see the ticket');
+  };
+  const edited = Object.keys(edits).length > 0;
+  const approve = () => act(() => api.approveTicket(t.id, edits), r => r.state === 'filed' ? `Filed as ${r.jira_key}` : 'Approved, but Jira did not take it: see the ticket');
   const reject = () => {
     if (!why.trim()) { toast('Say why it should not be filed'); return; }
     act(() => api.rejectTicket(t.id, why.trim()), () => 'Rejected: nothing was filed');
@@ -48,9 +52,9 @@ function Ticket({ t, onChange }: { t: TicketItem; onChange: (t: TicketItem) => v
       {draft ? (
         <div className="ticket-edit">
           <label><span className="muted">Title</span>
-            <input value={title} maxLength={120} onChange={e => setTitle(e.target.value)} disabled={busy} /></label>
+            <input value={title} maxLength={120} onChange={e => setTitle(e.target.value)} disabled={busy || !can('edit_bugs')} /></label>
           <label><span className="muted">Summary</span>
-            <textarea value={summary} maxLength={300} rows={2} onChange={e => setSummary(e.target.value)} disabled={busy} /></label>
+            <textarea value={summary} maxLength={300} rows={2} onChange={e => setSummary(e.target.value)} disabled={busy || !can('edit_bugs')} /></label>
         </div>
       ) : <p><b>{d.title}</b><br /><span className="muted">{d.summary}</span></p>}
 
@@ -85,6 +89,9 @@ function Ticket({ t, onChange }: { t: TicketItem; onChange: (t: TicketItem) => v
       {t.note && <p className={'rstate-note ' + (t.state === 'rejected' ? 'warn' : 'error')}>{t.note}</p>}
       {draft ? (
         <div className="rmeta draft-acts">
+          {edited && <button className="btn ghost sm" onClick={() => act(() => api.editTicket(t.id, edits), () => 'Changes saved')}
+                             disabled={busy || !title.trim() || !summary.trim()}>Save changes</button>}
+          {!can('manage_bugs') ? <span className="muted">Somebody who may manage bug reports decides whether it is filed in Jira.</span> : <>
           <button className="btn sm" onClick={approve} disabled={busy || !title.trim() || !summary.trim()}>{busy ? 'Filing…' : 'Approve and file in Jira'}</button>
           {rejecting ? (
             <span className="draft-reject">
@@ -94,8 +101,9 @@ function Ticket({ t, onChange }: { t: TicketItem; onChange: (t: TicketItem) => v
               <button className="btn ghost sm" onClick={() => setRejecting(false)} disabled={busy}>Cancel</button>
             </span>
           ) : <button className="btn ghost sm danger" onClick={() => setRejecting(true)} disabled={busy}>Reject…</button>}
+          </>}
         </div>
-      ) : t.state === 'approved' ? (
+      ) : t.state === 'approved' && can('manage_bugs') ? (
         <div className="rmeta draft-acts">
           <button className="btn sm" onClick={() => act(() => api.fileTicket(t.id), r => r.state === 'filed' ? `Filed as ${r.jira_key}` : 'Jira still did not take it')}
                   disabled={busy}>{busy ? 'Filing…' : 'Try filing again'}</button>
@@ -121,7 +129,7 @@ export default function TicketsPanel({ hidden }: { hidden: boolean }) {
   return (
     <>
       <div className="prs-head">
-        <h2 className="rcard-title">Tickets <span className="muted">· gate 3: nothing is filed in Jira without you</span></h2>
+        <h2 className="rcard-title">Tickets <span className="muted">· gate 3: nothing is filed in Jira without your approval</span></h2>
         <div className="prs-tools"><button className="btn ghost sm" onClick={load}>Refresh</button></div>
       </div>
       {!items ? <div className="empty"><b>Loading</b>Reading the ticket drafts.</div>

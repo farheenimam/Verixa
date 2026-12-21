@@ -21,10 +21,34 @@ export interface Session {
   github: { login: string; name: string } | null;
   atlassian: { site: string } | null;
   guides_seen: string[];          // pages whose guide this account has already seen
-  project: { repo: string; jira_key: string; jira_name: string; webhook_verified: boolean } | null;
+  project: { repo: string; jira_key: string; jira_name: string; webhook_verified: boolean; admin: string | null } | null;  // admin: whose project it is, when it is not this account's own
+  permissions: Permission[];
   specs: SavedFile[];
   collection: SavedFile | null;
 }
+
+// T-103 what a member may do in the open project; backend/access.py checks every one of them again
+export type Permission = 'view_analysis' | 'run_analysis' | 'view_tests' | 'run_tests' | 'manage_tests' | 'view_bugs' | 'create_bugs'
+  | 'edit_bugs' | 'manage_bugs' | 'view_jira' | 'manage_jira';
+export type Role = 'developer' | 'tester' | 'project_manager' | 'viewer';
+export interface Member {
+  id: number; name: string; who: string | null; role: Role; permissions: Permission[]; joined: boolean; is_you: boolean; added_at: string | null;
+}
+export interface Access {
+  can_manage: boolean; admin: string; permissions: Record<Permission, string>; needs: Partial<Record<Permission, Permission>>;
+  roles: Record<Role, Permission[]>; members: Member[];
+}
+export interface Workspace { member_id: number | null; repo: string | null; admin: string | null; role: Role | 'admin'; joined: boolean; open: boolean }
+
+// T-104 the Jira board
+export interface JiraTask {
+  id: number; key: string; url: string; summary: string; kind: string; is_epic: boolean; module: string | null; status_id: string;
+  assignee: string | null; sprint: string | null; link: string | null; words: string[]; bug_of: string | null;
+  verdict: 'passed' | 'failed' | 'partial' | 'none' | null; note: string | null; checked_at: string | null; moved_at: string | null;
+}
+export interface JiraSettings { methodology: 'kanban' | 'scrum'; auto_file: boolean; auto_done: boolean; initial_status?: string; done_status?: string }
+export type JiraBoard = { jira_key: string; jira_name: string; tasks: JiraTask[] } & ({ configured: false } | (Required<JiraSettings> & {
+  configured: true; statuses: { id: string; name: string; category: 'new' | 'indeterminate' | 'done' }[]; synced_at: string | null; error: string | null }));
 
 export interface Targets {
   repos: string[];
@@ -36,6 +60,18 @@ export interface ConnectResult {
   delivered: boolean;      // GitHub's test delivery arrived
   steps: string[];
   warning: string | null;
+}
+
+// T-101 /api/team: everybody on the GitHub repository and the Jira project, one entry per person
+export interface TeamMember {
+  name: string; is_group: boolean; is_you: boolean; open_prs: number;
+  matched_by: 'account' | 'name' | null;   // how the GitHub and the Jira person were joined
+  github: { login: string; role: string } | null;
+  jira: { role: string } | null;
+}
+export interface Team {
+  repo: string; jira_key: string; jira_name: string; members: TeamMember[];
+  sources: Record<'github' | 'jira', { synced_at: string | null; error: string | null }>;
 }
 
 // ---- Risk Analysis (Deliverable 2) ----
@@ -237,6 +273,22 @@ export const api = {
   // Saves, updates and deletes together. The server applies all of it or none of it.
   applyLibrary: (body: ReturnType<typeof applyRequest>) => request<unknown>('/api/library/apply', body),
 
+  team: () => request<Team>('/api/team'),
+  refreshTeam: () => request<Team>('/api/team/refresh', {}),
+  members: () => request<Access>('/api/members'),
+  addMember: (who: string, role: Role) => request<Member>('/api/members', { who, role }),
+  changeMember: (id: number, role: Role, permissions?: Permission[]) => request<Member>(`/api/members/${id}`, { role, permissions }),
+  removeMember: (id: number) => request<null>(`/api/members/${id}/remove`, {}),
+  workspaces: () => request<{ items: Workspace[] }>('/api/members/workspaces'),
+  joinWorkspace: (id: number) => request<null>(`/api/members/${id}/join`, {}),
+  leaveWorkspace: (id: number) => request<null>(`/api/members/${id}/leave`, {}),
+  openWorkspace: (member_id: number | null) => request<null>('/api/members/open', { member_id }),
+  jiraBoard: () => request<JiraBoard>('/api/jira'),
+  syncJira: () => request<JiraBoard>('/api/jira/sync', {}),
+  setUpJira: (settings: JiraSettings) => request<JiraBoard>('/api/jira/settings', settings),
+  linkTask: (id: number, words: string) => request<JiraBoard>(`/api/jira/tasks/${id}/link`, { words }),
+  sendShipCheck: () => request<{ prs: number; members: number }>('/api/team/ship-check', {}),
+
   // Risk Analysis. The feed is polled while anything is still being scored.
   riskFeed: () => request<RiskFeed>('/api/analysis/pull-requests?limit=200'),  // the charts read up to 200 rows
   overview: (days: number) => request<Overview>(`/api/analysis/overview?days=${days}`),
@@ -267,6 +319,7 @@ export const api = {
   tickets: () => request<{ items: TicketItem[] }>('/api/tickets'),
   workflow: (prNumber: number) => request<Workflow>(`/api/workflow?pr_number=${prNumber}`),
   approveTicket: (id: number, edits: { title?: string; summary?: string }) => request<TicketItem>(`/api/tickets/${id}/approve`, edits),
+  editTicket: (id: number, edits: { title?: string; summary?: string }) => request<TicketItem>(`/api/tickets/${id}/edit`, edits),
   fileTicket: (id: number) => request<TicketItem>(`/api/tickets/${id}/file`, {}),
   rejectTicket: (id: number, note: string) => request<TicketItem>(`/api/tickets/${id}/reject`, { note }),
   evidenceText: async (runId: string, path: string) => {

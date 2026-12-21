@@ -35,7 +35,7 @@ test('gate 3: real bugs get cited ticket drafts, and only an approved one is fil
   }).toPass({ timeout: 330_000, intervals: [3_000] });
   const run = (await (await page.request.get('/api/runs?pr_number=1')).json()).items[0];
   expect(run.counts.real_bug, JSON.stringify(run.steps)).toBeGreaterThanOrEqual(2);
-  expect(run.steps.map((s: { text: string }) => s.text).join(' | ')).toContain('wait for your approval before anything is filed in Jira');
+  expect(run.steps.map((s: { text: string }) => s.text).join(' | ')).toContain('Nothing is filed in Jira without your approval (gate 3)');
   expect(await filed()).toEqual([]);  // nothing reached Jira on its own
 
   await page.goto('/verixa_prototype.html');

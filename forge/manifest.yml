@@ -1,0 +1,64 @@
+modules:
+  jira:issuePanel:
+    - key: verixa-issue-check
+      title: Verixa Ship Check
+      icon: resource:icons;verixa.svg
+      resource: main
+      render: native
+      resolver:
+        function: resolver
+  jira:projectPage:
+    - key: verixa-project-check
+      title: Verixa Ship Check
+      icon: resource:icons;verixa.svg
+      resource: main
+      render: native
+      resolver:
+        function: resolver
+  rovo:agent:
+    - key: verixa-ship-agent
+      name: Verixa Ship Check
+      description: Says whether a Jira work item is ready to ship, what stands in the way, and what to do next.
+      prompt: resource:prompts;ship-check.md
+      conversationStarters:
+        - Is this work item ready to ship?
+        - What is blocking this work item?
+        - Which goal does this work support?
+      actions:
+        - verixa-check-issue
+  action:
+    - key: verixa-check-issue
+      name: Check a work item
+      function: check-issue
+      actionVerb: GET
+      description: Reads a Jira work item with its blockers, pull requests, goals, Verixa risk and test results, and returns a ship decision with reasons.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: The Jira key, such as SHOP-12. Leave empty for the work item that is open.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: check-issue
+      handler: index.checkIssue
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+  - key: icons
+    path: static
+  - key: prompts
+    path: prompts
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:graph:issue:jira
+    - read:graph:pull-request:external
+    - read:graph:goal:atlassian
+app:
+  runtime:
+    name: nodejs22.x
+  # `forge register` replaces this with your own app id
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000

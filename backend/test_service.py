@@ -17,14 +17,14 @@ from sqlalchemy import select
 
 from agents.trace import mask, trace
 
-from . import coverage_gaps, draft_service, evidence_bundle, run_store, ticket_service
+from . import coverage_gaps, draft_service, evidence_bundle, jira_board, run_store, ticket_service
 from .agent_db import Approval, RiskAssessment, TestRun, _iso
 from .db import Collection, SessionLocal, SpecFile
 from .deployment_check import run_against_staging, run_api_against_staging, staging_down
 from .failure_classifier import classify_run
 from .playwright_runner import PlaywrightRun
 from .settings import settings
-from .test_selection import risk_of, select as select_tests
+from .test_selection import collection_words, risk_of, select as select_tests, spec_words
 from .timeout_retry import retry_timeouts
 
 log = logging.getLogger(__name__)
@@ -102,6 +102,9 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
         # T-047: what the change touches that no test covers, worked out on the whole library before selection trims it
         gap_report = coverage_gaps.detect(risk, specs, collection)
         trace("tests.gaps", pr_id, approval_id=approval_id, gaps=[g.area for g in gap_report.gaps], more=gap_report.more)
+        # T-104: what the tests left out are about, so a Jira task they belong to is not called done without them
+        left_out = [spec_words(c.name, specs[c.name]) if c.kind == "spec" else collection_words(collection[1] if collection else "")
+                    for c in selection.choices if not c.run]
         specs = selection.specs(specs)
         if collection and not selection.runs_collection():
             collection = None
@@ -156,8 +159,14 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
                     written += len(await ticket_service.draft_run(run.run_id))
                 except Exception as exc:  # tickets never cost the run its results
                     log.warning("tickets for %s failed: %s", run.run_id, type(exc).__name__)
-            step(approval_id, f"{written} ticket draft{'' if written == 1 else 's'} wait{'s' if written == 1 else ''} for "
-                              "your approval before anything is filed in Jira (gate 3)", "ok" if written == bugs else "warn")
+            step(approval_id, f"{written} ticket draft{'' if written == 1 else 's'} written. Nothing is filed in Jira without your "
+                              "approval (gate 3), or the automatic filing allowed on the Jira board", "ok" if written == bugs else "warn")
+        try:
+            for text, level in await asyncio.to_thread(jira_board.after_run, project_id, approval_id, left_out):
+                step(approval_id, text, level)
+        except Exception as exc:  # Jira never costs the run its results
+            log.exception("updating Jira after %s failed", pr_id)
+            step(approval_id, f"Updating Jira stopped: {mask(type(exc).__name__)}", "warn")
         step(approval_id, f"Results saved; {bugs} real bug{'' if bugs == 1 else 's'} sent to the Report Agent",
              "warn" if bugs else "ok")
         refused = [r.reason or r.status.value for r in runs if r.status.value != "completed"]

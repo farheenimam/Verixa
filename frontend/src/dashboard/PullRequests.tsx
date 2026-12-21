@@ -5,6 +5,7 @@
  * the section shows that run: every line under it is a real step from the live socket, nothing is scripted here.
  */
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useCan } from './access';
 import { ApiError, api, type Assessment, type LiveEvent, type RepoPull, type RepoPulls, type Stage, type TestRunSummary } from './api';
 import { keep, peek } from './cache';
 import { Detail, RiskBadge, ago, hue, initials, type Tab } from './riskParts';
@@ -166,6 +167,7 @@ function LivePanel({ runs, onClose }: { runs: LiveRun[]; onClose: (pr: number) =
 
 // T-046 gate 1: tests run on staging only after this click. Shows the newest run of the pull request and polls while it runs.
 function RunNow({ pr }: { pr: number }) {
+  const can = useCan();
   const [last, setLast] = useState<TestRunSummary | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -191,7 +193,7 @@ function RunNow({ pr }: { pr: number }) {
   const c = last?.counts;
   return (
     <tr className="runnow-row"><td className="rdetail" colSpan={5}><div className="rdetail-in runnow">
-      <button className="btn sm" onClick={start} disabled={running} aria-label={`Run Now: run the tests for pull request ${pr} on staging`}>
+      <button className="btn sm" onClick={start} disabled={running || !can('run_tests')} aria-label={`Run Now: run the tests for pull request ${pr} on staging`}>
         {running ? 'Running…' : 'Run Now'}
       </button>
       <span className="runnow-status" role="status" aria-live="polite">
@@ -235,10 +237,10 @@ function ReAnalyze({ pr, working, onDone, quiet }: { pr: number; working: boolea
     catch { setError('Analysed, but the list could not be refreshed. Reload the page to see the result'); }
     finally { setBusy(false); quiet?.current.set(pr, Date.now() + 10_000); }  // a socket message can trail the answer
   }
-  const off = busy || working;
+  const off = busy || working, can = useCan();
   return (
     <tr className="reanalyze-row"><td className="rdetail" colSpan={5}><div className="rdetail-in reanalyze">
-      <button className="btn sm ghost" onClick={start} disabled={off} aria-label={`Re-Analyze pull request ${pr}`}>
+      <button className="btn sm ghost" onClick={start} disabled={off || !can('run_analysis')} aria-label={`Re-Analyze pull request ${pr}`}>
         {off ? 'Analysing…' : 'Re-Analyze'}
       </button>
       <span className="reanalyze-status" role="status" aria-live="polite">
@@ -272,6 +274,7 @@ export default function PullRequests({ active, items, live, onCloseRun, onGo, on
   const branchNow = useRef('');  // the selection an answer must match, so a slow answer for another branch is not shown
   const [branches, setBranches] = useState<RepoPulls['branches']>(() => data?.branches ?? []);
   const toast = useToast();
+  const can = useCan();
   const [analysing, setAnalysing] = useState<number | null>(null);  // T-089: a missed commit analysed from its notice
   // T-089: score one pull request now (the missed-commit notice); the live card shows the run as it goes. Inside a pull
   // request the same is Re-Analyze (T-085, D-025)
@@ -379,7 +382,7 @@ export default function PullRequests({ active, items, live, onCloseRun, onGo, on
               <span>{missed.slice(0, 3).map(p => `#${p.number}`).join(', ')}{missed.length > 3 ? ' and more' : ''}: pushed on GitHub, never
                 analysed here. The webhook may be sending to an old address. Reconnect the repository in Integrations, or analyse it now.</span>
             </div>
-            <button className="btn sm" disabled={analysing !== null} onClick={() => analyseNow(missed[0].number)}>
+            <button className="btn sm" disabled={analysing !== null || !can('run_analysis')} onClick={() => analyseNow(missed[0].number)}>
               {analysing === missed[0].number ? 'Analysing…' : `Analyse #${missed[0].number}`}
             </button>
           </div>

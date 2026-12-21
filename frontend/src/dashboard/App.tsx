@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, signOut, whenSessionLost, type Account, type Session } from './api';
+import { AccessContext, VIEW_NEEDS } from './access';
+import { api, signOut, whenSessionLost, type Account, type Permission, type Session } from './api';
 import ConnectView from './ConnectView';
 import Guide from './Guide';
 import LibraryView from './LibraryView';
@@ -7,9 +8,13 @@ import Rail, { type View } from './Rail';
 import RiskView from './RiskView';
 import TestsView from './TestsView';
 import AgentsView from './AgentsView';
+import JiraView from './JiraView';
+import TeamView from './TeamView';
+import WorkspaceBar from './WorkspaceBar';
 import ProfileView from './ProfileView';
 import SecurityView from './SecurityView';
 import type { HookState, Link } from './connection';
+import { icons } from './icons';
 import { useLibrary } from './useLibrary';
 import { useToast } from './Toast';
 import { loader } from '../shared/loader';
@@ -24,7 +29,8 @@ function leave(url: string) {
 const goLogin = (flag: string) => leave(`/login?${flag}&next=${encodeURIComponent(location.pathname)}${location.hash}`);
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-const VIEWS: View[] = ['connect', 'library', 'security', 'risk', 'tests', 'agents', 'profile'];
+const VIEWS: View[] = ['connect', 'library', 'security', 'risk', 'tests', 'agents', 'jira', 'team', 'profile'];
+const PROJECT_VIEWS: View[] = ['library', 'risk', 'tests', 'agents', 'jira', 'team'];
 const viewFromHash = (): View => {
   const wanted = location.hash.slice(1) as View;
   return VIEWS.includes(wanted) ? wanted : 'connect';
@@ -39,6 +45,8 @@ export default function App() {
   const [atlassian, setAtlassian] = useState<Session['atlassian']>(null);
   const [link, setLink] = useState<Link | null>(null);
   const [hook, setHook] = useState<HookState>('off');
+  const [permissions, setPermissions] = useState<Permission[]>([]);
+  const [admin, setAdmin] = useState<string | null>(null);  // whose project is open, when it is not this account's own
   const [guidesSeen, setGuidesSeen] = useState<string[] | null>(null);  // null until the session is loaded
 
   // The view is kept in the address (#connect or #library), so a refresh or a shared link reopens it
@@ -80,6 +88,8 @@ export default function App() {
     setAccount(s.account);
     setGithub(s.github);
     setAtlassian(s.atlassian);
+    setPermissions(s.permissions);
+    setAdmin(s.project?.admin ?? null);
     await loader.hide();
     setGuidesSeen(s.guides_seen);
     if (error) toast(urlError(error));
@@ -88,16 +98,17 @@ export default function App() {
     const wanted = location.hash.slice(1);
     const open = (next: View) => show(location.hash === '#security' ? 'security' : location.hash === '#profile' ? 'profile' : next);
     const p = s.project;
-    if (!s.github || !s.atlassian) {
+    if (!p?.admin && (!s.github || !s.atlassian)) {  // a member works through the admin's links
       // Asking for the Test Library or Risk Analysis before linking shows their "connect first" screen
-      open(wanted === 'library' || wanted === 'risk' || wanted === 'tests' || wanted === 'agents' ? wanted : 'connect');
+      open(PROJECT_VIEWS.includes(wanted as View) ? wanted as View : 'connect');
       return;
     }
     if (!p) return open('connect');
     setLink({ repo: p.repo, jiraKey: p.jira_key, project: `${p.jira_name} (${p.jira_key})` });
     setHook(p.webhook_verified ? 'ok' : 'wait');
     library.load(s);
-    open(wanted === 'connect' ? 'connect' : wanted === 'risk' || wanted === 'tests' || wanted === 'agents' ? wanted : 'library');
+    open(wanted === 'connect' || PROJECT_VIEWS.includes(wanted as View) ? wanted as View
+      : s.permissions.includes('view_tests') ? 'library' : 'team');
   }
 
   // ---- the session ending while the page is open ----
@@ -159,26 +170,40 @@ export default function App() {
     leave('/login?signed_out');
   }
 
+  const allowed = (v: View) => !account || !VIEW_NEEDS[v] || permissions.includes(VIEW_NEEDS[v]!);
+
   return (
+    <AccessContext.Provider value={permissions}>
     <div className="app">
       <Rail view={view} onView={show} account={account} unsavedChanges={library.changes} onSignedOut={onSignedOut} />
       <main>
-        <ConnectView hidden={view !== 'connect'} account={account} github={github} atlassian={atlassian} link={link} hook={hook}
+        {account && <WorkspaceBar />}
+        {!allowed(view) && (
+          <section className="lock-wrap"><article className="lock">
+            <span className="lock-ico">{icons.lock}</span>
+            <h2>You do not have access to this page</h2>
+            <p>{admin}, the admin of this project, decides what each member can see. Ask them if you need it.</p>
+          </article></section>
+        )}
+        <ConnectView hidden={view !== 'connect'} admin={admin} account={account} github={github} atlassian={atlassian} link={link} hook={hook}
                      onConnected={(newLink, newHook) => { setLink(newLink); setHook(newHook); }}
                      onChangeRepo={() => { setLink(null); setHook('off'); }}
                      onOpenLibrary={() => show('library')} />
-        <LibraryView hidden={view !== 'library'} link={link} hook={hook} library={library} onGoConnect={() => show('connect')} />
-        <RiskView hidden={view !== 'risk'} link={link} hook={hook} onGoConnect={() => show('connect')} />
+        <LibraryView hidden={view !== 'library' || !allowed(view)} link={link} hook={hook} library={library} onGoConnect={() => show('connect')} />
+        {allowed('risk') && <RiskView hidden={view !== 'risk'} link={link} hook={hook} onGoConnect={() => show('connect')} />}
         {/* mounted only while open: it reloads on every show anyway, and one .rnav tab bar in the page at a time */}
-        {view === 'tests' && <TestsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
-        {view === 'agents' && <AgentsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
+        {view === 'tests' && allowed(view) && <TestsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
+        {view === 'agents' && allowed(view) && <AgentsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
+        {view === 'jira' && allowed(view) && <JiraView link={link} onGoConnect={() => show('connect')} />}
+        {view === 'team' && <TeamView link={link} onGoConnect={() => show('connect')} />}
         <ProfileView hidden={view !== 'profile'} account={account} onAccount={setAccount}
                      onDeleted={() => { loader.show('Signing you out'); leave('/login?deleted'); }}
                      onSignInAgain={() => signOut().then(() => goLogin('reauth'))} />
         <SecurityView hidden={view !== 'security'} onAccount={setAccount} onSignInAgain={() => signOut().then(() => goLogin('reauth'))} />
       </main>
       <Guide view={view} linked={!!link} seen={guidesSeen} onView={show}
-             onSeen={v => setGuidesSeen(pages => [...(pages ?? []), v])} />
+             onSeen={v => setGuidesSeen(pages => [...(pages ?? []), ...v])} />
     </div>
+    </AccessContext.Provider>
   );
 }

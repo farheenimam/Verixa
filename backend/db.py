@@ -99,6 +99,88 @@ class Project(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class TeamMember(Base):
+    """T-101: one person (or Jira group) of a project's team, as one source lists them. backend/team.py joins the two."""
+    __tablename__ = "team_members"
+    __table_args__ = (UniqueConstraint("project_id", "source", "external_id", name="uq_team_member"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    source: Mapped[str] = mapped_column(String(10))            # github or jira
+    external_id: Mapped[str] = mapped_column(String(200))      # GitHub login, Atlassian account id, or group:<id>
+    name: Mapped[str | None] = mapped_column(String(200))
+    role: Mapped[str] = mapped_column(String(300))
+    is_group: Mapped[bool] = mapped_column(default=False)
+    is_owner: Mapped[bool] = mapped_column(default=False)      # the account that connected the project
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class TeamSource(Base):
+    """T-101: when each source of a project's team was last read, and why the last try failed, if it did."""
+    __tablename__ = "team_sources"
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
+    source: Mapped[str] = mapped_column(String(10), primary_key=True)
+    tried_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error: Mapped[str | None] = mapped_column(String(500))
+
+
+class ProjectMember(Base):
+    """T-103: another account's access to a project. Added by the project's admin, and only counts once that person has
+    accepted it. backend/access.py decides from it on every request."""
+    __tablename__ = "project_members"
+    __table_args__ = (UniqueConstraint("project_id", "invitee", name="uq_project_member"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    invitee: Mapped[str] = mapped_column(String(254), index=True)   # an email or a GitHub username, lowercase
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)  # who accepted it
+    role: Mapped[str] = mapped_column(String(20))
+    permissions: Mapped[str] = mapped_column(Text)                  # JSON list, may differ from the role's own
+    is_open: Mapped[bool] = mapped_column(default=False)            # this person is working in this project now
+    joined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class JiraBoard(Base):
+    """T-104: how a project's team works in Jira, and what Verixa may do there by itself."""
+    __tablename__ = "jira_boards"
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
+    methodology: Mapped[str] = mapped_column(String(10))            # kanban or scrum
+    statuses: Mapped[str] = mapped_column(Text)                     # JSON list of {id, name, category}, in board order
+    initial_status: Mapped[str] = mapped_column(String(40))         # status id where new bugs start
+    done_status: Mapped[str] = mapped_column(String(40))            # status id of finished work
+    auto_file: Mapped[bool]                                         # file bugs without asking for each one
+    auto_done: Mapped[bool]                                         # move a task to Done when its tests pass
+    sprint_field: Mapped[str | None] = mapped_column(String(60))    # this Jira site's id of the Sprint field
+    set_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))  # who allowed the automation
+    tried_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error: Mapped[str | None] = mapped_column(String(500))
+
+
+class JiraTask(Base):
+    """T-104: one Jira work item as last read, with the words that link it to tests and what the last run said of it."""
+    __tablename__ = "jira_tasks"
+    __table_args__ = (UniqueConstraint("project_id", "key", name="uq_jira_task"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(60))
+    summary: Mapped[str] = mapped_column(String(300))
+    kind: Mapped[str] = mapped_column(String(60))                   # Jira's issue type
+    is_epic: Mapped[bool] = mapped_column(default=False)            # holds other tasks, so never finished by tests
+    module: Mapped[str | None] = mapped_column(String(200))         # its Jira component, or its parent's title
+    status_id: Mapped[str] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(100))
+    category: Mapped[str] = mapped_column(String(20))               # new, indeterminate or done
+    assignee: Mapped[str | None] = mapped_column(String(200))
+    sprint: Mapped[str | None] = mapped_column(String(200))         # its active sprint
+    link: Mapped[str | None] = mapped_column(String(200))           # words a person chose instead of the title's
+    verdict: Mapped[str | None] = mapped_column(String(12))         # passed, failed, partial or none, from the last run
+    note: Mapped[str | None] = mapped_column(String(500))
+    checked_sha: Mapped[str | None] = mapped_column(String(64))
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    moved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # when Verixa moved it to Done
+
+
 class SpecFile(Base):
     __tablename__ = "spec_files"
     __table_args__ = (UniqueConstraint("project_id", "name"),)

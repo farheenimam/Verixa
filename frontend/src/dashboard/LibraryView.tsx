@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useCan } from './access';
 import { CollectionCard, RejectedCard, SpecCard } from './FileCards';
 import ChangesPanel from './ChangesPanel';
 import DropZone from './DropZone';
@@ -26,6 +27,7 @@ export default function LibraryView({ hidden, link, hook, library, onGoConnect }
   const collectionInput = useRef<HTMLInputElement>(null);
   const replaceInput = useRef<HTMLInputElement>(null);
   const { lib, busy, conflict, changes } = library;
+  const can = useCan();
 
   if (!link) {
     return (
@@ -155,7 +157,7 @@ export default function LibraryView({ hidden, link, hook, library, onGoConnect }
             </span>
             <div className="bar-actions">
               {changes > 0 && <button className="btn ghost" disabled={busy} onClick={library.discard}>Discard changes</button>}
-              <button className="btn" disabled={!changes || busy} onClick={library.confirm}>
+              <button className="btn" disabled={!changes || busy || !can('manage_tests')} onClick={library.confirm}>
                 <span>{busy ? 'Importing…' : 'Confirm import'}</span><kbd>{isMac ? '⌘ ↵' : 'Ctrl ↵'}</kbd>
               </button>
             </div>

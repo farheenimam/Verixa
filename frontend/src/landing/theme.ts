@@ -1,4 +1,4 @@
-// Dark is the default. index.html applies a saved choice before the page draws, so it never flashes the wrong theme.
+// Light is the default. theme-init.js applies it, or a saved choice, before the page draws, so it never flashes the wrong theme.
 
 export type Theme = 'dark' | 'light';
 const KEY = 'verixa-theme';

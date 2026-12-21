@@ -18,7 +18,8 @@ GITHUB_EARLY_SECONDS = 10 * 60  # renew this early, so a token never expires dur
 ATLASSIAN_SCOPE = "read:jira-work write:jira-work read:jira-user offline_access"
 ATLASSIAN_TOKEN_URL = "https://auth.atlassian.com/oauth/token"
 # pull_request starts an analysis. check_suite says CI finished, so a failing build can raise the label.
-WEBHOOK_EVENTS = ["pull_request", "check_suite"]
+# member says a collaborator was added, changed or removed, so the project's team follows (T-101).
+WEBHOOK_EVENTS = ["pull_request", "check_suite", "member"]
 
 
 def callback_url(provider: str) -> str:

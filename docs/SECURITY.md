@@ -17,7 +17,8 @@ Redaction needs tests with realistic fake secrets. Record `redacted=true` on evi
 ## Webhooks and auth
 - Verify GitHub webhook signature on every request.
 - Store OAuth tokens encrypted. Least-privilege scopes.
-- Jira filing only after an approval row exists for gate 3.
+- Jira filing only after an approval row exists for gate 3. The Jira Board's automatic filing writes one per bug, in the name of the person who allowed it (D-027).
+- Members (T-103, backend/access.py): every project route names the permission it needs (`can("run_tests")`) and is refused with 403 without it; tests/test_access.py calls every route as a member without permissions, so a new route cannot forget. Members work through the admin's GitHub and Jira links and never see the tokens. An invitation only matches an email Verixa verified or a linked GitHub account, and gives nothing until it is accepted.
 
 ## Execution safety
 - Tests run on staging only. Refuse to run if STAGING_BASE_URL looks like production.

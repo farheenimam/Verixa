@@ -1,0 +1,18 @@
+{
+  "name": "verixa-ship-check",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Verixa Ship Check: a Forge app for Jira that turns risk, tests, blockers and team context into a ship decision.",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/decide.test.mjs",
+    "lint": "forge lint"
+  },
+  "dependencies": {
+    "@forge/api": "8.6.1",
+    "@forge/bridge": "7.5.1",
+    "@forge/react": "12.6.2",
+    "@forge/resolver": "2.0.2",
+    "react": "18.3.1"
+  }
+}

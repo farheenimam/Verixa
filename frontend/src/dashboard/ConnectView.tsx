@@ -6,6 +6,7 @@ import { useToast } from './Toast';
 import { loader } from '../shared/loader';
 
 interface Props {
+  admin: string | null;  // set when this is another account's project
   hidden: boolean;
   account: Account | null;
   github: Session['github'];
@@ -47,7 +48,7 @@ function TimelineNode({ state, title, sub }: { state: StepState; title: string; 
   );
 }
 
-export default function ConnectView({ hidden, account, github, atlassian, link, hook, onConnected, onChangeRepo, onOpenLibrary }: Props) {
+export default function ConnectView({ hidden, admin, account, github, atlassian, link, hook, onConnected, onChangeRepo, onOpenLibrary }: Props) {
   const toast = useToast();
   const [targets, setTargets] = useState<Targets>({ repos: [], projects: [] });
   const [targetsProblem, setTargetsProblem] = useState<{ message: string; relink: boolean } | null>(null);  // why the lists are empty
@@ -123,6 +124,18 @@ export default function ConnectView({ hidden, account, github, atlassian, link, 
   const hookHint = hook === 'ok' ? 'The webhook is active and verified.'
     : hook === 'wait' ? 'The webhook exists. Waiting for the first delivery from GitHub.'
     : 'Verixa creates it automatically once you connect.';
+
+  if (admin) {
+    return (
+      <section className="lock-wrap" hidden={hidden}>
+        <article className="lock">
+          <span className="lock-ico">{icons.integrations}</span>
+          <h2>{admin} connected this project</h2>
+          <p>{link?.repo} and {link?.project} are linked for the whole team, so there is nothing for you to set up here.</p>
+        </article>
+      </section>
+    );
+  }
 
   return (
     <section className="workspace connect" hidden={hidden}>

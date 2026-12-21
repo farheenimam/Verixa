@@ -9,10 +9,13 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .access import PERMISSIONS, own_project, owner_of, permissions_of, project_of as project_of
 from .accounts import Throttle
 from .agent_db import PullRequest, RiskAssessment
 from .auth import _check_origin, account_json, signed_in_user
-from .db import Collection, GuideSeen, Project, SpecFile, User, get_db
+from .db import (
+    Collection, GuideSeen, JiraBoard, JiraTask, Project, ProjectMember, SpecFile, TeamMember, TeamSource, User, get_db,
+)
 from .integrations import (
     delete_webhook, ensure_webhook, github_access_token, list_jira_projects, list_repos, ping_webhook, webhook_url,
 )
@@ -33,8 +36,21 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
     return user
 
 
-def project_of(db: Session, user: User) -> Project | None:
-    return db.scalar(select(Project).where(Project.user_id == user.id))
+def can(permission: str):
+    """Like current_user, and also refuses (403) a member whose permissions in the open project do not include this one."""
+    def check(user: User = Depends(current_user), db: Session = Depends(get_db)) -> User:
+        if permission not in permissions_of(db, user):
+            raise HTTPException(403, f"You do not have permission to {PERMISSIONS[permission]} in this project. "
+                                     f"Ask {account_json(owner_of(db, user))['name']}, its admin")
+        return user
+    return check
+
+
+def clear_team(db: Session, project_id: int) -> None:
+    db.execute(delete(TeamMember).where(TeamMember.project_id == project_id))
+    db.execute(delete(TeamSource).where(TeamSource.project_id == project_id))
+    db.execute(delete(JiraTask).where(JiraTask.project_id == project_id))
+    db.execute(delete(JiraBoard).where(JiraBoard.project_id == project_id))
 
 
 def remove_project(db: Session, user: User) -> None:
@@ -53,6 +69,8 @@ def remove_project(db: Session, user: User) -> None:
     # disconnecting and deleting an account would hit a foreign key error.
     db.execute(delete(RiskAssessment).where(RiskAssessment.project_id == project.id))
     db.execute(delete(PullRequest).where(PullRequest.project_id == project.id))
+    clear_team(db, project.id)
+    db.execute(delete(ProjectMember).where(ProjectMember.project_id == project.id))
     db.delete(project)
 
 
@@ -61,7 +79,7 @@ def session(request: Request, db: Session = Depends(get_db)):
     """Everything the dashboard needs on load, so a refresh never loses state."""
     user = signed_in_user(request, db)
     empty: dict[str, Any] = {"account": None, "github": None, "atlassian": None, "project": None, "specs": [], "collection": None,
-                             "guides_seen": []}
+                             "guides_seen": [], "permissions": []}
     if not user:
         return empty
     project = project_of(db, user)
@@ -71,14 +89,17 @@ def session(request: Request, db: Session = Depends(get_db)):
         "github": {"login": user.github_login, "name": user.github_name or user.github_login} if user.github_token else None,
         "atlassian": {"site": user.jira_site} if user.atlassian_token else None,
         "guides_seen": list(db.scalars(select(GuideSeen.page).where(GuideSeen.user_id == user.id).order_by(GuideSeen.page))),
+        "permissions": permissions_of(db, user),
     }
     if project:
-        collection = db.scalar(select(Collection).where(Collection.project_id == project.id))
-        specs = db.scalars(select(SpecFile).where(SpecFile.project_id == project.id).order_by(SpecFile.name))
         out["project"] = {
             "repo": project.repo, "jira_key": project.jira_key, "jira_name": project.jira_name,
             "webhook_verified": bool(project.webhook_verified_at),
+            "admin": None if project.user_id == user.id else account_json(owner_of(db, user))["name"],
         }
+    if project and "view_tests" in out["permissions"]:
+        collection = db.scalar(select(Collection).where(Collection.project_id == project.id))
+        specs = db.scalars(select(SpecFile).where(SpecFile.project_id == project.id).order_by(SpecFile.name))
         out["specs"] = [{"name": s.name, "size": s.size, "text": s.content, "revision": s.revision} for s in specs]
         out["collection"] = collection and {
             "name": collection.name, "size": collection.size, "text": collection.content, "revision": collection.revision,
@@ -116,9 +137,16 @@ def _wait_for_delivery(db: Session, project: Project, tries: int = 8) -> bool:
     return False
 
 
+def _in_own_workspace(db: Session, user: User) -> None:
+    if owner_of(db, user).id != user.id:
+        raise HTTPException(403, f"Only {account_json(owner_of(db, user))['name']}, the admin, can change this project's connection. "
+                                 "Open your own workspace to connect another repository")
+
+
 @router.post("/connect")
 def connect(body: ConnectIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     _check_origin(request)
+    _in_own_workspace(db, user)
     if not user.github_token or not user.atlassian_token:
         raise HTTPException(403, NOT_LINKED)
     token = github_access_token(db, user)
@@ -126,9 +154,11 @@ def connect(body: ConnectIn, request: Request, user: User = Depends(current_user
     if not jira:
         raise HTTPException(400, "That Jira project was not found")
 
-    project = project_of(db, user) or Project(user_id=user.id)
+    project = own_project(db, user) or Project(user_id=user.id)
     if project.hook_id and project.repo != body.repo:
         delete_webhook(token, project.repo, project.hook_id)  # switching repository removes the old webhook
+    if project.id and (project.repo, project.jira_key) != (body.repo, jira["key"]):
+        clear_team(db, project.id)  # another repository or Jira project has another team
     project.hook_id = ensure_webhook(token, body.repo)
     project.repo = body.repo
     project.jira_key, project.jira_name = jira["key"], jira["name"]
@@ -161,6 +191,7 @@ def connect(body: ConnectIn, request: Request, user: User = Depends(current_user
 def disconnect(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Disconnecting a project that is already gone succeeds, so a retry is always safe."""
     _check_origin(request)
+    _in_own_workspace(db, user)
     remove_project(db, user)
     db.commit()
     return Response(status_code=204)
@@ -199,7 +230,8 @@ class ApplyIn(BaseModel):
 def _apply(db: Session, user: User, body: ApplyIn) -> dict:
     """Saves, updates and deletes in one transaction: either every change lands or none does."""
     # Locking the project row makes two simultaneous saves run one after the other.
-    project = db.scalar(select(Project).where(Project.user_id == user.id).with_for_update())
+    mine = project_of(db, user)
+    project = mine and db.scalar(select(Project).where(Project.id == mine.id).with_for_update())
     if not project:
         raise HTTPException(409, "Connect a repository first")
 
@@ -242,7 +274,7 @@ def _apply(db: Session, user: User, body: ApplyIn) -> dict:
 
 
 @router.post("/library/apply")
-def apply_library(body: ApplyIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def apply_library(body: ApplyIn, request: Request, user: User = Depends(can("manage_tests")), db: Session = Depends(get_db)):
     _check_origin(request)
     if wait := saves_by_user.retry_after(str(user.id)):
         raise HTTPException(429, f"Too many saves in a row. Try again in {wait} seconds", headers={"Retry-After": str(wait)})
@@ -252,7 +284,7 @@ def apply_library(body: ApplyIn, request: Request, user: User = Depends(current_
 
 @router.delete("/library/specs/{name}", status_code=204)
 def delete_spec(request: Request, name: str = Path(max_length=255), revision: int | None = Query(None, ge=1, le=MAX_INT),
-                user: User = Depends(current_user), db: Session = Depends(get_db)):
+                user: User = Depends(can("manage_tests")), db: Session = Depends(get_db)):
     """Deleting a file that is already gone succeeds, so a retry is always safe."""
     _check_origin(request)
     _apply(db, user, ApplyIn(delete_specs=[SpecDeleteIn(name=name, revision=revision)]))
@@ -261,7 +293,7 @@ def delete_spec(request: Request, name: str = Path(max_length=255), revision: in
 
 @router.delete("/library/collection", status_code=204)
 def delete_collection(request: Request, revision: int | None = Query(None, ge=1, le=MAX_INT),
-                      user: User = Depends(current_user), db: Session = Depends(get_db)):
+                      user: User = Depends(can("manage_tests")), db: Session = Depends(get_db)):
     _check_origin(request)
     _apply(db, user, ApplyIn(delete_collection=RevisionIn(revision=revision)))
     return Response(status_code=204)

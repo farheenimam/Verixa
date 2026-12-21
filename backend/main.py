@@ -20,8 +20,8 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from agents.trace import add_listener
 
-from . import (analysis_api, analysis_service, api, auth, drafts_api, email_verify, live, model_calls, password_reset,
-               profile, runs_api, tickets_api, twofactor, workflow_api)
+from . import (analysis_api, analysis_service, api, auth, drafts_api, email_verify, jira_board, live, members, model_calls, password_reset,
+               profile, runs_api, team, tickets_api, twofactor, workflow_api)
 from .agent_db import init_agent_db
 from .analysis_service import HANDLED_ACTIONS, analyse_pull_request, apply_check_suite
 from .db import Project, SessionLocal, get_db, init_db, now
@@ -256,6 +256,9 @@ app.include_router(analysis_api.router)
 app.include_router(runs_api.router)
 app.include_router(drafts_api.router)
 app.include_router(tickets_api.router)
+app.include_router(team.router)
+app.include_router(members.router)
+app.include_router(jira_board.router)
 app.include_router(workflow_api.router)
 
 
@@ -306,6 +309,8 @@ async def github_webhook(request: Request, background: BackgroundTasks):
     elif event == "check_suite" and payload.get("action") == "completed":
         # CI finished on a commit: a failing build or test run raises that commit's saved label to High
         background.add_task(apply_check_suite, payload)
+    elif event == "member" and isinstance(repo, str):
+        background.add_task(team.collaborators_changed, repo)
     return {"received": event}
 
 

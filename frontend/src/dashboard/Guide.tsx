@@ -7,9 +7,11 @@ import { api } from './api';
 import GuideAvatar from './GuideAvatar';
 import { FLOW, GUIDE, LOCKED, PAGE_NAME } from './guideSteps';
 import type { View } from './Rail';
+import { useToast } from './Toast';
 import './guide.css';
 
-const NEEDS_LINK: View[] = ['library', 'risk', 'tests', 'agents'];
+const NEEDS_LINK: View[] = ['library', 'risk', 'tests', 'agents', 'jira'];
+const PAGES = Object.keys(PAGE_NAME) as View[];
 const GAP = 14, EDGE = 12, PHONE = 760;
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -66,11 +68,12 @@ interface Props {
   view: View;
   linked: boolean;              // a repository is connected, so every page is open
   seen: string[] | null;        // pages whose guide this account has seen; null while the session loads
-  onSeen: (view: View) => void;
+  onSeen: (views: View[]) => void;
   onView: (view: View) => void;
 }
 
 export default function Guide({ view, linked, seen, onSeen, onView }: Props) {
+  const toast = useToast();
   const [step, setStep] = useState<number | null>(null);  // null: the guide is in its corner
   const corner = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -96,13 +99,22 @@ export default function Guide({ view, linked, seen, onSeen, onView }: Props) {
       started.current = view;
       setStep(0);
       if (seen.includes(view)) return;
-      onSeen(view);
+      onSeen([view]);
       api.guideSeen(view).catch(() => {});  // not saved: it shows once more next time, which is harmless
     }, 500);
     return () => clearTimeout(timer);
   }, [view, seen === null, locked]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const close = useCallback(() => { setStep(null); requestAnimationFrame(() => corner.current?.focus({ preventScroll: true })); }, []);
+
+  // Skipping is for the whole tutorial: no page starts its guide by itself after this
+  const again = PAGES.every(p => seen?.includes(p));  // everything was seen or skipped, so this is a replay
+  function skip() {
+    close();
+    onSeen(PAGES);
+    api.guideSeen('all').then(() => toast('Tutorial skipped. Click the character in the corner to see it again'),
+                              () => toast('Tutorial closed, but this could not be saved. It may start again next time'));
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -157,7 +169,7 @@ export default function Guide({ view, linked, seen, onSeen, onView }: Props) {
           <p id="guide-text">{now.text}</p>
         </div>
         <div className="guide-acts">
-          <button type="button" className="guide-skip" onClick={close}>Skip</button>
+          <button type="button" className="guide-skip" onClick={again ? close : skip}>{again ? 'Close' : 'Skip tutorial'}</button>
           <span className="guide-count" aria-label={`Step ${step! + 1} of ${steps.length}`}>{step! + 1} / {steps.length}</span>
           <button type="button" className="btn ghost sm" disabled={step === 0} onClick={() => setStep(step! - 1)}>Back</button>
           {!last ? <button type="button" className="btn sm" onClick={() => setStep(step! + 1)}>Next</button>

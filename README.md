@@ -4,14 +4,15 @@
 
 # Verixa
 
-### The agentic AI quality engineer that tests every pull request, and never files a ticket without proof.
+### The agentic AI quality engineer that helps a team ship with confidence.
 
 Verixa watches your GitHub pull requests, scores their risk, runs your Playwright and Postman tests on staging,
-explains each real bug with cited evidence, and drafts a Jira ticket that a person approves.
+explains each real bug with cited evidence, and drafts a Jira ticket that a person approves. **Verixa Ship Check**, its
+Atlassian Forge app, brings that together with Jira blockers and the Teamwork Graph to say **SHIP, REVIEW or HOLD**.
 
-Google ADK · FastAPI · React + TypeScript · PostgreSQL · Playwright · Newman
+Atlassian Forge · Teamwork Graph · Rovo · Google ADK · FastAPI · React + TypeScript · PostgreSQL · Playwright · Newman
 
-[Watch the pitch](#-watch-the-pitch) · [How it works](#-how-it-works) · [Proof, not claims](#-proof-not-claims) ·
+[Watch the pitch](#-watch-the-pitch) · [Ship Check for Jira](#-verixa-ship-check-the-forge-app) · [How it works](#-how-it-works) · [Proof, not claims](#-proof-not-claims) ·
 [Quick start](#-quick-start) · [Try it on a real pull request](#-try-it-on-a-real-pull-request)
 
 </div>
@@ -84,6 +85,35 @@ person says so.
 
 ---
 
+## 🚢 Verixa Ship Check: the Forge app
+
+"Is this ready to ship?" needs facts that live in different places: blockers in Jira, reviews on GitHub, risk and test
+results in Verixa, the goal in Atlassian Home. The Forge app in [`forge/`](forge) reads them together and answers where the work is.
+
+| Where | What it does |
+|---|---|
+| **Jira work item panel** | SHIP, REVIEW or HOLD with every reason and its next step, the linked pull requests, and the goal the work supports. A person records *Ship it* or *Hold it*, kept as a comment |
+| **Jira project page** | All work in progress sorted by what needs attention first, and the project's team across GitHub and Jira |
+| **Rovo agent** | Answers "Is SHOP-12 ready to ship?" from the same check. It reads only, and cannot change the decision |
+
+```mermaid
+flowchart LR
+    TG[(Teamwork Graph<br/>pull requests, reviews, goals)] --> SC{Ship Check<br/>rules in code}
+    J[(Jira<br/>blockers, assignee, status)] --> SC
+    V[Verixa<br/>risk, test results, team] -->|a person presses Send| P[(Jira project property)] --> SC
+    SC --> D[SHIP / REVIEW / HOLD<br/>with reasons]
+    D --> H([A person decides]) --> C[Comment on the work item]
+```
+
+- **The decision is rules, not a model**, so the same facts always give the same answer. What is missing, old or could not
+  be read gives REVIEW, never SHIP.
+- **Nothing leaves Atlassian.** The app has no external permissions and reads as the person who is looking.
+- **Overruling is allowed and recorded.** Shipping against the check needs a written reason.
+
+Install it: [`forge/README.md`](forge/README.md).
+
+---
+
 ## 🧭 How it works
 
 ```mermaid
@@ -123,6 +153,9 @@ it). Each decision is recorded with who made it and for which commit.
 | **Test Runs** | Each Run Now press: results, screenshots, console and network logs (secrets hidden), Playwright traces |
 | **Test Runs → Drafted tests** | Tests the agent drafted for areas no test covers, waiting for you to approve or reject |
 | **Test Runs → Tickets** | Ticket drafts with their cited claims, waiting for you to approve and file, or reject |
+| **Jira Board** | Kanban or Scrum: every Jira task in its real status with what the tests say about it. Bugs are filed for the project manager, and a task moves to Done only when its related tests all pass |
+| **Roles and permissions** | The admin adds members, gives each a role and switches single permissions on or off; the server checks every request |
+| **Team** | Everybody on the GitHub repository and in the Jira project as one team, with their roles in both and their open pull requests. Additions, changes and removals follow |
 | **Agent Workflow** | The pipeline of each pull request, drawn from the recorded agent events |
 | **Test Library** | Upload Playwright specs and Postman collections, checked and previewed before anything is saved |
 
@@ -140,8 +173,9 @@ Every task has a verification script in [`scripts/verify/`](scripts/verify), run
 
 ```
 Verixa/
-├── agents/                #   verifier, test-writer, code-reviewer, prompt-engineer
-│   └── settings/mcp.json      #   Playwright MCP server
+├── forge/                     # Verixa Ship Check, the Atlassian Forge app (Jira, Teamwork Graph, Rovo)
+│   ├── manifest.yml           #   modules and permissions
+│   └── src/decide.js          #   the SHIP, REVIEW, HOLD rules
 │
 ├── agents/                    # The AI agents (Google ADK)
 │   ├── manager.py             #   validates every worker answer, retries with feedback, escalates
@@ -162,10 +196,14 @@ Verixa/
 │   ├── evidence_bundle.py     #   one trimmed, cited, secret-free bundle per real bug
 │   ├── ticket_service.py      #   drafts after a run; gate 3 approve and reject
 │   ├── jira_filing.py         #   files approved tickets to Jira
+│   ├── access.py              #   who may do what in a project; members.py manages the people
+│   ├── jira_board.py          #   Kanban or Scrum, task tracking, bugs filed and tasks moved to Done
+│   ├── team.py                #   one team per project from GitHub and Jira
+│   ├── ship_check.py          #   sends risk, tests and team to Jira for the Forge app
 │   └── llm/config.yaml        #   the model chain of every task, with fallbacks
 │
 ├── frontend/                  # React + TypeScript dashboard (Vite)
-├── tests/                     # 683 unit and integration tests; tests/e2e: Playwright browser tests
+├── tests/                     # 818 unit and integration tests; tests/e2e: Playwright browser tests
 ├── scripts/verify/            # one verification script per task, run by scripts/verify/run.py
 ├── staging/                   # the Demo Shop staging app and its tests
 └── docs/                      # architecture, decisions, backlog, status, verification record
@@ -226,7 +264,9 @@ Playwright and Postman tests and bugs you can switch on.
 
 | Criterion | How Verixa meets it |
 |---|---|
-| **Completeness** | Pull request to Jira ticket, end to end: webhook, risk, tests on staging, classification, evidence, root cause, approval, filing |
+| **Connected context** | The Forge app joins Teamwork Graph pull requests, reviews and goals with Jira blockers and Verixa's risk and tests, on the work item itself |
+| **Moves work forward** | Every reason comes with its next step, and a person's decision is recorded where the team works |
+| **Completeness** | Pull request to Jira ticket to ship decision: webhook, risk, tests on staging, classification, evidence, root cause, approval, filing |
 | **Accuracy** | Rules decide labels and classifications; models only explain, and every claim they make is cited and judged twice |
 | **Safety** | Human gates before tests run and before tickets are filed; production addresses refused; secrets and personal data removed before any model or ticket sees them |
 | **Proof** | 683 automated tests, a verification script per task, and a tamper-evident verification record |
@@ -241,6 +281,9 @@ Playwright and Postman tests and bugs you can switch on.
 | ✅ Live | Risk-based test selection: the full regression suite for High, only the matching spec files for Low and Medium, everything when nothing matches |
 | ✅ Live | Coverage gaps: the missing tests are drafted, compiled, and approved by a person before they join the Test Library |
 | ✅ Live | Accuracy eval sets for the Analysis, Test and Report Agents |
+| ✅ Live | Team: one team per project from GitHub and Jira, kept up to date |
+| ✅ Built | Jira Board (Kanban or Scrum) and roles with permissions |
+| ✅ Built | Verixa Ship Check, the Forge app for Jira and Rovo |
 | 🔭 Later | QA memory (similar past failures), suggested fixes, regression comparison across pull requests |
 
 ---

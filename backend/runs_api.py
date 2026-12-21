@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from agents.redact import hide_secrets
 
 from .agent_db import Approval, EvidenceRow, RiskAssessment, TestResultRow, TestRun
-from .api import current_user, project_of
+from .api import can, project_of
 from .auth import _check_origin
 from .db import Collection, SpecFile, User, get_db
 from .playwright_runner import target_problem
@@ -26,7 +26,7 @@ class RunIn(BaseModel):
 
 
 @router.post("", status_code=202)
-async def run_now(body: RunIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+async def run_now(body: RunIn, request: Request, user: User = Depends(can("run_tests")), db: Session = Depends(get_db)):
     _check_origin(request)
     project = project_of(db, user)
     if not project:
@@ -63,7 +63,7 @@ async def run_now(body: RunIn, request: Request, user: User = Depends(current_us
 
 @router.get("")
 def runs(pr_number: int | None = Query(None, ge=1, le=10_000_000), limit: int = Query(5, ge=1, le=50),
-         user: User = Depends(current_user), db: Session = Depends(get_db)):
+         user: User = Depends(can("view_tests")), db: Session = Depends(get_db)):
     """The newest Run Now presses, of one pull request or (T-062) of the whole repository, newest first, with results."""
     project = project_of(db, user)
     if not project:
@@ -76,7 +76,7 @@ def runs(pr_number: int | None = Query(None, ge=1, le=10_000_000), limit: int = 
 
 
 @router.get("/staging")
-def staging_status(pr_number: int = Query(ge=1, le=10_000_000), user: User = Depends(current_user),
+def staging_status(pr_number: int = Query(ge=1, le=10_000_000), user: User = Depends(can("view_tests")),
                    db: Session = Depends(get_db)):
     """Before Run Now: which commit staging runs and whether it is this pull request's analysed head. Tests sent to
     another commit can only come back deployment_pending, so the button says so before anything runs."""
@@ -94,7 +94,7 @@ def staging_status(pr_number: int = Query(ge=1, le=10_000_000), user: User = Dep
 
 
 @router.get("/gaps")
-def gaps(pr_number: int = Query(ge=1, le=10_000_000), user: User = Depends(current_user), db: Session = Depends(get_db)):
+def gaps(pr_number: int = Query(ge=1, le=10_000_000), user: User = Depends(can("view_tests")), db: Session = Depends(get_db)):
     """T-047: the areas of this pull request's newest analysed change that no test in the Test Library covers."""
     project = project_of(db, user)
     if not project:
@@ -114,7 +114,7 @@ MAX_LOG = 1_000_000  # characters of a log shown; the whole file stays on disk
 
 @router.get("/{run_id}/evidence")
 def evidence(run_id: str = Path(max_length=64), path: str = Query(max_length=500),
-             user: User = Depends(current_user), db: Session = Depends(get_db)):
+             user: User = Depends(can("view_tests")), db: Session = Depends(get_db)):
     """T-062: one evidence file of this account's run. Only files saved as evidence rows of that run, never outside its
     folder; 404 for anything else, including another account's run. Logs are shown with secrets hidden."""
     project = project_of(db, user)

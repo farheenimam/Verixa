@@ -29,7 +29,7 @@ test('first visit: the whole flow page by page, with Next, Back and a highlight;
   await press(page, 'Back');
   await expect(card(page)).toContainText('Welcome to Verixa');
 
-  for (const [title, next] of [['Integrations', 'Test Library'], ['Test Library', 'Risk Analysis'], ['Risk Analysis', 'Test Runs'], ['Test Runs', 'Agent Workflow']]) {
+  for (const [title, next] of [['Integrations', 'Test Library'], ['Test Library', 'Risk Analysis'], ['Risk Analysis', 'Test Runs'], ['Test Runs', 'Agent Workflow'], ['Agent Workflow', 'Jira Board'], ['Jira Board', 'Team']]) {
     for (let i = 0; i < 12 && await card(page).getByRole('button', { name: 'Next', exact: true }).count(); i++) {
       await clear(page);
       await press(page, /^Next$/);
@@ -39,13 +39,13 @@ test('first visit: the whole flow page by page, with Next, Back and a highlight;
     await press(page, `Next: ${next}`);
     await expect(card(page)).toBeVisible();
   }
-  await expect(page.getByRole('heading', { name: 'Agent Workflow' })).toBeVisible();
-  await press(page, /^Next$/);
+  await expect(page.getByRole('heading', { name: 'Team', exact: true })).toBeVisible();
+  for (let i = 0; i < 2; i++) await press(page, /^Next$/);
   await press(page, 'Done');
   await expect(card(page)).toHaveCount(0);
 
   // every page again, after a reload: the avatar waits, the guide does not start
-  for (const hash of ['connect', 'library', 'risk', 'tests', 'agents']) {
+  for (const hash of ['connect', 'library', 'risk', 'tests', 'agents', 'jira', 'team']) {
     await page.goto('about:blank');
     await page.goto(`/verixa_prototype.html#${hash}`);
     await expect(avatar(page)).toBeVisible({ timeout: 15_000 });
@@ -78,7 +78,7 @@ test('it is remembered after signing out, on another device, and the avatar play
   for (let i = 0; i < 3; i++) await press(page, /^Next$/);
   await press(page, 'Next: Agent Workflow');
   await expect(card(page)).toContainText('Pick a pull request');
-  await press(page, 'Skip');
+  await press(page, 'Skip tutorial');
   await expect(card(page)).toHaveCount(0);
   expect(problems).toEqual([]);
   await context.close();
@@ -98,6 +98,25 @@ test('the page stays usable: a click on the highlighted part works while the gui
   await expect(card(page)).toContainText('Pick a pull request');
 });
 
+test('skipping the tutorial on the first page ends it for every page, also after signing in again', async ({ browser, baseURL }) => {
+  const { page, problems } = await signIn(browser, 'other@verixa.dev', baseURL!);
+  await page.goto('/verixa_prototype.html#library');  // this account has only seen Test Runs and Agent Workflow
+  await expect(card(page)).toContainText('Two kinds of tests');
+  await press(page, 'Skip tutorial');
+  await expect(card(page)).toHaveCount(0);
+  await expect(page.getByText('Tutorial skipped')).toBeVisible();
+  for (const hash of ['connect', 'risk', 'jira', 'team', 'security', 'profile']) {
+    await page.goto('about:blank');
+    await page.goto(`/verixa_prototype.html#${hash}`);
+    await expect(avatar(page)).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(900);
+    await expect(card(page), hash).toHaveCount(0);
+  }
+  await avatar(page).click();  // it can still be played again
+  await expect(card(page).getByRole('button', { name: 'Close' })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('without a repository, locked pages say what to do and are not counted as seen', async ({ browser, baseURL }) => {
   const { page } = await signIn(browser, 'noproject@verixa.dev', baseURL!);
   await page.goto('/verixa_prototype.html#risk');
@@ -114,12 +133,12 @@ for (const [name, width, height] of [['phone', 390, 844], ['laptop', 1280, 720],
   test(`the avatar covers no control and the guide fits the screen (${name})`, async ({ browser, baseURL }) => {
     const { page, problems } = await signIn(browser, 'demo@verixa.dev', baseURL!);
     await page.setViewportSize({ width, height });
-    for (const hash of ['connect', 'library', 'risk', 'tests', 'agents', 'security', 'profile']) {
+    for (const hash of ['connect', 'library', 'risk', 'tests', 'agents', 'jira', 'team', 'security', 'profile']) {
       await page.goto('about:blank');
       await page.goto(`/verixa_prototype.html#${hash}`);
       await expect(avatar(page).or(card(page))).toBeVisible({ timeout: 15_000 });
       await page.waitForTimeout(800);
-      if (await card(page).count()) await press(page, /Skip/);
+      if (await card(page).count()) await press(page, /^(Skip tutorial|Close)$/);
       for (const y of [0, 400, 99999]) {
         await page.evaluate(to => scrollTo(0, to), y);
         await page.waitForTimeout(1200);
@@ -145,7 +164,7 @@ for (const [name, width, height] of [['phone', 390, 844], ['laptop', 1280, 720],
         if (!await next.count()) break;
         await next.click();
       }
-      await press(page, 'Skip');
+      await press(page, /^(Skip tutorial|Close)$/);
     }
     expect(problems).toEqual([]);
   });

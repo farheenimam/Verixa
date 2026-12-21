@@ -27,6 +27,11 @@ database in .env (D-009). These are mid's eight tables, unchanged; the planned t
 |---|---|---|
 | users | backend/db.py | email or GitHub sign-in, tokens sealed, TOTP, session_version |
 | recovery_codes | backend/db.py | 10 hashed 2FA recovery codes per user |
+| team_members | backend/db.py | one person or Jira group of a project's team, as GitHub or Jira lists them (T-101) |
+| team_sources | backend/db.py | when each source of a team was last read, and its error (T-101) |
+| project_members | backend/db.py | another account's access to a project: role, own permissions, accepted or not (T-103) |
+| jira_boards | backend/db.py | Kanban or Scrum, the workflow statuses, and what Verixa may do in Jira by itself (T-104) |
+| jira_tasks | backend/db.py | every task of the Jira project as last read, and what the last run said about it (T-104) |
 | guides_seen | backend/db.py | which page guides an account has seen (T-077) |
 | password_resets | backend/db.py | hashed reset tokens |
 | pending_signups | backend/db.py | email verification before an account exists |

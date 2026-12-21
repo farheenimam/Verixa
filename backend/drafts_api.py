@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from agents.trace import trace
 
 from .agent_db import Approval, RiskAssessment, TestDraft
-from .api import ApplyIn, CollectionIn, SpecIn, _apply, current_user, project_of
+from .api import ApplyIn, CollectionIn, SpecIn, _apply, can, project_of
 from .auth import _check_origin
 from .coverage_gaps import Kind
 from .db import Collection, User, get_db
@@ -39,7 +39,7 @@ class DraftIn(BaseModel):
 
 
 @router.get("")
-def drafts(pr_number: int = Query(ge=1, le=10_000_000), user: User = Depends(current_user), db: Session = Depends(get_db)):
+def drafts(pr_number: int = Query(ge=1, le=10_000_000), user: User = Depends(can("view_tests")), db: Session = Depends(get_db)):
     """This pull request's drafts, newest first: pending ones wait for gate 2."""
     project = project_of(db, user)
     if not project:
@@ -51,7 +51,7 @@ def drafts(pr_number: int = Query(ge=1, le=10_000_000), user: User = Depends(cur
 
 
 @router.post("")
-async def draft_now(body: DraftIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+async def draft_now(body: DraftIn, request: Request, user: User = Depends(can("manage_tests")), db: Session = Depends(get_db)):
     """Drafts a test for every coverage gap of the newest analysis. Replaces this pull request's pending drafts."""
     _check_origin(request)
     project = project_of(db, user)
@@ -113,7 +113,7 @@ def _merged_collection(db: Session, project_id: int, draft_text: str) -> Collect
 
 @router.post("/{draft_id}/approve")
 def approve(body: ApproveIn, request: Request, draft_id: int = Path(ge=1, le=2**31 - 1),
-            user: User = Depends(current_user), db: Session = Depends(get_db)):
+            user: User = Depends(can("manage_tests")), db: Session = Depends(get_db)):
     _check_origin(request)
     row = _own_draft(db, user, draft_id)
     content = row.content if body.content is None else body.content.replace("\r\n", "\n")
@@ -146,7 +146,7 @@ def approve(body: ApproveIn, request: Request, draft_id: int = Path(ge=1, le=2**
 
 @router.post("/{draft_id}/reject")
 def reject(body: RejectIn, request: Request, draft_id: int = Path(ge=1, le=2**31 - 1),
-           user: User = Depends(current_user), db: Session = Depends(get_db)):
+           user: User = Depends(can("manage_tests")), db: Session = Depends(get_db)):
     _check_origin(request)
     row = _own_draft(db, user, draft_id)
     when = datetime.now(timezone.utc)

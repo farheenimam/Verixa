@@ -211,6 +211,10 @@ the chosen models) and T-092 (confirm the three gates with the supervisor; the t
 ## FYP-II (LOCKED until FYP-1 IS COMPLETED, version 1.0)
 | ID | Task | Lead | Support | Wk | Status |
 |---|---|---|---|---|---|
+| T-101 | Team Collaboration: one team per project from GitHub and Jira | Farheen | Arisha | | REVIEW |
+| T-102 | Verixa Ship Check: Forge app for Jira and Rovo | Farheen | Arisha | | REVIEW |
+| T-103 | Roles and permissions: members of a project, managed by its admin | Farheen | Arisha | | REVIEW |
+| T-104 | Jira Board: Kanban or Scrum, task tracking, automatic filing and Done | Farheen | Arisha | | REVIEW |
 | T-100 | QA Memory (embeddings + pgvector recall) | Farheen | Arisha | 17-20 | TODO |
 | T-110 | Suggest a Fix | Farheen | Arisha | 21-24 | TODO |
 | T-120 | Regression Comparison | Arisha | Farheen | 25-27 | TODO |

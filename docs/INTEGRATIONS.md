@@ -9,6 +9,14 @@
 | LLM providers | Via llm/router.py: Groq, OpenRouter, Gemini | Farheen | see MODELS.md |
 | PostgreSQL | pgvector extension | Farheen | docker compose for local |
 
+Team (T-101, backend/team.py): GitHub `GET /repos/{repo}/collaborators` and the `member` webhook; Jira
+`GET /project/{key}/role` and each role's actors, or `/user/assignable/search` without administrator rights.
+Ship check (T-102, backend/ship_check.py): `PUT /project/{key}/properties/verixa.ship-check`, read by the Forge app in forge/.
+
+Jira Board (T-104, backend/jira_board.py): `GET /project/{key}/statuses`, `/field` (the Sprint field) and `/search/jql`; writes with
+`POST /issue/{key}/transitions`, `/comment` and `PUT /issue/{key}`. Only the platform API, so the classic scopes are enough: the
+Agile board API would need more, which is why columns are the workflow's statuses. All calls use the admin's Atlassian link.
+
 ## Per-integration checklist
 - Credentials in .env, listed in .env.example
 - Interface in backend/integrations/, mockable in tests

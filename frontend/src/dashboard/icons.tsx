@@ -24,5 +24,7 @@ export const icons = {
   jiraSync: <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 019-9 9.75 9.75 0 016.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 01-9 9 9.75 9.75 0 01-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg>,
   library: <svg viewBox="0 0 24 24"><path d="M9 3v5.586a1 1 0 01-.293.707l-4.414 4.414A2 2 0 003 15.121V19a2 2 0 002 2h14a2 2 0 002-2v-3.879a2 2 0 00-1.293-1.414L15.293 9.293A1 1 0 0115 8.586V3" /><path d="M8 3h8M6 15h12" /></svg>,
   agentLogs: <svg viewBox="0 0 24 24"><path d="M4 17l6-6-6-6" /><path d="M12 19h8" /></svg>,
+  board: <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M8 7v9M12 7v5M16 7v7" /></svg>,
+  team: <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0114 0" /><path d="M16 4.3a4 4 0 010 7.4M22 21a7 7 0 00-4-6.3" /></svg>,
   integrations: <svg viewBox="0 0 24 24"><path d="M12 22v-5" /><path d="M9 8V2M15 8V2" /><path d="M18 8v5a4 4 0 01-4 4h-4a4 4 0 01-4-4V8z" /></svg>,
 };

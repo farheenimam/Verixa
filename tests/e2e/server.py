@@ -52,6 +52,9 @@ def seed() -> None:
     assert engine.dialect.name == "sqlite", "The browser tests only run on their own SQLite file"
     seed_demo.main()
     with SessionLocal() as db:
+        if not os.getenv("FAKE_JIRA_URL"):  # tickets.spec.ts files through the API token fallback, used without a cloud id
+            for user in db.scalars(select(User)):
+                user.jira_cloud_id = "demo"
         db.add(User(email="noproject@verixa.dev", name="No Project", password_hash=hash_password(seed_demo.PASSWORD)))
         if LIVE:
             user = User(email="live@verixa.dev", name="Live Tester", password_hash=hash_password(seed_demo.PASSWORD),
@@ -63,8 +66,30 @@ def seed() -> None:
         db.flush()
         if "--show-guide" not in sys.argv:  # T-077: the other specs are about their own screens, not a first visit
             db.add_all(GuideSeen(user_id=u, page=page) for u in db.scalars(select(User.id)).all()
-                       for page in ("connect", "library", "risk", "tests", "agents", "security", "profile"))
+                       for page in ("connect", "library", "risk", "tests", "agents", "jira", "team", "security", "profile"))
         db.commit()
+
+
+def small_jira():
+    """T-104: a Jira project with a workflow, tasks and an active sprint, answering the calls backend/jira_board.py makes."""
+    import httpx
+
+    from backend.jira_board import SPRINT
+    statuses = [("1", "To Do", "new"), ("2", "In Progress", "indeterminate"), ("3", "In Review", "indeterminate"), ("4", "Done", "done")]
+    status = {i: {"id": i, "name": n, "statusCategory": {"key": c}} for i, n, c in statuses}
+    sprint = {"id": 3, "name": "Sprint 3", "state": "active"}
+    rows = [("QA-1", "Discount Module", "2", "Areej", "Checkout", True), ("QA-2", "Show an error for an expired discount code", "1", None, "Checkout", True),
+            ("QA-3", "Wishlist keeps saved items after signing out and back in on another device", "1", "Sara", None, False),
+            ("QA-4", "Search finds a product by its category", "3", "Areej", "Catalogue", True), ("QA-5", "Product page", "4", "Sara", "Catalogue", True)]
+    issues = [{"key": k, "fields": {"summary": s, "status": status[i], "issuetype": {"name": "Story", "hierarchyLevel": 0},
+                                    "assignee": {"displayName": who} if who else None, "components": [{"name": part}] if part else [],
+                                    "cf_1": [sprint] if on else None}} for k, s, i, who, part, on in rows]
+
+    def call(method, url, headers=None, params=None, json=None):
+        answer = ([{"name": "Story", "statuses": list(status.values())}] if url.endswith("/statuses")
+                  else [{"id": "cf_1", "schema": {"custom": SPRINT}}] if url.endswith("/field") else {"issues": issues})
+        return httpx.Response(200, json=answer)
+    return call
 
 
 def script_github_and_model() -> None:
@@ -74,6 +99,7 @@ def script_github_and_model() -> None:
     from google.genai import types
 
     from agents import analysis
+    from backend import jira_board, team
 
     pay = {"filename": "src/payments/session.ts", "additions": 12, "deletions": 4, "patch": "@@ -1 +1 @@\n+const charge = stripe.createCharge(token);\n"}
     readme = {"filename": "README.md", "additions": 1, "deletions": 1, "patch": "@@ -1 +1 @@\n-recieve\n+receive\n"}
@@ -194,6 +220,14 @@ def script_github_and_model() -> None:
                  "created_at": "2026-11-01T00:00:00Z", "updated_at": f"2026-11-{n:02d}T00:00:00Z"} for n in range(9, 0, -1)]
 
     pull_requests.list_pulls = list_pulls
+    team.github_team = lambda token, repo, known: [
+        {"external_id": login, "name": name, "is_group": False, "role": role}
+        for login, name, role in (("demo-dev", "Demo Dev", "Admin"), ("grace-h", "Grace Hopper", "Write"), ("author-1", None, "Read"))]
+    team.jira_team = lambda token, cloud_id, key: ([
+        {"external_id": "a1", "name": "Grace Hopper", "is_group": False, "role": "Developers"},
+        {"external_id": "a2", "name": "Priya Nair", "is_group": False, "role": "Administrators, Developers"},
+        {"external_id": "group:g1", "name": "qa-reviewers", "is_group": True, "role": "Viewers"}], None)
+    jira_board._call = small_jira()
     analysis._has_key = lambda name: True
     for index, writer in enumerate(analysis.analysis_agent.writers):
         writer.model = ScriptedModel(which=min(index, 1))
