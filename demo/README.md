@@ -19,3 +19,5 @@ Run from `demo/`, in Git Bash:
 | 6 | `node render.cjs` then `bash encode.sh` | `Verixa-Product-Demo.mp4` |
 
 Scenes, captions and zooms are in `scenes.js`.
+
+The film's captions (51 tests, 7 failures) match the store as filmed. Fernway has had more tests since 2026-12-21, so update `scenes.js` and `script.json` before filming again.
