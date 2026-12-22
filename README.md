@@ -17,19 +17,11 @@ into one decision: **SHIP**, **REVIEW** or **HOLD**.
 ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
 ![Playwright](https://img.shields.io/badge/Playwright-2EAD33?logoColor=white)
 
-[Watch the video](#watch-the-video) · [Judge walkthrough](#judge-walkthrough) · [How it works](#how-it-works) · [Security](#security-and-permissions) · [Run from source](#run-from-source)
+[Judge walkthrough](#judge-walkthrough) · [How it works](#how-it-works) · [Security](#security-and-permissions) · [Run from source](#run-from-source)
 
-</div>
+<br/>
 
----
-
-## Watch the video
-
-<div align="center">
-
-[![Play the Verixa pitch video](docs/media/pitch-thumbnail.jpg)](docs/media/verixa-pitch.mp4)
-
-**[Watch the pitch](docs/media/verixa-pitch.mp4)** (1:16, with captions)
+<img src="docs/media/hero.png" alt="Verixa Ship Check: is this ready to ship? SHIP, REVIEW or HOLD, on the Jira work item" width="100%" />
 
 </div>
 
