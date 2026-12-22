@@ -268,12 +268,12 @@ MAX_SHOT = 10 * 1024 * 1024
 
 
 def attach_screenshot(db: Session, owner: User, key: str, ticket: Ticket) -> bool:
-    """The failing test's screenshot on the Jira bug, so it shows what the tester would have seen. False when there is none."""
+    """The failing test's last screenshot (the moment it failed) on the Jira bug, so it shows what the tester would have seen. False when there is none."""
     from .run_store import evidence_path
     found = db.execute(select(EvidenceRow.path, TestRun).join(TestResultRow, EvidenceRow.result_id == TestResultRow.id)
                        .join(TestRun, TestResultRow.run_id == TestRun.id)
                        .where(TestResultRow.run_id == ticket.run_id, TestResultRow.test_id == ticket.test_id, EvidenceRow.kind == "screenshot")
-                       .order_by(EvidenceRow.id)).first()
+                       .order_by(EvidenceRow.id.desc())).first()  # the last one is taken when the test failed
     if not found:
         return False
     try:
