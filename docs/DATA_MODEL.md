@@ -31,6 +31,7 @@ database in .env (D-009). These are mid's eight tables, unchanged; the planned t
 | team_sources | backend/db.py | when each source of a team was last read, and its error (T-101) |
 | project_members | backend/db.py | another account's access to a project: role, own permissions, accepted or not (T-103) |
 | jira_boards | backend/db.py | Kanban or Scrum, the workflow statuses, and what Verixa may do in Jira by itself (T-104) |
+| jira_mcp_links | backend/db.py | an admin's encrypted sign in to Atlassian's MCP server (T-105) |
 | jira_tasks | backend/db.py | every task of the Jira project as last read, and what the last run said about it (T-104) |
 | guides_seen | backend/db.py | which page guides an account has seen (T-077) |
 | password_resets | backend/db.py | hashed reset tokens |

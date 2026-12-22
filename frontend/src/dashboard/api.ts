@@ -48,7 +48,7 @@ export interface JiraTask {
 }
 export interface JiraSettings { methodology: 'kanban' | 'scrum'; auto_file: boolean; auto_done: boolean; initial_status?: string; done_status?: string }
 export type JiraBoard = { jira_key: string; jira_name: string; tasks: JiraTask[] } & ({ configured: false } | (Required<JiraSettings> & {
-  configured: true; statuses: { id: string; name: string; category: 'new' | 'indeterminate' | 'done' }[]; synced_at: string | null; error: string | null }));
+  configured: true; statuses: { id: string; name: string; category: 'new' | 'indeterminate' | 'done' }[]; synced_at: string | null; error: string | null; mcp: boolean }));
 
 export interface Targets {
   repos: string[];
@@ -287,6 +287,7 @@ export const api = {
   syncJira: () => request<JiraBoard>('/api/jira/sync', {}),
   setUpJira: (settings: JiraSettings) => request<JiraBoard>('/api/jira/settings', settings),
   linkTask: (id: number, words: string) => request<JiraBoard>(`/api/jira/tasks/${id}/link`, { words }),
+  disconnectMcp: () => request<void>('/api/jira/mcp/disconnect', {}),
   sendShipCheck: () => request<{ prs: number; members: number }>('/api/team/ship-check', {}),
 
   // Risk Analysis. The feed is polled while anything is still being scored.

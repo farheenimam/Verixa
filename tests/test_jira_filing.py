@@ -22,6 +22,7 @@ class FakeJira:
     """Answers POST /rest/api/3/issue and /ex/jira/<cloud>/rest/api/3/issue like Jira Cloud. Remembers what it got."""
 
     def __init__(self):
+        self.types = {"Bug", "Task"}
         self.app = FastAPI()
         self.got: list[dict] = []
         self.fail_next: list[int] = []  # statuses to answer before succeeding
@@ -41,6 +42,8 @@ class FakeJira:
             errors = {}
             if f.get("project", {}).get("key") != "VX":
                 errors["project"] = "valid project is required"
+            if f.get("issuetype", {}).get("name") not in self.types:
+                errors["issuetype"] = "Specify a valid issue type"
             if not f.get("summary"):
                 errors["summary"] = "You must specify a summary of the issue."
             if f.get("description", {}).get("type") != "doc":
@@ -153,6 +156,16 @@ class JiraFilingTests(unittest.TestCase):
             jf.file_approved(approved(), wrong, self.token_filer())
         self.assertIn("project: valid project is required", str(caught.exception))
         self.assertEqual(len(self.jira.got), 2)  # one request each
+
+    def test_a_project_without_a_bug_type_gets_a_task_labelled_bug(self):
+        self.jira.types = {"Task", "Story", "Epic"}  # Jira's own Kanban template
+        try:
+            filed = jf.file_approved(approved(), ISSUE, self.token_filer())
+        finally:
+            self.jira.types = {"Bug", "Task"}
+        body = self.jira.got[-1]["body"]["fields"]
+        self.assertRegex(filed.key, r"^VX-\d+$")
+        self.assertEqual((body["issuetype"], body["labels"]), ({"name": "Task"}, ["verixa", "bug"]))
 
     def test_jira_out_of_reach_is_a_clear_error(self):
         with socket.socket() as s:

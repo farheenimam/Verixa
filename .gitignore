@@ -29,3 +29,4 @@ tests.txt
 frontend/dist/
 # browser screenshots from Playwright MCP
 .playwright-mcp/
+.mypy_cache/

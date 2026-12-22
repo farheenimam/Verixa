@@ -69,6 +69,16 @@ function Settings({ board, onSaved }: { board: JiraBoard; onSaved: (b: JiraBoard
             </select></label>
         </div>
       )}
+      {now && (
+        <div className="jira-mcp">
+          <span><b>Move cards through Jira MCP</b>
+            <small>{now.mcp ? "Connected. Atlassian's MCP server moves the cards on your Jira board."
+              : "Optional. Sign in to Atlassian's MCP server and it moves the cards on your Jira board. Until then Verixa uses Jira's API."}</small></span>
+          {now.mcp ? <button type="button" className="btn ghost sm" onClick={async () => {
+            try { await api.disconnectMcp(); onSaved({ ...now, mcp: false }); toast('Jira MCP disconnected'); } catch (err) { toast(messageOf(err)); } }}>Disconnect</button>
+            : <a className="btn ghost sm" href="/api/jira/mcp/connect">Connect Jira MCP</a>}
+        </div>
+      )}
       <button className="btn" disabled={busy}>{busy ? 'Reading Jira' : now ? 'Save settings' : `Connect ${board.jira_name}`}</button>
     </form>
   );

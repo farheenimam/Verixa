@@ -107,12 +107,13 @@ export default function Guide({ view, linked, seen, onSeen, onView }: Props) {
 
   const close = useCallback(() => { setStep(null); requestAnimationFrame(() => corner.current?.focus({ preventScroll: true })); }, []);
 
-  // Skipping is for the whole tutorial: no page starts its guide by itself after this
+  // Skipping, or finishing the last page, ends the whole tutorial: no page starts its guide by itself after this
   const again = PAGES.every(p => seen?.includes(p));  // everything was seen or skipped, so this is a replay
-  function skip() {
+  function end(said: string) {
     close();
+    if (again) return;
     onSeen(PAGES);
-    api.guideSeen('all').then(() => toast('Tutorial skipped. Click the character in the corner to see it again'),
+    api.guideSeen('all').then(() => toast(`${said}. Click the character in the corner to see it again`),
                               () => toast('Tutorial closed, but this could not be saved. It may start again next time'));
   }
 
@@ -169,13 +170,13 @@ export default function Guide({ view, linked, seen, onSeen, onView }: Props) {
           <p id="guide-text">{now.text}</p>
         </div>
         <div className="guide-acts">
-          <button type="button" className="guide-skip" onClick={again ? close : skip}>{again ? 'Close' : 'Skip tutorial'}</button>
           <span className="guide-count" aria-label={`Step ${step! + 1} of ${steps.length}`}>{step! + 1} / {steps.length}</span>
           <button type="button" className="btn ghost sm" disabled={step === 0} onClick={() => setStep(step! - 1)}>Back</button>
           {!last ? <button type="button" className="btn sm" onClick={() => setStep(step! + 1)}>Next</button>
           : next ? <button type="button" className="btn sm" onClick={() => { asked.current = next; setStep(null); onView(next); }}>Next: {PAGE_NAME[next]}</button>
-          : <button type="button" className="btn sm" onClick={close}>Done</button>}
+          : <button type="button" className="btn sm" onClick={() => (linked && view === FLOW[FLOW.length - 1] ? end('Tutorial finished') : close())}>Done</button>}
         </div>
+        <button type="button" className="btn ghost sm guide-skip" onClick={() => end('Tutorial skipped')}>{again ? 'Close' : 'Skip whole tutorial'}</button>
       </div>
     </>
   );

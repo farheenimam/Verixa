@@ -45,7 +45,7 @@ test('first visit: the whole flow page by page, with Next, Back and a highlight;
   await expect(card(page)).toHaveCount(0);
 
   // every page again, after a reload: the avatar waits, the guide does not start
-  for (const hash of ['connect', 'library', 'risk', 'tests', 'agents', 'jira', 'team']) {
+  for (const hash of ['connect', 'library', 'risk', 'tests', 'agents', 'jira', 'team', 'security', 'profile']) {
     await page.goto('about:blank');
     await page.goto(`/verixa_prototype.html#${hash}`);
     await expect(avatar(page)).toBeVisible({ timeout: 15_000 });
@@ -78,7 +78,7 @@ test('it is remembered after signing out, on another device, and the avatar play
   for (let i = 0; i < 3; i++) await press(page, /^Next$/);
   await press(page, 'Next: Agent Workflow');
   await expect(card(page)).toContainText('Pick a pull request');
-  await press(page, 'Skip tutorial');
+  await press(page, 'Close');  // a replay: the whole tutorial was already ended, so this button only closes
   await expect(card(page)).toHaveCount(0);
   expect(problems).toEqual([]);
   await context.close();
@@ -102,7 +102,7 @@ test('skipping the tutorial on the first page ends it for every page, also after
   const { page, problems } = await signIn(browser, 'other@verixa.dev', baseURL!);
   await page.goto('/verixa_prototype.html#library');  // this account has only seen Test Runs and Agent Workflow
   await expect(card(page)).toContainText('Two kinds of tests');
-  await press(page, 'Skip tutorial');
+  await press(page, 'Skip whole tutorial');
   await expect(card(page)).toHaveCount(0);
   await expect(page.getByText('Tutorial skipped')).toBeVisible();
   for (const hash of ['connect', 'risk', 'jira', 'team', 'security', 'profile']) {
@@ -138,7 +138,7 @@ for (const [name, width, height] of [['phone', 390, 844], ['laptop', 1280, 720],
       await page.goto(`/verixa_prototype.html#${hash}`);
       await expect(avatar(page).or(card(page))).toBeVisible({ timeout: 15_000 });
       await page.waitForTimeout(800);
-      if (await card(page).count()) await press(page, /^(Skip tutorial|Close)$/);
+      if (await card(page).count()) await press(page, /^(Skip whole tutorial|Close)$/);
       for (const y of [0, 400, 99999]) {
         await page.evaluate(to => scrollTo(0, to), y);
         await page.waitForTimeout(1200);
@@ -164,7 +164,7 @@ for (const [name, width, height] of [['phone', 390, 844], ['laptop', 1280, 720],
         if (!await next.count()) break;
         await next.click();
       }
-      await press(page, /^(Skip tutorial|Close)$/);
+      await press(page, /^(Skip whole tutorial|Close)$/);
     }
     expect(problems).toEqual([]);
   });

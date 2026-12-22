@@ -85,13 +85,15 @@ A task and a test belong together when their names share words: "Discount Module
 wrong tests are matched, open the card and type the words that describe the task. Real bugs are filed in the first status (in
 Scrum, in the active sprint) for the project manager to assign. Epics are never moved.
 
+To let Atlassian's own MCP server move the cards on your Jira board, open **Settings** on the Jira Board and press **Connect Jira MCP**.
+
 ## Roles and permissions
 The account that connected the project is its **admin**. On **Team**, the admin adds people by email or GitHub username, picks a role
 (developer, tester, project manager, viewer) and can switch each permission on or off under **Permissions**. Verixa sends no email:
 the person signs in, sees the invitation at the top of the page and presses **Join project**. Removing somebody ends their access at once.
 
 ## The tutorial
-The character in the corner explains each page on the first visit. **Skip tutorial** ends it for every page; click the character to see it again.
+The character in the corner explains each page on the first visit. **Skip whole tutorial** ends it for every page, and so does finishing the last one; click the character to see it again.
 
 ## Team
 Everybody on the connected GitHub repository and in the Jira project, as one list with their roles in both. It is read

@@ -134,7 +134,7 @@ class TicketDraftTests(unittest.TestCase):
 
 class TicketRunCase(RunNowCase):
     """A connected account with a saved run whose one test is a real bug (or a timeout), evidence on disk."""
-    def save_run(self, run_id="a1-ui-1", *, bug=True) -> str:
+    def save_run(self, run_id="a1-ui-1", *, bug=True, shot=False) -> str:
         folder = Path(tempfile.mkdtemp())
         (folder / "t1").mkdir()
         (folder / "t1" / "log.json").write_text(json.dumps({"console_all": ["error: total mismatch"], "page_errors": []}), encoding="utf-8")
@@ -144,6 +144,9 @@ class TicketRunCase(RunNowCase):
                             status=TestStatus.failed, classification=Classification.real_bug if bug else Classification.timeout,
                             note="rule", error=f'Error: Expected: "$57" Received: "$45" token {KEY}', log="t1/log.json",
                             network="t1/net.json")
+        if shot:
+            (folder / "t1" / "shot.png").write_bytes(b"\x89PNG fake")
+            result.screenshots = ["t1/shot.png"]
         run = PlaywrightRun(run_id=run_id, environment="staging", base_url="http://localhost:8031", browser="chromium",
                             status=RunStatus.completed, started_at="2026-12-12T00:00:00+00:00", evidence_dir=str(folder),
                             tests=[result])

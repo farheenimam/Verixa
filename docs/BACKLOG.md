@@ -215,6 +215,7 @@ the chosen models) and T-092 (confirm the three gates with the supervisor; the t
 | T-102 | Verixa Ship Check: Forge app for Jira and Rovo | Farheen | Arisha | | REVIEW |
 | T-103 | Roles and permissions: members of a project, managed by its admin | Farheen | Arisha | | REVIEW |
 | T-104 | Jira Board: Kanban or Scrum, task tracking, automatic filing and Done | Farheen | Arisha | | REVIEW |
+| T-105 | Move cards on the Jira board through Atlassian's MCP server | Farheen | Arisha | | REVIEW |
 | T-100 | QA Memory (embeddings + pgvector recall) | Farheen | Arisha | 17-20 | TODO |
 | T-110 | Suggest a Fix | Farheen | Arisha | 21-24 | TODO |
 | T-120 | Regression Comparison | Arisha | Farheen | 25-27 | TODO |

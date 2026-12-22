@@ -157,6 +157,13 @@ class JiraBoard(Base):
     error: Mapped[str | None] = mapped_column(String(500))
 
 
+class JiraMcpLink(Base):
+    """T-105: an admin's sign in to Atlassian's MCP server, which moves cards on the Jira board."""
+    __tablename__ = "jira_mcp_links"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    data: Mapped[str] = mapped_column(Text)  # encrypted JSON: client id, token address and tokens
+
+
 class JiraTask(Base):
     """T-104: one Jira work item as last read, with the words that link it to tests and what the last run said of it."""
     __tablename__ = "jira_tasks"

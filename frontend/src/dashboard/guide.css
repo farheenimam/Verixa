@@ -22,13 +22,11 @@
 .guide-acts{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin-top:12px;}
 .guide-acts .btn{min-height:34px;padding:6px 14px;}
 .guide-count{margin-right:auto;font:500 12px 'JetBrains Mono',monospace;color:#9A9CAB;}
-.guide-skip{min-height:34px;padding:0 10px 0 0;border:0;background:none;color:#B9BBC8;font-size:13px;font-weight:500;}
-.guide-skip:hover{color:#fff;}
+.guide-skip{grid-column:1/-1;justify-self:stretch;justify-content:center;min-height:36px;margin-top:8px;}
 
 :root[data-theme="light"] .guide-card{background:#fff;border-color:rgba(15,15,40,.12);box-shadow:0 28px 70px -22px rgba(25,25,70,.45);}
-:root[data-theme="light"] .guide-say p,:root[data-theme="light"] .guide-skip{color:#4B4D5C;}
+:root[data-theme="light"] .guide-say p{color:#4B4D5C;}
 :root[data-theme="light"] .guide-count{color:#6B6D7A;}
-:root[data-theme="light"] .guide-skip:hover{color:#0B0B14;}
 :root[data-theme="light"] .guide-corner{filter:drop-shadow(0 8px 14px rgba(25,25,70,.28));}
 
 @media(max-width:760px){

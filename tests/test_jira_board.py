@@ -2,13 +2,16 @@
 only when their related tests all passed. Only Jira's HTTP answers are faked, by a small Jira with a real workflow."""
 import asyncio
 import unittest
+from json import dumps
 from unittest import mock
+from urllib.parse import parse_qs, urlparse
 
 import httpx
+from fastapi import HTTPException
 
-from backend import jira_board, ticket_service
-from backend.agent_db import Approval, TestResultRow, TestRun, Ticket
-from backend.db import JiraBoard, JiraTask, Project, SessionLocal, User
+from backend import jira_board, jira_mcp, ticket_service
+from backend.agent_db import Approval, PullRequest, TestResultRow, TestRun, Ticket
+from backend.db import JiraBoard, JiraMcpLink, JiraTask, Project, SessionLocal, User
 from backend.jira_board import Seen, judge
 from backend.test_selection import words_of
 
@@ -27,6 +30,7 @@ class SmallJira:
         self.issues: dict[str, dict] = {}
         self.steps = {s: set(STATUSES) for s in STATUSES}
         self.comments: list[tuple[str, str]] = []
+        self.attached: list[tuple[str, str, bytes]] = []
         self.moves: list[tuple[str, str]] = []
         self.sprint = {"id": 7, "name": "Sprint 3", "state": "active"}
         self.down: dict[str, int] = {}
@@ -39,7 +43,7 @@ class SmallJira:
     def status(sid):
         return {"id": sid, "name": STATUSES[sid][0], "statusCategory": {"key": STATUSES[sid][1]}}
 
-    def __call__(self, method, url, headers=None, params=None, json=None):
+    def __call__(self, method, url, headers=None, params=None, json=None, files=None):
         assert headers["Authorization"] == "Bearer atl-token" and "/ex/jira/cloud-1/rest/api/3" in url, url
         path = url.split("/rest/api/3", 1)[1]
         for part, status in self.down.items():
@@ -59,6 +63,10 @@ class SmallJira:
                 "assignee": None, "components": [{"name": i["component"]}] if i["component"] else [], "cf_10": [i["sprint"]] if i["sprint"] else None}}
                 for k, i in page], **({"nextPageToken": str(start + 2)} if start + 2 < len(found) else {})})
         key = path.split("/")[2]
+        if path.endswith("/attachments"):
+            assert headers["X-Atlassian-Token"] == "no-check"
+            self.attached.append((key, *files["file"][:2]))
+            return httpx.Response(200, json=[{"id": "9"}])
         issue = self.issues[key]
         if path.endswith("/transitions") and method == "GET":
             return httpx.Response(200, json={"transitions": [{"id": f"t{s}", "to": self.status(s)} for s in self.steps[issue["status"]]]})
@@ -105,6 +113,17 @@ class BoardCase(TicketRunCase):
         self.assertEqual(res.status_code, 200, res.text)
         return res.json()
 
+    def bug_run(self):
+        run_id = self.save_run(shot=True)
+        drafts = asyncio.run(ticket_service.draft_run(run_id, use_model=False))
+        with SessionLocal() as db:
+            a = Approval(project_id=self.project_id, repo="ada/shop", pr_number=4, head_sha="a" * 40, gate="run", approved_by=self.uid)
+            db.add(a)
+            db.flush()
+            db.query(TestRun).filter(TestRun.run_id == run_id).update({"approval_id": a.id})
+            db.commit()
+            return a.id, drafts
+
     def run_with(self, results, status="completed", kind="playwright", left_out=()):
         """One Run Now press whose tests ended as given: {title: status or (status, classification)}."""
         with SessionLocal() as db:
@@ -121,6 +140,111 @@ class BoardCase(TicketRunCase):
             db.commit()
             approval = a.id
         return [text for text, _ in jira_board.after_run(self.project_id, approval, [words_of(t) for t in left_out])]
+
+
+class McpTests(BoardCase):
+    """T-105: the sign in to Atlassian's MCP server, and moving a card with its tool. Only Atlassian's answers are faked."""
+    def setUp(self):
+        super().setUp()
+        self.asked: list[tuple[str, dict]] = []
+        self.refuse = False
+        mock.patch.object(jira_mcp, "_http", side_effect=self.atlassian).start()
+
+    def tearDown(self):
+        with SessionLocal() as db:
+            db.query(JiraMcpLink).delete()
+            db.commit()
+        super().tearDown()
+
+    def atlassian(self, method, url, headers=None, json=None, data=None):
+        at = "https://auth.atlassian.com"
+        if url == jira_mcp.ABOUT:
+            return httpx.Response(200, json={"authorization_servers": [at + "/x"]})
+        if url.endswith("/.well-known/oauth-authorization-server"):
+            return httpx.Response(200, json={"registration_endpoint": at + "/reg", "token_endpoint": at + "/token", "authorization_endpoint": at + "/authorize"})
+        if url.endswith("/reg"):
+            return httpx.Response(201, json={"client_id": "c1"})
+        if url.endswith("/token"):
+            self.asked.append(("token", data))
+            return httpx.Response(200, json={"access_token": "mcp-" + data["grant_type"], "refresh_token": "r2", "expires_in": 3600})
+        self.asked.append((json["method"], {"auth": headers["Authorization"], **json.get("params", {})}))
+        if json["method"] == "initialize":
+            return httpx.Response(200, headers={"mcp-session-id": "s1"}, json={"id": 1, "result": {"protocolVersion": "2025-06-18"}})
+        if json["method"] != "tools/call":
+            return httpx.Response(202)
+        self.assertEqual(headers["Mcp-Session-Id"], "s1")
+        name, args, said = json["params"]["name"], json["params"]["arguments"], "no"
+        if not self.refuse and name == "transitionJiraIssue":
+            self.jira.issues[args["issueIdOrKey"]]["status"] = args["transition"]["id"][1:]
+        elif not self.refuse and name == "addOrEditJiraIssueComment":
+            self.jira.comments.append((args["issueIdOrKey"], args["commentBody"]))
+        elif not self.refuse and name == "createJiraIssue":
+            key = f"QA-{100 + len(self.jira.issues)}"
+            self.jira.add(key, args["summary"], self.jira.first, args["issueType"])
+            said = dumps({"data": {"key": key, "id": "1"}})
+        body = dumps({"id": 2, "result": {"isError": self.refuse, "content": [{"type": "text", "text": said}]}})
+        return httpx.Response(200, headers={"content-type": "text/event-stream"}, text=f"event: message\ndata: {body}\n\n")
+
+    def sign_in(self):
+        self.jira.add("QA-1", "Discount Module", DOING)
+        self.assertFalse(self.connect()["mcp"])
+        there = self.client.get("/api/jira/mcp/connect", follow_redirects=False)
+        asked = parse_qs(urlparse(there.headers["location"]).query)
+        self.assertEqual((asked["code_challenge_method"], asked["client_id"], asked["resource"]), (["S256"], ["c1"], [jira_mcp.SERVER]))
+        back = self.client.get("/api/jira/mcp/callback", params={"code": "k", "state": asked["state"][0]}, follow_redirects=False)
+        self.assertNotIn("failed", back.headers["location"])
+        self.assertTrue(self.client.get("/api/jira").json()["mcp"])
+        with SessionLocal() as db:
+            self.assertNotIn("mcp-", db.get(JiraMcpLink, self.uid).data)  # encrypted
+
+    def test_a_card_moves_through_mcp_and_not_twice(self):
+        self.sign_in()
+        self.run_with({"discount code lowers the total": "passed", "discount module opens": "passed"})
+        call = next(a for m, a in self.asked if m == "tools/call")
+        self.assertEqual((call["name"], call["arguments"]), ("transitionJiraIssue", {"cloudId": "cloud-1", "issueIdOrKey": "QA-1", "transition": {"id": "t" + DONE}}))
+        self.assertEqual((self.jira.issues["QA-1"]["status"], self.jira.moves), (DONE, []))  # the REST API was not used
+
+    def test_bugs_and_comments_go_through_mcp_too(self):
+        self.sign_in()
+        approval, drafts = self.bug_run()
+        jira_board.after_run(self.project_id, approval, [])
+        t = row(Ticket, id=drafts[0].id)
+        self.assertEqual((t.filed_by, self.created.call_count), ("jira_mcp", 0))  # Jira's REST API did not create it
+        self.assertEqual(self.jira.issues[t.jira_key]["kind"], "Bug")
+        self.assertIn("createJiraIssue", [a["name"] for m, a in self.asked if m == "tools/call"])
+
+    def test_a_refusal_falls_back_to_the_rest_api(self):
+        self.sign_in()
+        self.refuse = True
+        self.run_with({"discount module opens": "passed"})
+        self.assertEqual(self.jira.moves, [("QA-1", DONE)])
+
+    def test_an_expired_sign_in_is_renewed_and_kept(self):
+        self.sign_in()
+        with SessionLocal() as db:
+            jira_mcp._save(db, self.uid, {**jira_mcp._load(db, self.uid), "until": 0})
+        self.assertEqual(jira_mcp._token(self.uid), "mcp-refresh_token")
+        with SessionLocal() as db:
+            self.assertEqual(jira_mcp._load(db, self.uid)["refresh"], "r2")
+
+    def test_a_wrong_state_links_nothing(self):
+        self.connect()
+        self.client.get("/api/jira/mcp/connect", follow_redirects=False)
+        back = self.client.get("/api/jira/mcp/callback", params={"code": "k", "state": "other"}, follow_redirects=False)
+        self.assertIn("failed", back.headers["location"])
+        self.assertEqual(count(JiraMcpLink), 0)
+
+    def test_disconnecting_forgets_it(self):
+        self.sign_in()
+        self.assertEqual(self.client.post("/api/jira/mcp/disconnect").status_code, 204)
+        self.assertFalse(self.client.get("/api/jira").json()["mcp"])
+
+
+class McpAddressTests(unittest.TestCase):
+    def test_only_atlassian_is_ever_called(self):
+        for url in ("http://mcp.atlassian.com/x", "https://evil.example/x", "https://atlassian.com.evil.example/x"):
+            with self.assertRaises(HTTPException):
+                jira_mcp._http("GET", url)
 
 
 class BoardTests(BoardCase):
@@ -216,17 +340,6 @@ class BoardTests(BoardCase):
 
 
 class BugTests(BoardCase):
-    def bug_run(self):
-        run_id = self.save_run()
-        drafts = asyncio.run(ticket_service.draft_run(run_id, use_model=False))
-        with SessionLocal() as db:
-            a = Approval(project_id=self.project_id, repo="ada/shop", pr_number=4, head_sha="a" * 40, gate="run", approved_by=self.uid)
-            db.add(a)
-            db.flush()
-            db.query(TestRun).filter(TestRun.run_id == run_id).update({"approval_id": a.id})
-            db.commit()
-            return a.id, drafts
-
     def test_bugs_are_filed_in_the_sprint_and_the_first_status(self):
         self.jira.add("QA-1", "Something else", DOING, sprint=self.jira.sprint)
         self.jira.first = DOING  # this workflow creates issues somewhere else than the status the team chose
@@ -238,6 +351,7 @@ class BugTests(BoardCase):
         self.assertEqual((self.jira.issues[t.jira_key]["status"], self.jira.issues[t.jira_key]["sprint"]), (TODO, self.jira.sprint))
         self.assertIn(t.jira_key, lines[0])
         self.assertIn("filed automatically", row(Approval, gate="ticket").note)  # the standing approval is on record
+        self.assertEqual(self.jira.attached, [(t.jira_key, f"{t.jira_key}-screenshot.png", b"\x89PNG fake")])  # what the page showed
 
     def test_the_same_failure_is_not_filed_twice_while_it_is_open(self):
         self.connect()
@@ -275,10 +389,14 @@ class BugTests(BoardCase):
             db.add(run)
             db.flush()
             db.add(TestResultRow(run_id=run.id, test_id=t.test_id, title="x", file="x.spec.ts", line=1, status="passed"))
+            db.query(PullRequest).filter(PullRequest.project_id == self.project_id, PullRequest.number == 4).update({"author": "omar-r"})
             db.commit()
             fixed = a.id
         jira_board.after_run(self.project_id, fixed, [])
         self.assertIn((t.jira_key, DONE), self.jira.moves)
+        said = " ".join(text for key, text in self.jira.comments if key == t.jira_key)
+        self.assertIn("Fixed by omar-r", said)  # who fixed it is written in Jira
+        self.assertIn("Fixed by omar-r", row(JiraTask, key=t.jira_key).note)  # and shown in Verixa
 
     def test_without_the_standing_approval_bugs_wait_for_a_person(self):
         self.connect(auto_file=False)

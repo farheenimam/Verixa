@@ -148,14 +148,19 @@ class AtlassianFiler:
     """The official integration: the account's own OAuth token, so the issue is filed as that person."""
     name = "atlassian"
 
-    def __init__(self, token: str, cloud_id: str, site: str, api: str = "https://api.atlassian.com"):
+    def __init__(self, token: str, cloud_id: str, site: str, api: str = "https://api.atlassian.com", mcp_user: int | None = None):
         self.token, self.cloud_id, self.site, self.api = token, cloud_id, site.rstrip("/"), api.rstrip("/")
+        self.mcp_user = mcp_user  # T-105: the account whose Atlassian MCP sign in creates the issue
 
     def file(self, issue: JiraIssue) -> FiledIssue:
+        site = self.site if self.site.startswith("http") else f"https://{self.site}"
+        if self.mcp_user is not None:
+            from . import jira_mcp
+            if key := jira_mcp.create(self.mcp_user, self.cloud_id, issue.project_key, issue.summary, issue.issue_type, issue.description, issue.labels):
+                return FiledIssue(key=key, url=f"{site}/browse/{key}", filed_by="jira_mcp")
         r = _post(f"{self.api}/ex/jira/{self.cloud_id}/rest/api/3/issue",
                   {"Authorization": f"Bearer {self.token}", "Accept": "application/json"}, payload(issue))
         key = _answer(r)["key"]
-        site = self.site if self.site.startswith("http") else f"https://{self.site}"
         return FiledIssue(key=key, url=f"{site}/browse/{key}", filed_by=self.name)
 
 
@@ -183,7 +188,9 @@ def filer_for(db, user) -> JiraFiler:
     """The account's Atlassian link first, the .env fallback second."""
     if user is not None and user.atlassian_token and user.jira_cloud_id:
         from .integrations import atlassian_access_token
-        return AtlassianFiler(atlassian_access_token(db, user), user.jira_cloud_id, user.jira_site or "")
+        from .jira_mcp import connected
+        return AtlassianFiler(atlassian_access_token(db, user), user.jira_cloud_id, user.jira_site or "",
+                              mcp_user=user.id if db is not None and connected(db, user.id) else None)
     filer = fallback()
     if filer is None:
         raise JiraError("Jira is not connected: link Jira in Integrations, or set JIRA_BASE_URL, JIRA_EMAIL and JIRA_API_TOKEN")
@@ -202,4 +209,10 @@ def file_approved(approval, issue: JiraIssue, filer: JiraFiler) -> FiledIssue:
     if approval is None or getattr(approval, "gate", None) != "ticket" or getattr(approval, "state", None) != "approved":
         raise PermissionError("Nothing is filed in Jira without an approved ticket (gate 3)")
     cleaned, _ = clean(issue)
-    return filer.file(cleaned)
+    try:
+        return filer.file(cleaned)
+    except JiraError as exc:
+        # Jira's own Kanban and Scrum templates may have no Bug type (only Task, Story, Epic): file it as a Task labelled bug
+        if cleaned.issue_type != "Bug" or exc.status != 400 or "issuetype" not in str(exc).lower():
+            raise
+        return filer.file(cleaned.model_copy(update={"issue_type": "Task", "labels": [*cleaned.labels, "bug"]}))

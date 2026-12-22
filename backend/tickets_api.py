@@ -139,6 +139,7 @@ def file_ticket(db: Session, owner: User, row: Ticket, approval: Approval) -> No
         trace("gate.ticket_filed", f"{row.repo}#{row.pr_number}", ticket_id=row.id, jira_key=filed.key)
         if project:
             jira_board.place(db, owner, project, filed.key)
+            jira_board.attach_screenshot(db, owner, filed.key, row)  # what the failing page looked like, on the bug itself
 
 
 @contextmanager

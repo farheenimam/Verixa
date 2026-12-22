@@ -20,7 +20,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from agents.trace import add_listener
 
-from . import (analysis_api, analysis_service, api, auth, drafts_api, email_verify, jira_board, live, members, model_calls, password_reset,
+from . import (analysis_api, analysis_service, api, auth, drafts_api, email_verify, jira_board, jira_mcp, live, members, model_calls, password_reset,
                profile, runs_api, team, tickets_api, twofactor, workflow_api)
 from .agent_db import init_agent_db
 from .analysis_service import HANDLED_ACTIONS, analyse_pull_request, apply_check_suite
@@ -258,6 +258,7 @@ app.include_router(drafts_api.router)
 app.include_router(tickets_api.router)
 app.include_router(team.router)
 app.include_router(members.router)
+app.include_router(jira_mcp.router)
 app.include_router(jira_board.router)
 app.include_router(workflow_api.router)
 

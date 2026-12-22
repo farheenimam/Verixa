@@ -49,3 +49,5 @@
 .jira-more form{display:flex;gap:8px;}
 .jira-more input{flex:1;min-width:0;height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--hair);background:var(--soft);color:inherit;font-size:13px;}
 @media(max-width:760px){.jira-ways{grid-template-columns:1fr;}.jira-bar .prs-search{margin-left:0;width:100%;}.jira-board{grid-auto-columns:82%;}}
+.jira-mcp{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap;}
+.jira-mcp small{display:block;color:hsl(var(--muted-foreground));font-size:13px;max-width:560px;}

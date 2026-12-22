@@ -17,6 +17,10 @@ Jira Board (T-104, backend/jira_board.py): `GET /project/{key}/statuses`, `/fiel
 `POST /issue/{key}/transitions`, `/comment` and `PUT /issue/{key}`. Only the platform API, so the classic scopes are enough: the
 Agile board API would need more, which is why columns are the workflow's statuses. All calls use the admin's Atlassian link.
 
+Jira MCP (T-105, backend/jira_mcp.py): Atlassian's Rovo MCP Server at https://mcp.atlassian.com/v2/mcp, OAuth 2.1 with dynamic
+client registration and PKCE. Tools: `createJiraIssue` (new bugs), `transitionJiraIssue` (moves), `addOrEditJiraIssueComment`
+(comments, including who fixed it). Each falls back to the REST API when the call does not work. The rules that decide a move stay in backend/jira_board.py.
+
 ## Per-integration checklist
 - Credentials in .env, listed in .env.example
 - Interface in backend/integrations/, mockable in tests

@@ -29,9 +29,10 @@ from sqlalchemy.orm import Session
 from agents.redact import redact
 from agents.trace import trace
 
+from . import jira_mcp
 from .access import owner_of, project_of
 from .accounts import Throttle
-from .agent_db import Approval, TestResultRow, TestRun, Ticket, _iso
+from .agent_db import Approval, EvidenceRow, PullRequest, TestResultRow, TestRun, Ticket, _iso
 from .api import MAX_INT, can
 from .auth import _check_origin
 from .db import JiraBoard, JiraTask, Project, SessionLocal, User, get_db, now
@@ -59,11 +60,12 @@ class Jira:
     def __init__(self, db: Session, owner: User):
         if not owner.atlassian_token or not owner.jira_cloud_id:
             raise HTTPException(409, "Link Atlassian in Integrations")
+        self.owner_id, self.cloud_id = owner.id, owner.jira_cloud_id
         self.base = f"https://api.atlassian.com/ex/jira/{owner.jira_cloud_id}/rest/api/3"
         self.headers = {"Authorization": f"Bearer {atlassian_access_token(db, owner)}", "Accept": "application/json"}
 
     def __call__(self, method: str, path: str, what: str, **kwargs) -> Any:
-        return _ok(_call(method, self.base + path, headers=self.headers, **kwargs), what)
+        return _ok(_call(method, self.base + path, headers=kwargs.pop("headers", self.headers), **kwargs), what)
 
 
 # ---------- reading the project ----------
@@ -224,6 +226,8 @@ def _seen(run: TestRun, r: TestResultRow) -> Seen:
 # ---------- writing to Jira ----------
 
 def _comment(jira: Jira, key: str, text: str) -> None:
+    if jira_mcp.comment(jira.owner_id, jira.cloud_id, key, redact(text)[0]):  # T-105: through Atlassian's MCP when linked
+        return
     jira("POST", f"/issue/{quote(key)}/comment", "Commenting in Jira", json={"body": adf(redact(text)[0])})
 
 
@@ -233,7 +237,8 @@ def _move(jira: Jira, key: str, status_id: str) -> bool:
     step = next((t for t in steps if str((t.get("to") or {}).get("id")) == status_id), None)
     if not step:
         return False
-    jira("POST", f"/issue/{quote(key)}/transitions", "Moving the task in Jira", json={"transition": {"id": step["id"]}})
+    if not jira_mcp.move(jira.owner_id, jira.cloud_id, key, str(step["id"])):  # T-105: through Atlassian's MCP when linked
+        jira("POST", f"/issue/{quote(key)}/transitions", "Moving the task in Jira", json={"transition": {"id": step["id"]}})
     return True
 
 
@@ -257,6 +262,31 @@ def place(db: Session, owner: User, project: Project, key: str) -> None:
             _move(jira, key, board.initial_status)
     except Exception as exc:
         log.warning("%s was filed but not placed on the board: %s", key, _trouble(exc) or type(exc).__name__)
+
+
+MAX_SHOT = 10 * 1024 * 1024
+
+
+def attach_screenshot(db: Session, owner: User, key: str, ticket: Ticket) -> bool:
+    """The failing test's screenshot on the Jira bug, so it shows what the tester would have seen. False when there is none."""
+    from .run_store import evidence_path
+    found = db.execute(select(EvidenceRow.path, TestRun).join(TestResultRow, EvidenceRow.result_id == TestResultRow.id)
+                       .join(TestRun, TestResultRow.run_id == TestRun.id)
+                       .where(TestResultRow.run_id == ticket.run_id, TestResultRow.test_id == ticket.test_id, EvidenceRow.kind == "screenshot")
+                       .order_by(EvidenceRow.id)).first()
+    if not found:
+        return False
+    try:
+        file = evidence_path(found[1], found[0])
+        if not file.is_file() or file.stat().st_size > MAX_SHOT:
+            return False
+        jira = Jira(db, owner)
+        jira("POST", f"/issue/{quote(key)}/attachments", "Attaching the screenshot", headers={**jira.headers, "X-Atlassian-Token": "no-check"},
+                        files={"file": (f"{key}-screenshot{file.suffix}", file.read_bytes(), "image/png")})
+        return True
+    except Exception as exc:  # the bug is filed already; a missing screenshot must not undo that
+        log.warning("no screenshot on %s: %s", key, _trouble(exc) or type(exc).__name__)
+        return False
 
 
 def _file_bugs(db: Session, jira: Jira, owner: User, project: Project, board: JiraBoard, run_ids: list[int]) -> list[tuple[str, str]]:
@@ -325,6 +355,8 @@ def after_run(project_id: int, approval_id: int, left_out: list[set[str]]) -> li
         for key, test_id in db.execute(select(Ticket.jira_key, Ticket.test_id).where(
                 Ticket.project_id == project_id, Ticket.repo == project.repo, Ticket.state == "filed", Ticket.jira_key.is_not(None))):
             found_by.setdefault(str(key), set()).add(test_id)
+        author = db.scalar(select(PullRequest.author).where(PullRequest.project_id == project_id, PullRequest.number == runs[0].pr_number))
+        by = f" by {author}" if author else ""  # who opened the pull request that made the tests pass, written in Jira
         moved, stuck, comments = [], [], 0
         for task in db.scalars(select(JiraTask).where(JiraTask.project_id == project_id, JiraTask.is_epic.is_(False)).order_by(JiraTask.id)).all():
             v = judge(task_words(task), tests, left_out, complete, found_by.get(task.key))
@@ -341,7 +373,9 @@ def after_run(project_id: int, approval_id: int, left_out: list[set[str]]) -> li
                         task.status = done["name"] if done else "Done"
                         moved.append(task.key)
                         db.commit()  # what Jira already did is kept even if the next task fails
-                        _comment(jira, task.key, f"Verixa moved this to {task.status}. {v.note} on {where}:\n{listed}")
+                        fixer = f" {'Fixed' if task.kind.lower() == 'bug' else 'Done'}{by}." if by else ""
+                        task.note = f"{v.note} on {where}.{fixer}"[:500]
+                        _comment(jira, task.key, f"Verixa moved this to {task.status}. {v.note} on {where}.{fixer}\n{listed}")
                     else:
                         stuck.append(task.key)
                         task.note = f"{v.note}, but this Jira workflow has no direct step to the done status from {task.status}"[:500]
@@ -398,6 +432,7 @@ def board_json(db: Session, owner: User, project: Project) -> dict:
         "configured": True, "jira_key": project.jira_key, "jira_name": project.jira_name, "methodology": board.methodology,
         "statuses": json.loads(board.statuses), "initial_status": board.initial_status, "done_status": board.done_status,
         "auto_file": board.auto_file, "auto_done": board.auto_done, "synced_at": _iso(board.synced_at), "error": board.error,
+        "mcp": jira_mcp.connected(db, owner.id),
         "tasks": [{"id": t.id, "key": t.key, "url": f"{site}/browse/{t.key}", "summary": t.summary, "kind": t.kind, "is_epic": t.is_epic,
                    "module": t.module, "status_id": t.status_id, "assignee": t.assignee, "sprint": t.sprint, "link": t.link,
                    "words": sorted(task_words(t)), "bug_of": bugs.get(t.key), "verdict": t.verdict, "note": t.note,
