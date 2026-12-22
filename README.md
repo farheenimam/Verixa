@@ -236,4 +236,4 @@ Verixa/
 | **Farheen Imam** | Agents and AI: Manager, Analysis and Report agents, model routing, redaction |
 | **Arisha Mumtaz** | QA and platform: test runners, classification, evidence, dashboard, integrations |
 
-SZABIST University, Karachi · Supervisor: Asim Riaz
+
